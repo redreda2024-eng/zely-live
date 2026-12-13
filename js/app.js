@@ -1001,7 +1001,7 @@ $('#qaHistory').onclick=()=>switchView('historique');
 /* Carte boutons */
 function fitFamily(){
   const pts=MEMBERS.filter(inCircle).map(m=>[m.pos.lat,m.pos.lng]);
-  if(pts.length) map.flyToBounds(L.latLngBounds(pts),{padding:[60,60]});
+  if(pts.length) map.fitBounds(L.latLngBounds(pts),{padding:[60,60],animate:false});
 }
 
 /* ---------------- GPS RÉEL (PC / téléphone) ---------------- */
@@ -1083,7 +1083,7 @@ function applyRealFix(pos){
   } else { geoCircle.setLatLng([lat,lng]).setRadius(acc); }
   if(geoFirstFix){
     geoFirstFix=false;
-    map.flyTo([lat,lng],16,{duration:.8});
+    map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
     delete perimeterInside['vous']; // première vraie position : réamorcer le périmètre en silence
   }
   syncMarkers(); renderMembers(); renderRail();
@@ -1287,7 +1287,7 @@ async function loadFamily(){
     }
     applyCircleNames(); syncMarkers(); renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
     if(state.selected) updateSheet();
-    if(!_familyCentered){ _familyCentered=true; if(you.real) map.flyTo([you.pos.lat,you.pos.lng],15); else fitFamily(); }
+    if(!_familyCentered){ _familyCentered=true; if(you.real) map.setView([you.pos.lat,you.pos.lng],15); else fitFamily(); }
   }catch(e){ /* serveur injoignable : on garde l'état actuel */ }
 }
 async function loadPlacesServer(){
