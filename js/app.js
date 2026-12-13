@@ -102,7 +102,19 @@ function messageBeep(){
 /* ---------------- Carte ---------------- */
 const map = L.map('map',{zoomControl:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+/* Tuiles cartographiques : CARTO (gratuit sans clé) — repli automatique Esri si blocage */
+let tileErrCount=0, tileSwitched=false;
+const cartoLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:20}).addTo(map);
+cartoLayer.on('tileerror',()=>{
+  tileErrCount++;
+  if(tileErrCount>3&&!tileSwitched){
+    tileSwitched=true;
+    try{
+      map.removeLayer(cartoLayer);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri, HERE, Garmin, OpenStreetMap contributors',maxZoom:19}).addTo(map);
+    }catch(e){}
+  }
+});
 
 const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
