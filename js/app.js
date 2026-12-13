@@ -1479,7 +1479,6 @@ $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
 });
 $('#btnLogout').onclick=logout;
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
-$('#btnSwitchTest').onclick=()=>{ logout(); toast('Changer de rôle','Choisissez Parent ou Membre sur l’écran de connexion.'); };
 
 /* ----- Membre : numéro + code provisoire (2 h) ----- */
 let memberAuthMode='join';
