@@ -985,7 +985,6 @@ function fitFamily(){
   const pts=MEMBERS.filter(inCircle).map(m=>[m.pos.lat,m.pos.lng]);
   if(pts.length) map.flyToBounds(L.latLngBounds(pts),{padding:[60,60]});
 }
-$('#btnFit').onclick=fitFamily;
 
 /* ---------------- GPS RÉEL (PC / téléphone) ---------------- */
 let geoWatchId=null, geoCircle=null, geoFirstFix=true, geoLastAddr=null, geoLastAddrAt=0;
@@ -1088,12 +1087,6 @@ function locateRealNow(silent){
     map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8});
   }, geoError, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
 }
-$('#btnLocateMe').onclick=()=>{
-  const you=MEMBERS[0];
-  if(you.real){ map.flyTo([you.pos.lat,you.pos.lng],16); selectMember('vous',false); }
-  else startRealGeo();
-};
-$('#btnGeo').onclick=()=>locateRealNow(false);
 map.on('click',()=>{ if(state.pickingPlace) return; });
 
 /* ---------------- Boucle temps réel ---------------- */
