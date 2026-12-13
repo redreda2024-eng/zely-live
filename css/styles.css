@@ -37,7 +37,7 @@ button{font:inherit;cursor:pointer}
 #app.map-full #btnMapBell{display:none}
 #app.map-full #avatarRail{top:120px}
 /* Fenêtre centrée (Membres / Lieux / Messages / Historique) par-dessus la carte */
-#app.map-full #panel:has(.view.active:not([data-view="accueil"])){top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(560px,94vw);height:auto;max-height:88dvh;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px rgba(11,61,46,.35);pointer-events:auto;overflow:hidden}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])){top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(560px,94vw);height:min(640px,88dvh);background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px rgba(11,61,46,.35);pointer-events:auto;overflow:hidden}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar{border-bottom:1px solid var(--line)}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .search-row{display:flex}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #views{display:block;min-height:0}
