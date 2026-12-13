@@ -585,7 +585,7 @@ function exitHist(){
 const LS_CHAT='zely_chat_v1';
 function saveChat(){ try{ localStorage.setItem(LS_CHAT, JSON.stringify(state.chat.slice(-80))); }catch(e){} }
 function pushChat(who, text, me=false, color=null, to='all', fromId=null){
-  state.chat.push({who,text,me,color,to:to||'all',fromId:fromId||(me?'vous':null),time:new Date()});
+  state.chat.push({who,text,me,color,to:to||'all',fromId:fromId||(me?'vous':null),time:new Date(),_read:!!me});
   saveChat(); renderChat();
 }
 MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['👌','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route 🚗']; });
@@ -601,43 +601,66 @@ function renderChat(){
   msgs.slice(-30).forEach(c=>{
     const d=document.createElement('div'); d.className='msg '+(c.me?'me':'other');
     const t=c.time instanceof Date?c.time:new Date(c.time);
-    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${c.who}</span>`}${c.text}<time>${fmtTime(t)}</time>`;
+    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${escHtml(c.who)}</span>`}${escHtml(c.text)}<time>${fmtTime(t)}</time>`;
     box.appendChild(d);
   });
+  const viewOpen=!document.querySelector('#chatView')?.classList.contains('hidden');
+  if(viewOpen){ let changed=false; msgs.forEach(c=>{ if(!c._read){ c._read=true; changed=true; } }); if(changed) saveChat(); }
   box.scrollTop=box.scrollHeight;
 }
-function updateChatHint(){
-  const h=$('#chatToHint'); if(!h) return;
-  const to=state.chatTo||'all';
-  if(to==='all') h.textContent='Discussion de groupe : toute la famille voit ces messages.';
-  else { const m=MEMBERS.find(x=>x.id===to); h.textContent=m?`Message direct à ${m.fn} — seuls vous deux voyez cette conversation.`:'Message direct.'; }
+function convEntries(key){ return state.chat.filter(c=>(c.to||'all')===key); }
+function convUnread(key){ return convEntries(key).filter(c=>!c.me&&!c._read).length; }
+function renderConvList(){
+  const wrap=$('#chatConvList'); if(!wrap) return;
+  let grpName='Toute la famille';
+  try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
+  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥'}];
+  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,color:m.color}));
+  wrap.innerHTML='';
+  items.forEach(f=>{
+    const entries=convEntries(f.key);
+    const last=entries[entries.length-1];
+    const unread=convUnread(f.key);
+    const row=document.createElement('button'); row.className='conv-row'; row.dataset.conv=f.key;
+    row.innerHTML=`<span class="m-avatar" style="--c:${f.color};width:46px;height:46px;flex:0 0 auto">${f.photo?`<img src="${f.photo}" alt="">`:(f.icon||escHtml((f.fn||f.name||'?')[0].toUpperCase()))}</span>
+      <span class="conv-main"><span class="conv-name">${escHtml(f.name)}</span><span class="conv-preview">${last?escHtml((last.me?'Vous : ':'')+last.text):'Aucun message'}</span></span>
+      <span class="conv-meta">${last?fmtTime(last.time instanceof Date?last.time:new Date(last.time)):''}${unread?`<b class="conv-badge">${unread}</b>`:''}</span>`;
+    row.onclick=()=>openChatWith(f.key);
+    wrap.appendChild(row);
+  });
+  const on=$('#chatOnline'); if(on){ const n=MEMBERS.filter(m=>!m.offline).length; on.textContent='● '+n+' en ligne'; }
 }
-function fillChatRecipients(){
-  const sel=$('#chatRecipient'); if(!sel) return;
-  const cur=state.chatTo||'all';
-  const members=MEMBERS.filter(m=>m.id!=='vous');
-  sel.innerHTML='<option value="all">👥 Toute la famille</option>'+members.map(m=>`<option value="${m.id}">💬 ${m.name}</option>`).join('');
-  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'all';
-  state.chatTo=sel.value;
-  updateChatHint(); renderChat();
+function fillChatRecipients(){ renderConvList(); }
+function openChatWith(key){
+  state.chatTo=key||'all';
+  const m=key==='all'?null:MEMBERS.find(x=>x.id===key);
+  $('#chatListView').classList.add('hidden');
+  $('#chatView').classList.remove('hidden');
+  const av=$('#chatHeadAvatar');
+  if(m){ av.style.setProperty('--c',m.color); av.innerHTML=avatarInner(m); }
+  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='👥'; }
+  $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
+  $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
+  const inp=$('#chatInput');
+  if(inp){ inp.placeholder=m?('Message à '+m.fn+'…'):'Message au cercle…'; }
+  renderChat();
 }
-$('#chatRecipient').onchange=e=>{ state.chatTo=e.target.value; updateChatHint(); renderChat(); };
+function closeChatToList(){
+  state.chat.forEach(c=>{ if((c.to||'all')===state.chatTo) c._read=true; });
+  saveChat();
+  const cv=$('#chatView'); if(cv) cv.classList.add('hidden');
+  const lv=$('#chatListView'); if(lv) lv.classList.remove('hidden');
+  renderConvList();
+}
+$('#btnChatBack').onclick=closeChatToList;
+function updateChatHint(){ /* remplacé par l'en-tête de conversation */ }
 (function initChat(){
   let stored=null;
   try{ stored=JSON.parse(localStorage.getItem(LS_CHAT)||'null'); }catch(e){}
   if(Array.isArray(stored)&&stored.length){
     state.chat=stored.map(c=>({...c,time:new Date(c.time)}));
-  } else {
-    const seedChat=[
-      ['Sophie','Quelqu’un sait où est Lucas ? Il devait passer par la maison.','#db2777','sophie'],
-      ['Léa','Il est au parc, je viens de le voir sur la carte 😄','#9333ea','lea'],
-      ['Karim','Parfait. Pensez à charger vos téléphones, on suit la batterie.','#0f766e','karim'],
-    ];
-    state.chat = seedChat.map(([who,text,color,fromId])=>({who,text,me:false,color,to:'all',fromId,time:new Date(Date.now()-Math.random()*1800000)}));
-    saveChat();
   }
 })();
-fillChatRecipients();
 
 /* ---------------- Barre latérale / navigation ---------------- */
 function switchView(name){
@@ -650,7 +673,7 @@ function switchView(name){
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); }
-  if(name==='messages'){ state.unreadMsg=0; updateBadge(); }
+  if(name==='messages'){ state.unreadMsg=0; updateBadge(); closeChatToList(); }
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
 }
@@ -996,8 +1019,10 @@ $('#sheetDir').onclick=()=>{
 };
 $('#sheetMsg').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected);
-  if(m && m.id!=='vous'){ state.chatTo=m.id; const sel=$('#chatRecipient'); if(sel) sel.value=m.id; updateChatHint(); renderChat(); }
-  switchView('messages'); $('#chatInput').focus();
+  switchView('messages');
+  if(m && m.id!=='vous') openChatWith(m.id);
+  else openChatWith('all');
+  $('#chatInput').focus();
 };
 $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); toast('📞 '+(m?m.fn:''), m&&m.phone?('Appelez le '+m.phone):'Numéro non renseigné pour ce membre.'); };
 $('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(m) histSel.value=m.id; switchView('historique'); };
@@ -1392,6 +1417,7 @@ async function loadMessagesServer(after){
     });
     saveChat();
     if(incoming>0) renderAlerts();
+    if(incoming>0) renderConvList();
     if(incoming>0){
       const mv=document.querySelector('[data-view=messages]');
       const inMessages=!!(mv&&mv.classList.contains('active'));

@@ -166,6 +166,22 @@ button{font:inherit;cursor:pointer}
 #chatBox{display:flex;flex-direction:column;gap:9px;padding:8px 0;min-height:260px}
 [data-view="messages"].active{display:flex;flex-direction:column;height:100%}
 [data-view="messages"] #chatBox{flex:1;min-height:0;overflow-y:auto}
+#chatListView{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+#chatListView.hidden{display:none}
+#chatView{display:flex;flex-direction:column;flex:1;min-height:0}
+#chatView.hidden{display:none}
+.conv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:9px;cursor:pointer}
+.conv-row:hover{border-color:#9fd8c0}
+.conv-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.conv-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-preview{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--muted);flex:0 0 auto}
+.conv-badge{background:#dc2626;color:#fff;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;font-size:11px;padding:0 6px}
+.chat-head{display:flex;align-items:center;gap:10px;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.chat-back{flex:0 0 auto;font-size:20px}
+.chat-head-main{display:flex;flex-direction:column;min-width:0}
+.chat-head-main strong{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-head-main span{font-size:12px;color:var(--muted)}
 .msg{max-width:82%;padding:10px 13px;border-radius:17px;line-height:1.45;font-size:14.5px;position:relative}
 .msg .who{font-size:11px;font-weight:800;display:block;margin-bottom:2px}
 .msg.other{background:#f1f5f3;border-bottom-left-radius:4px;align-self:flex-start}

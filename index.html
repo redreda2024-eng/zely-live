@@ -11,7 +11,7 @@
 <link rel="icon" href="logo.png?v=23" type="image/png">
 <link rel="apple-touch-icon" href="logo.png?v=23">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=28">
+<link rel="stylesheet" href="css/styles.css?v=29">
 </head>
 <body>
 <div id="splash">
@@ -115,21 +115,28 @@
 
       <!-- MESSAGES -->
       <section class="view" data-view="messages">
-        <div class="view-head"><h2 id="chatFamilyName">Famille Moreau</h2><span class="online">● 5 en ligne</span></div>
-        <label class="field-label">Conversation
-          <select id="chatRecipient" class="field">
-            <option value="all">👥 Toute la famille</option>
-          </select>
-        </label>
-        <p class="hint" id="chatToHint" style="margin-top:0">Discussion de groupe : toute la famille voit ces messages.</p>
-        <div id="chatBox"></div>
-        <form id="chatForm" class="chat-form">
-          <input id="chatInput" placeholder="Message au cercle…" autocomplete="off">
-          <button type="submit" aria-label="Envoyer">➤</button>
-        </form>
-        <div class="reactions-row">
-          <button data-react="❤️">❤️</button><button data-react="👍">👍</button><button data-react="🙏">🙏</button>
-          <span>Réactions aux alertes de lieux (comme Life360)</span>
+        <div class="view-head"><h2 id="chatFamilyName">Famille</h2><span class="online" id="chatOnline">● en ligne</span></div>
+        <div id="chatListView">
+          <div id="chatConvList"></div>
+        </div>
+        <div id="chatView" class="hidden">
+          <div class="chat-head">
+            <button class="icon-btn chat-back" id="btnChatBack" aria-label="Retour aux conversations" title="Retour">←</button>
+            <div class="m-avatar" id="chatHeadAvatar" style="--c:#0aa877;width:44px;height:44px">👥</div>
+            <div class="chat-head-main">
+              <strong id="chatHeadName">Toute la famille</strong>
+              <span id="chatHeadHint">Discussion de groupe</span>
+            </div>
+          </div>
+          <div id="chatBox"></div>
+          <form id="chatForm" class="chat-form">
+            <input id="chatInput" placeholder="Message au cercle…" autocomplete="off">
+            <button type="submit" aria-label="Envoyer">➤</button>
+          </form>
+          <div class="reactions-row">
+            <button data-react="❤️">❤️</button><button data-react="👍">👍</button><button data-react="🙏">🙏</button>
+            <span>Réactions aux alertes de lieux (comme Life360)</span>
+          </div>
         </div>
       </section>
     </div>
@@ -578,6 +585,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>
