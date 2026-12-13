@@ -768,7 +768,20 @@ function fillPlaceMemberChecks(){
   });
 }
 $('#btnAddPlace').onclick=()=>{ fillPlaceMemberChecks(); openModal('placeModal'); };
-$('#placeRadius').oninput=e=>$('#placeRadiusVal').textContent=fmtRadius(+e.target.value);
+$('#placeRadius').oninput=e=>{ $('#placeRadiusVal').textContent=fmtRadius(+e.target.value); const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
+const placeRadiusNumEl=$('#placeRadiusNum');
+if(placeRadiusNumEl){
+  const applyRadiusNum=()=>{
+    let v=parseInt(placeRadiusNumEl.value,10);
+    if(isNaN(v)) return;
+    v=Math.max(100,Math.min(5000,v));
+    placeRadiusNumEl.value=v;
+    $('#placeRadius').value=v;
+    $('#placeRadiusVal').textContent=fmtRadius(v);
+  };
+  placeRadiusNumEl.addEventListener('input',applyRadiusNum);
+  placeRadiusNumEl.addEventListener('change',applyRadiusNum);
+}
 async function geocodeAddress(text){
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=${encodeURIComponent(text)}`);
@@ -857,7 +870,20 @@ $('#btnSavePlace').onclick=async()=>{
 
 /* Bulle */
 $('#qaBubble').onclick=()=>openModal('bubbleModal');
-$('#bubbleRadius').oninput=e=>$('#bubbleRadiusVal').textContent=e.target.value+' km';
+$('#bubbleRadius').oninput=e=>{ $('#bubbleRadiusVal').textContent=e.target.value+' km'; const n=$('#bubbleRadiusNum'); if(n) n.value=e.target.value; };
+const bubbleRadiusNumEl=$('#bubbleRadiusNum');
+if(bubbleRadiusNumEl){
+  const applyBubbleNum=()=>{
+    let v=parseInt(bubbleRadiusNumEl.value,10);
+    if(isNaN(v)) return;
+    v=Math.max(1,Math.min(25,v));
+    bubbleRadiusNumEl.value=v;
+    $('#bubbleRadius').value=v;
+    $('#bubbleRadiusVal').textContent=v+' km';
+  };
+  bubbleRadiusNumEl.addEventListener('input',applyBubbleNum);
+  bubbleRadiusNumEl.addEventListener('change',applyBubbleNum);
+}
 $('#btnActivateBubble').onclick=()=>{
   const mins=+$('#bubbleDuration').value;
   state.bubble={ radiusKm:+$('#bubbleRadius').value, expiresAt:Date.now()+mins*60000 };

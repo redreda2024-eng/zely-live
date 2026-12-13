@@ -10,7 +10,7 @@
 <link rel="icon" href="logo.png" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=4">
+<link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body>
 <div id="app" class="map-full">
@@ -227,7 +227,11 @@
     </div>
     <p class="hint" id="placeAddrStatus">Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».</p>
     <label class="field-label">Rayon du lieu — périmètre <span id="placeRadiusVal">300 m</span>
-      <input type="range" id="placeRadius" min="100" max="5000" step="100" value="300">
+      <div style="display:flex;gap:10px;align-items:center;margin-top:4px">
+        <input type="range" id="placeRadius" min="100" max="5000" step="10" value="300" style="flex:1">
+        <input type="number" id="placeRadiusNum" min="100" max="5000" step="100" value="300" class="field" style="width:110px" inputmode="numeric" aria-label="Rayon en mètres">
+        <span>m</span>
+      </div>
     </label>
     <p class="hint">L’alerte « quitter » se déclenche quand un membre sort de ce rayon (jusqu’à 5 km).</p>
     <label class="check"><input type="checkbox" id="placeArrive" checked> M’avertir à l’arrivée</label>
@@ -250,7 +254,11 @@
     <h3>Mode Bulle</h3>
     <p class="hint">Votre position exacte est masquée : le cercle voit seulement une zone approximative. Les fonctions de sécurité (SOS, alertes) restent actives. Jusqu’à 25 km / 6 h chez Life360.</p>
     <label class="field-label">Rayon de la bulle <span id="bubbleRadiusVal">5 km</span>
-      <input type="range" id="bubbleRadius" min="1" max="25" value="5">
+      <div style="display:flex;gap:10px;align-items:center;margin-top:4px">
+        <input type="range" id="bubbleRadius" min="1" max="25" value="5" style="flex:1">
+        <input type="number" id="bubbleRadiusNum" min="1" max="25" step="1" value="5" class="field" style="width:100px" inputmode="numeric" aria-label="Rayon de la bulle en kilomètres">
+        <span>km</span>
+      </div>
     </label>
     <label class="field-label">Durée
       <select id="bubbleDuration" class="field">
@@ -560,6 +568,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>
