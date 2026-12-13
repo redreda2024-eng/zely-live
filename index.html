@@ -11,7 +11,7 @@
 <link rel="icon" href="logo.png?v=23" type="image/png">
 <link rel="apple-touch-icon" href="logo.png?v=23">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=23">
+<link rel="stylesheet" href="css/styles.css?v=24">
 </head>
 <body>
 <div id="splash">
@@ -405,6 +405,10 @@
     <button class="ghost-btn wide" id="btnSettingsGeo">⌖ Activer ma position GPS réelle</button>
     <p class="hint">Utilise le GPS du PC ou du téléphone (position réelle, précision, adresse). Sur téléphone, la page doit être en HTTPS.</p>
     <p class="hint">⚠️ Le pass <strong>*6</strong> (réseaux sociaux) ne couvre <strong>pas</strong> les applications de localisation : pour un suivi en temps réel dans Zely Live, il faut une connexion Internet (<strong>*3</strong>, forfait data ou Wi-Fi).</p>
+    <label class="field-label">Batterie de mon téléphone (%)
+      <input id="myBatteryInput" class="field" type="number" min="0" max="100" step="1" placeholder="Ex. 34">
+    </label>
+    <p class="hint" id="myBatteryStatus">Automatique sur Android/Chrome. Sur iPhone, lisez le pourcentage dans iOS et saisissez-le ici : la famille verra ce niveau.</p>
     <hr>
     <h4 style="margin:4px 0 6px">Compte</h4>
     <p class="hint" id="accountInfo">Non connecté</p>
@@ -574,6 +578,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>

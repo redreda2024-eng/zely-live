@@ -115,7 +115,7 @@ function pinIcon(m, opts={}){
   const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();
   const bub = opts.bubble ? ' bubble' : '';
   return L.divIcon({ className:'', iconSize:[42,54], iconAnchor:[21,42],
-    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}" style="--c:${m.color}">${avatarInner(m)}</div><div class="pin-label">${initial}${m.offline?' · éteint':(m.battery!=null?' · '+m.battery+'%':'')}</div></div>` });
+    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}" style="--c:${m.color}">${avatarInner(m)}</div><div class="pin-label">${initial}${m.offline?' · éteint':((m.battery!=null)?' · '+m.battery+'%':'')}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
   html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
@@ -335,6 +335,11 @@ function statusText(m){
   if(m.mode==='conduit') return `En conduite · ${Math.round(m.speed)} km/h`;
   return `En route · ${Math.round(m.speed)} km/h`;
 }
+function battTxt(m){ return (m.battery==null||m.battery===undefined)?'n.d.':(m.battery+'%'); }
+function battBarHtml(m){
+  if(m.battery==null||m.battery===undefined) return '<span class="batt-bar unknown"><i style="width:100%"></i></span>';
+  return `<span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>`;
+}
 function battClass(b){ return b<=20?'low':(b<=45?'mid':''); }
 function inCircle(m){ return m.circle.includes(state.circle); }
 
@@ -357,8 +362,8 @@ function renderMembers(){
       </div>
       <div class="m-meta">
         <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
-        <span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>
-        <span>${m.battery}%</span>
+        <span>${battTxt(m)}</span>
+        ${battBarHtml(m)}
       </div>`;
     btn.onclick=()=>selectMember(m.id,true);
     list.appendChild(btn);
@@ -380,7 +385,7 @@ function renderRail(){
   const rail=$('#avatarRail'); rail.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
-    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${m.battery}%</span>`;
+    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${battTxt(m)}</span>`;
     b.onclick=()=>selectMember(m.id,!m.posUnknown); rail.appendChild(b);
   });
 }
@@ -486,7 +491,7 @@ function selectMember(id, fly=false){
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=statusText(m);
-  $('#sheetBattery').textContent='🔋 '+m.battery+'%';
+  $('#sheetBattery').textContent = (m.battery==null||m.battery===undefined) ? '🔋 n.d.' : '🔋 '+m.battery+'%';
   const you=MEMBERS[0];
   if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='—'; $('#sheetEta').textContent='—'; $('#sheetSpeed').textContent='—'; }
   else{
@@ -547,7 +552,7 @@ function renderHistOverlays(){
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
   $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '';
   let dist=0; for(let i=1;i<m.history.length;i++) dist+=haversine(m.history[i-1],m.history[i]);
-  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>aujourd’hui</span></div><div><b>${m.history.length} pts</b><span>positions</span></div><div><b>${m.battery}%</b><span>batterie</span></div>`;
+  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>aujourd’hui</span></div><div><b>${m.history.length} pts</b><span>positions</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
   // timeline des lieux du jour
   const tl=$('#histTimeline'); tl.innerHTML='<h3 class="section-title">Trajet du jour</h3>';
   const events=[];
@@ -1176,7 +1181,7 @@ function tick(){
     // vérifie le rendu conducteur à la minute
     renderDrivers();
   }
-  $('#meBattery').textContent='▰ '+you.battery+'%';
+  $('#meBattery').textContent='▰ '+battTxt(you);
   const meStrong=$('#meCard strong');
   if(meStrong) meStrong.textContent = you.real ? 'Position GPS en direct' : (np?`Vous êtes à ${np.name}`:'Vous êtes en déplacement');
   const meSub=$('#meSub'); if(meSub) meSub.textContent=addrOf(you)+' · '+nowLabel();
@@ -1304,7 +1309,7 @@ async function loadFamily(){
         m={ id:'m_'+a.id, serverId:a.id, name:fullName, fn:a.prenom||a.nom||'Membre',
           rel:a.relation||(a.role==='parent'?'Parent':'Membre'),
           color:DYN_COLORS[idx%DYN_COLORS.length],
-          battery:(a.position&&a.position.battery!=null)?a.position.battery:70,
+          battery:(a.position&&a.position.battery!=null)?a.position.battery:null,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
           photo:a.photo||null, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
@@ -1317,7 +1322,7 @@ async function loadFamily(){
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
-          if(a.position.battery!=null) m.battery=a.position.battery; pushHist(m,a.position); }
+          if(a.position.battery!=null) m.battery=a.position.battery; else if(m.battery==null) m.battery=null; pushHist(m,a.position); }
       }
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
@@ -1795,7 +1800,7 @@ $('#btnCreateMember').onclick=async()=>{
   const age=ageRaw===''?null:+ageRaw;
   if(age!=null && (isNaN(age)||age<0||age>120)){ authError('#amError','Âge invalide (0 à 120 ans).'); return; }
   const adult18=$('#am18').checked || (age!=null&&age>=18);
-  if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='joined')){ authError('#amError','Ce numéro est déjà membre du cercle.'); return; }
+  if(MEMBERS.some(m=>m.serverId&&phoneMatch(m.phone,phone))){ authError('#amError','Ce numéro est déjà membre du cercle.'); return; }
   if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='pending'&&Date.now()<=i.expiresAt)){ authError('#amError','Une invitation est déjà en cours pour ce numéro. Voir « En attente de connexion » ci-dessous (vous pouvez y renvoyer un code).'); return; }
   try{
     const r=await apiFetch('/api/invite','POST',{phone, prenom:$('#amPrenom').value.trim()||null, nom:$('#amNom').value.trim()||null,
@@ -1928,8 +1933,8 @@ function renderMembersView(){
       </div>
       <div class="m-meta">
         <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
-        <span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>
-        <span>${m.battery}%</span>
+        <span>${battTxt(m)}</span>
+        ${battBarHtml(m)}
       </div>
       ${(parent||isYou)?`<div class="row-actions">
         <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
@@ -2108,7 +2113,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
   if(phone && !phoneValid(phone)){ authError('#meError','Numéro invalide (8 à 15 chiffres).'); return; }
   if(phone){
     const others=MEMBERS.filter(x=>x.id!==editingTarget.id);
-    const dupMember=others.find(x=>x.phone&&phoneMatch(x.phone,phone));
+    const dupMember=others.find(x=>x.serverId&&x.phone&&phoneMatch(x.phone,phone));
     const dupInv=invitations.find(i=>{
       if(editingTarget.kind==='invite'&&i.id===editingTarget.id) return false;
       if(editingTarget.kind==='member'){

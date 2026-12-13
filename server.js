@@ -168,8 +168,7 @@ async function handleApi(req,res,url){
       if(phone.length<8) return json(res,400,{error:'Numéro de téléphone invalide.'});
       if(DB.accounts.some(a=>digits(a.phone)===phone&&a.circleId===me.circleId)) return json(res,409,{error:'Ce numéro est déjà membre du cercle.'});
       if(DB.invites.some(i=>digits(i.phone)===phone&&i.circleId===me.circleId&&i.status==='pending'&&Date.now()<=i.expiresAt))
-        return json(res,409,{error:'Une invitation est déjà en cours pour ce numéro.'});
-      const inv={ id:uid('inv'), circleId:me.circleId, phone, code:genCode(), expiresAt:Date.now()+2*3600*1000, createdAt:Date.now(), status:'pending',
+        return json(res,409,{error:'Une invitation est déjà en cours pour ce numéro.'});      const inv={ id:uid('inv'), circleId:me.circleId, phone, code:genCode(), expiresAt:Date.now()+2*3600*1000, createdAt:Date.now(), status:'pending',
         prenom:b.prenom||null, nom:b.nom||null, relation:b.relation||null, age:b.age!=null?b.age:null, adult18:!!b.adult18,
         sexe:b.sexe||null, photo:b.photo||null, address:b.address||null, addrLat:b.addrLat!=null?b.addrLat:null, addrLng:b.addrLng!=null?b.addrLng:null };
       DB.invites.push(inv); saveDB();
@@ -288,6 +287,8 @@ async function handleApi(req,res,url){
         if(target.id===me.id) return json(res,400,{error:'Impossible de supprimer votre propre compte ici.'});
         DB.accounts=DB.accounts.filter(a=>a.id!==target.id);
         delete DB.positions[target.id]; delete DB.history[target.id];
+        // On efface aussi l'invitation liée : le numéro redevient disponible pour une nouvelle invitation
+        DB.invites=DB.invites.filter(i=>i.joinedAccountId!==target.id);
         saveDB(); return json(res,200,{ok:true});
       }
     }
