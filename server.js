@@ -81,10 +81,22 @@ async function handleApi(req,res,url){
       const b=await readBody(req);
       const phone=digits(b.phone), code=String(b.code||'').toUpperCase().trim(), password=String(b.password||'');
       if(password.length<6) return json(res,400,{error:'Choisissez un mot de passe (6 caractères minimum).'});
-      if(accountByPhone(phone)) return json(res,409,{error:'Ce numéro est déjà membre. Connectez-vous avec votre mot de passe.'});
       const inv=DB.invites.find(i=>digits(i.phone)===phone && String(i.code).toUpperCase()===code && i.status==='pending');
       if(!inv) return json(res,404,{error:'Code provisoire incorrect pour ce numéro.'});
       if(Date.now()>inv.expiresAt) return json(res,410,{error:'Ce code provisoire est expiré (validité 2 heures). Demandez un nouveau code à votre parent.'});
+      const existing=accountByPhone(phone);
+      if(existing){
+        // Compte déjà créé (souvent en « Parent » par erreur) : vérifier le mot de passe puis le rattacher au cercle invitant.
+        if(!checkPassword(password,existing.passwordHash)) return json(res,401,{error:'Ce numéro a déjà un compte avec un autre mot de passe. Entrez le mot de passe de ce compte pour rejoindre la famille.'});
+        if(existing.circleId!==inv.circleId){
+          existing.circleId=inv.circleId; existing.role='member';
+          if(inv.relation) existing.relation=inv.relation;
+          if(b.device) existing.device=b.device;
+        }
+        inv.status='joined'; inv.joinedAt=Date.now(); inv.joinedAccountId=existing.id;
+        saveDB();
+        return json(res,200,{token:makeToken(existing.id),account:publicAccount(existing),circle:circleOf(existing)});
+      }
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
         prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null, device:b.device||null,
         address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:null,
