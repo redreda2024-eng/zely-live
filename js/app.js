@@ -1246,6 +1246,8 @@ async function loadFamily(){
         you.geoAccuracy=self.position.accuracy;
         if(self.position.battery!=null) you.battery=self.position.battery;
         pushHist(you,self.position);
+      } else if(!you.real && self.address && self.address.lat!=null){
+        you.pos={lat:self.address.lat,lng:self.address.lng}; you._addrCentered=true;
       }
     }
     const keep=new Set();
@@ -1287,7 +1289,7 @@ async function loadFamily(){
     }
     applyCircleNames(); syncMarkers(); renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
     if(state.selected) updateSheet();
-    if(!_familyCentered){ _familyCentered=true; if(you.real) map.setView([you.pos.lat,you.pos.lng],15); else fitFamily(); }
+    if(!_familyCentered){ _familyCentered=true; if(you.real||you._addrCentered) map.setView([you.pos.lat,you.pos.lng],15); else fitFamily(); }
   }catch(e){ /* serveur injoignable : on garde l'état actuel */ }
 }
 async function loadPlacesServer(){

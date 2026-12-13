@@ -305,7 +305,7 @@ input[type=range]{accent-color:#0aa877}
 #authGate.restoring .auth-step{display:none!important}
 #authGate.restoring .auth-card{background:transparent;box-shadow:none}
 #authGate.restoring .auth-logo{margin-top:0}
-#authGate.restoring .auth-logo-img{width:min(340px,84vw)!important;height:auto!important}
+#authGate.restoring .auth-logo-img{width:min(420px,88vw)!important;height:auto!important}
 .auth-card{background:#fff;border-radius:26px;width:440px;max-width:100%;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .auth-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px}
 .auth-step h2{margin:4px 0 6px;font-size:22px}

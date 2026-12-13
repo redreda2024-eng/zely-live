@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#0b3d2e">
 <meta name="description" content="Zely Live — localisation familiale en temps réel, alertes de lieux, conduite, SOS et historique.">
 <title>Zely Live — Family Safety & GPS</title>
+<link rel="preload" as="image" href="logo.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.png" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=19">
+<link rel="stylesheet" href="css/styles.css?v=20">
 </head>
 <body>
 <div id="app" class="map-full">
@@ -18,7 +19,7 @@
   <aside id="panel">
     <header class="brandbar">
       <div class="logo">
-        <img class="brand-logo" src="logo.png" alt="Zely Live" style="height:72px;width:auto;max-width:300px">
+        <img class="brand-logo" src="logo.png" alt="Zely Live" width="1410" height="495" style="height:72px;width:auto;max-width:300px">
       </div>
       <button class="icon-btn" id="btnHeaderBell" title="Notifications / Alertes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4a2.4 2.4 0 0 1 2.4 2.4c2.9.7 4.7 3 4.7 6.3v4.1l1.7 3.2H3.2l1.7-3.2v-4.1c0-3.3 1.8-5.6 4.7-6.3A2.4 2.4 0 0 1 12 2.4zm-3.5 17.2a3.5 3.5 0 0 0 7 0z" fill="currentColor"/></svg><b class="nav-badge hidden" id="headerAlertBadge">0</b></button>
     </header>
@@ -471,7 +472,7 @@
   <script>try{if(localStorage.getItem('zely_token'))document.getElementById('authGate').classList.add('restoring');}catch(e){}</script>
   <div class="auth-card">
     <div class="auth-logo">
-      <img class="auth-logo-img" src="logo.png" alt="Zely Live" style="width:min(300px,80vw);height:auto;max-width:380px">
+      <img class="auth-logo-img" src="logo.png" alt="Zely Live" width="1410" height="495" fetchpriority="high" style="width:min(320px,84vw);height:auto;max-width:380px">
     </div>
 
     <!-- Étape 1 : choix du rôle -->
@@ -566,6 +567,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=19"></script>
+<script src="js/app.js?v=20"></script>
 </body>
 </html>
