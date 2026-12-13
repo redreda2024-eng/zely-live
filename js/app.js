@@ -1226,6 +1226,19 @@ let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
 let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
 const geoState={active:false,error:null,lastFixAt:0};
 if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
+try{ const mb=parseInt(localStorage.getItem('zely_manual_battery')||'',10); if(!isNaN(mb)) devBattery=Math.max(0,Math.min(100,mb)); }catch(e){}
+const myBattEl=$('#myBatteryInput');
+if(myBattEl){
+  try{ const mb=localStorage.getItem('zely_manual_battery'); if(mb!=null) myBattEl.value=mb; }catch(e){}
+  myBattEl.addEventListener('input',()=>{
+    const v=parseInt(myBattEl.value,10);
+    if(isNaN(v)){ devBattery='getBattery'in navigator?devBattery:null; try{localStorage.removeItem('zely_manual_battery');}catch(e){} }
+    else{ devBattery=Math.max(0,Math.min(100,v)); try{localStorage.setItem('zely_manual_battery',String(devBattery));}catch(e){} }
+    MEMBERS[0].battery=devBattery;
+    if(MEMBERS[0].pos&&MEMBERS[0].pos.lat!=null){ lastPosSentAt=0; sendPositionToServer(MEMBERS[0].pos.lat,MEMBERS[0].pos.lng,MEMBERS[0].geoAccuracy||30,MEMBERS[0].speed||0); }
+    const st=$('#myBatteryStatus'); if(st&&devBattery!=null) st.textContent='Batterie réglée : '+devBattery+'% — envoyée à la famille avec vos positions.';
+  });
+}
 function deviceInfo(){
   const ua=navigator.userAgent||'';
   let type='desktop', platform='Inconnu';
