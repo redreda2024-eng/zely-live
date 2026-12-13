@@ -504,7 +504,7 @@
         <label class="field-label">Nom *<input id="acctNom" class="field auth-input" placeholder="Ex. Diallo"></label>
       </div>
       <label class="field-label">Numéro de téléphone *<input id="parentPhone" class="field auth-input" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label>
-      <label class="field-label">Mot de passe *<input id="acctPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"></label>
+      <label class="field-label pwd-wrap">Mot de passe *<input id="acctPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"><button type="button" class="pwd-eye" data-pwd-eye="acctPassword" aria-label="Afficher le mot de passe" title="Afficher / masquer le mot de passe">👁</button></label>
       <fieldset class="addr-box" id="acctAddrBox">
         <legend>Mon adresse *</legend>
         <label class="check addr-mode"><input type="radio" name="acctAddrMode" value="manuelle" checked> Saisir mon adresse</label>
@@ -551,7 +551,7 @@
       <p class="hint">Votre parent vous a donné un <b>code provisoire valable 2 heures</b>. Entrez le numéro de téléphone que votre parent a inscrit pour vous, puis ce code.</p>
       <label class="field-label">Votre numéro de téléphone *<input id="memberPhone" class="field auth-input" type="tel" inputmode="tel" placeholder="Ex. 07 98 76 54 32"></label>
       <label class="field-label" id="memberCodeRow">Code provisoire (2 h) *<input id="memberCode" class="field auth-input" type="text" autocapitalize="characters" placeholder="Ex. ZL-8K2PX9"></label>
-      <label class="field-label">Mot de passe *<input id="memberPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"></label>
+      <label class="field-label pwd-wrap">Mot de passe *<input id="memberPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"><button type="button" class="pwd-eye" data-pwd-eye="memberPassword" aria-label="Afficher le mot de passe" title="Afficher / masquer le mot de passe">👁</button></label>
       <p class="form-error hidden" id="memberError"></p>
       <button class="primary-btn wide" id="btnMemberJoin">Rejoindre ma famille</button>
       <button class="link-btn" id="toggleMemberLogin" type="button">Déjà membre ? Se connecter avec mon mot de passe</button>

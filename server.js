@@ -6,13 +6,20 @@ const http=require('http'),https=require('https'),fs=require('fs'),path=require(
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.webp':'image/webp'};
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
-const DATA_FILE=path.join(__dirname,'zely-data.json');
+const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
 let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{}};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 let saveTimer=null;
 function saveDB(){
   if(saveTimer) clearTimeout(saveTimer);
-  saveTimer=setTimeout(()=>{ try{ fs.writeFileSync(DATA_FILE,JSON.stringify(DB)); }catch(e){ console.error('Sauvegarde impossible:',e.message); } },150);
+  saveTimer=setTimeout(()=>{
+    try{
+      const tmp=DATA_FILE+'.tmp';
+      fs.writeFileSync(tmp,JSON.stringify(DB));
+      if(fs.existsSync(DATA_FILE)){ try{ fs.copyFileSync(DATA_FILE,DATA_FILE+'.backup.json'); }catch(e){} }
+      fs.renameSync(tmp,DATA_FILE);
+    }catch(e){ console.error('Sauvegarde impossible:',e.message); }
+  },150);
 }
 const uid=p=>p+'_'+crypto.randomBytes(8).toString('hex');
 const digits=s=>String(s||'').replace(/[^\d]/g,'');

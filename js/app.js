@@ -1452,6 +1452,15 @@ $('#otpInput').addEventListener('input',e=>{ e.target.value=e.target.value.repla
 $('#otpInput').addEventListener('keydown',e=>{ if(e.key==='Enter') verifyParentOtp(); });
 $('#btnResendOtp').onclick=()=>submitParentAuth();
 $('#toggleParentLogin').onclick=()=>setParentAuthMode(parentAuthMode==='login'?'signup':'login');
+$$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
+  e.preventDefault();
+  const inp=document.getElementById(btn.dataset.pwdEye); if(!inp) return;
+  const show=inp.type==='password';
+  inp.type=show?'text':'password';
+  btn.textContent=show?'🙈':'👁';
+  btn.setAttribute('aria-label', show?'Masquer le mot de passe':'Afficher le mot de passe');
+  inp.focus();
+});
 $('#btnLogout').onclick=logout;
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
 $('#btnSwitchTest').onclick=()=>{ logout(); toast('Changer de rôle','Choisissez Parent ou Membre sur l’écran de connexion.'); };
