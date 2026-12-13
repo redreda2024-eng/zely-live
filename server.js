@@ -467,14 +467,23 @@ async function fetchTileOsm(url){
     const ct=String(r.headers.get('content-type')||'');
     if(!ct.startsWith('image/')) throw new Error('type '+ct);
     const buf=Buffer.from(await r.arrayBuffer());
-    if(buf.length<200) throw new Error('tuile vide ou refusée'); // blocage OSM = PNG minuscule
+    if(!buf.length) throw new Error('tuile vide');
     if(buf.length>900000) throw new Error('tuile trop volumineuse');
     return buf;
   } finally { clearTimeout(to); }
 }
 function runTileJob(job){
-  if(tileActive<8){ tileActive++; Promise.resolve().then(job).catch(()=>{}).finally(()=>{ tileActive--; const n=tileQueue.shift(); if(n) runTileJob(n); }); }
+  if(tileActive<5){ tileActive++; Promise.resolve().then(job).catch(()=>{}).finally(()=>{ tileActive--; const n=tileQueue.shift(); if(n) runTileJob(n); }); }
   else if(tileQueue.length<400) tileQueue.push(job);
+}
+/* Dernier recours : Esri (mêmes routes OSM, jamais bloqué) pour qu'aucune tuile ne manque. */
+async function fetchTileFallback(z,x,y){
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`,{signal:ctl.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return Buffer.from(await r.arrayBuffer());
+  } finally { clearTimeout(to); }
 }
 function pruneTileCache(){
   let total=0; const files=[];
@@ -502,13 +511,18 @@ function serveTile(req,res,z,x,y){
     });
   }
   fs.stat(file,(err,st)=>{
-    if(!err&&st.size>200&&Date.now()-st.mtimeMs<TILE_MAX_AGE) return sendFile();
+    if(!err&&st.size>50&&Date.now()-st.mtimeMs<TILE_MAX_AGE) return sendFile();
     runTileJob(async()=>{
-      let buf=null;
+      let buf=null, fromFallback=false;
       for(const u of tileSources(z,x,y)){ try{ buf=await fetchTileOsm(u); break; }catch(e){} }
+      if(!buf&&(!err&&st.size>50)) return sendFile(); // cache expiré mais utilisable si OSM ne répond pas
       if(!buf){
-        if(!err&&st.size>200) return sendFile(); // cache expiré mais utilisable si OSM ne répond pas
-        res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}); return res.end('Tuile indisponible');
+        try{ buf=await fetchTileFallback(z,x,y); fromFallback=true; }catch(e){}
+      }
+      if(!buf){ res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}); return res.end('Tuile indisponible'); }
+      if(fromFallback){
+        res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=600','X-Content-Type-Options':'nosniff'});
+        return res.end(buf);
       }
       fs.mkdir(path.dirname(file),{recursive:true},()=>{
         const tmp=file+'.tmp';
@@ -542,8 +556,10 @@ function handler(req,res){
   const resolved=path.resolve(file);
   if(resolved!==__dirname&&!resolved.startsWith(__dirname+path.sep)){ res.writeHead(403); return res.end('Forbidden'); }
   if(isSensitiveFile(resolved)){ res.writeHead(404); return res.end('Not found'); }
+  const ext=path.extname(resolved);
+  const noStore=(ext==='.html'||ext==='.js'||ext==='.css'||ext==='.webmanifest');
   fs.readFile(resolved,(e,data)=>{ if(e){ res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200,{'Content-Type':types[path.extname(resolved)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'}); res.end(data); });
+    res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':noStore?'no-store':'no-cache','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'}); res.end(data); });
 }
 const PORT=process.env.PORT||8765;
 const keyPath=path.join(__dirname,'key.pem'), certPath=path.join(__dirname,'cert.pem');

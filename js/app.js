@@ -2,9 +2,30 @@
    Inspirée de Life360 : Cercles, carte temps réel, alertes de lieux,
    historique, conduite, SOS, Bulle, partage temporaire, batterie faible. */
 'use strict';
+/* Version chargée de l'application : sert à détecter automatiquement une mise à jour
+   publiée sur le serveur et à recharger la page (évite les onglets figés sur une
+   ancienne version en cache). */
+const APP_VERSION = (document.currentScript && (String(document.currentScript.src).match(/[?&]v=(\d+)/) || [])[1]) || null;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const ACCEL = 12; // simulation accélérée : 1 s réelle = 12 s simulées
+
+/* Vérifie toutes les 2 minutes si le serveur publie une version plus récente. */
+(async function watchAppVersion(){
+  if(!APP_VERSION) return;
+  try{
+    const r = await fetch('/index.html?update-check=' + Date.now(), { cache:'no-store' });
+    if(r.ok){
+      const html = await r.text();
+      const m = html.match(/js\/app\.js\?v=(\d+)/);
+      if(m && m[1] !== APP_VERSION){
+        const last = +(sessionStorage.getItem('zely_reload_v') || 0);
+        if(last !== +m[1]){ sessionStorage.setItem('zely_reload_v', m[1]); location.reload(); return; }
+      }
+    }
+  }catch(e){}
+  setTimeout(watchAppVersion, 2*60*1000);
+})();
 
 /* ---------------- Données ---------------- */
 const POIS = {
@@ -108,7 +129,6 @@ L.control.zoom({position:'bottomright'}).addTo(map);
 let tileErrCount=0;
 const tileLayers=[
   {url:'/tiles/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:19,minZoom:1}},
-  {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:18,updateWhenIdle:true,keepBuffer:1}},
   {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',opts:{attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors',maxZoom:19}}
 ];
 let curTileLayer=null;

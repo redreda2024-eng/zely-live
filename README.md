@@ -52,7 +52,7 @@ passe automatiquement en HTTPS.
 
 | Fonction | État réel |
 |---|---|
-| Carte temps réel | Leaflet + tuiles **OpenStreetMap** servies par le serveur (`/tiles/…`, cache disque 30 jours, cache borné à 200 Mo) : carte OSM d'origine partout, sans blocage « Access blocked » ; replis automatiques OSM direct puis Esri |
+| Carte temps réel | Leaflet + tuiles **OpenStreetMap** servies par le serveur (`/tiles/…`, cache disque 30 jours, plafond 200 Mo, repli Esri si OSM ne répond pas) : carte OSM d'origine partout, aucun blocage « Access blocked » côté navigateur |
 | GPS réel | `watchPosition` haute précision, cercle de précision, adresse géocodée (Nominatim, biais position puis Maroc par défaut), envoi au serveur ~10 s |
 | Hors ligne | Positions mises en file sur l'appareil, envoyées au retour du réseau (badge + compteur) |
 | Zones sécurisées | Création/modification/suppression, rayon 100 m → 5 km **modifiable au clavier**, visualisation sur la carte, membres concernés, détection entrée/sortie **côté client et côté serveur** (hystérésis anti-clignotement, précision GPS prise en compte), alertes avec **distance du lieu** + push |
@@ -75,7 +75,7 @@ passe automatiquement en HTTPS.
 - **18+ parent vérifié côté serveur** à l'inscription.
 - Autorisations vérifiées côté serveur sur chaque route (propriétaire du cercle pour invitations/membres ; les messages directs ne sont livrés qu'à leurs deux participants).
 - Codes d'invitation : 6 caractères, **2 h**, usage unique, régénérables.
-- Fichiers sensibles (`zely-data*.json`, `*.pem`, `.git/`) **inaccessibles** en statique (404) ; en-têtes `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
+- Fichiers sensibles (`zely-data*.json`, `*.pem`, `.git/`) **inaccessibles** en statique (404) ; en-têtes `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`. HTML/JS/CSS servis en `no-store` et l'app se recharge d'elle-même si une nouvelle version est publiée (pas de version figée en cache).
 - Sauvegarde : écriture atomique (`.tmp` + rotation `.backup.json`) à chaque mutation.
 
 ## Données
