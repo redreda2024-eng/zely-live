@@ -37,7 +37,7 @@ button{font:inherit;cursor:pointer}
 #app.map-full #btnMapBell{display:none}
 #app.map-full #avatarRail{top:120px}
 /* Fenêtre centrée (Membres / Lieux / Messages / Historique) par-dessus la carte */
-#app.map-full #panel:has(.view.active:not([data-view="accueil"])){top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(560px,94vw);height:min(640px,88dvh);background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px rgba(11,61,46,.35);pointer-events:auto;overflow:hidden}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])){top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(560px,94vw);height:min(640px,88vh);background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px rgba(11,61,46,.35);pointer-events:auto;overflow:hidden}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar{border-bottom:1px solid var(--line);padding-right:62px}
 #btnCloseWindow{display:none;position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:none;background:#111827;color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.3);z-index:5;place-items:center;line-height:1}
 #btnCloseWindow:hover{background:#dc2626}
@@ -53,8 +53,7 @@ button{font:inherit;cursor:pointer}
 #mapPlusMenu{display:none;position:absolute;left:0;bottom:calc(100% + 10px);background:#fff;border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.28);padding:8px;flex-direction:column;gap:2px;min-width:200px;z-index:1200}
 #mapPlusMenu.open{display:flex}
 #mapPlusMenu button{flex-direction:row;justify-content:flex-start;gap:11px;padding:10px 14px;font-size:13px;border-radius:12px;text-align:left;width:100%}
-#app.map-full .sim-tag{bottom:84px}
-#app.map-full .net-badge{bottom:122px}
+#app.map-full .net-badge{bottom:84px}
 #btnHeaderBell{position:relative}
 #btnHeaderBell .nav-badge{top:-4px;right:-4px;left:auto}
 .circle-row{display:flex;gap:8px;padding:6px 16px}
@@ -164,6 +163,8 @@ button{font:inherit;cursor:pointer}
 
 /* chat */
 #chatBox{display:flex;flex-direction:column;gap:9px;padding:8px 0;min-height:260px}
+[data-view="messages"].active{display:flex;flex-direction:column;height:100%}
+[data-view="messages"] #chatBox{flex:1;min-height:0;overflow-y:auto}
 .msg{max-width:82%;padding:10px 13px;border-radius:17px;line-height:1.45;font-size:14.5px;position:relative}
 .msg .who{font-size:11px;font-weight:800;display:block;margin-bottom:2px}
 .msg.other{background:#f1f5f3;border-bottom-left-radius:4px;align-self:flex-start}
@@ -216,7 +217,6 @@ button{font:inherit;cursor:pointer}
 .map-ctrl{width:47px;height:47px;border-radius:50%;border:none;background:#fff;box-shadow:var(--shadow);font-size:19px;font-weight:800}
 .map-ctrl:hover{background:#f0fdf7}
 .sos-mini{background:var(--red)!important;color:#fff;font-size:13px;letter-spacing:.5px}
-.sim-tag{position:absolute;left:14px;bottom:14px;z-index:1100;background:#111827dd;color:#fff;font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:99px}
 .net-badge{position:absolute;left:14px;bottom:52px;z-index:1100;background:#047857;color:#fff;font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:99px;box-shadow:0 4px 14px #0003}
 .net-badge.offline{background:#b45309}
 .net-badge.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fde68a;margin-right:6px;vertical-align:1px;animation:netpulse 1.4s infinite}

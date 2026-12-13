@@ -3,11 +3,12 @@
 // HTTPS automatique si key.pem + cert.pem présents (requis pour le GPS sur téléphone).
 // Données persistées dans zely-data.json (comptes, positions, lieux, messages).
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
+let webpush=null; try{ webpush=require('web-push'); }catch(e){ console.log('web-push absent : push désactivé'); }
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.webp':'image/webp'};
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
-let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{}};
+let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 let saveTimer=null;
 function saveDB(){
@@ -21,8 +22,33 @@ function saveDB(){
     }catch(e){ console.error('Sauvegarde impossible:',e.message); }
   },150);
 }
+if(webpush){
+  try{
+    if(!DB.vapid){ DB.vapid=webpush.generateVAPIDKeys(); saveDB(); }
+    webpush.setVapidDetails('mailto:contact@zely.live',DB.vapid.publicKey,DB.vapid.privateKey);
+  }catch(e){ console.error('VAPID init:',e.message); webpush=null; }
+}
+DB.subs=DB.subs||{};
 const uid=p=>p+'_'+crypto.randomBytes(8).toString('hex');
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
+function parseUA(ua){
+  ua=String(ua||''); if(!ua) return null;
+  let type='desktop', platform='Inconnu';
+  if(/iPad|Tablet/.test(ua)){ type='tablet'; platform='iPad'; }
+  else if(/iPhone/.test(ua)){ type='mobile'; platform='iPhone'; }
+  else if(/Android/.test(ua)){ type='mobile'; platform='Android'; }
+  else if(/Windows/.test(ua)){ platform='Windows'; }
+  else if(/Macintosh|Mac OS/.test(ua)){ platform='macOS'; }
+  else if(/Linux/.test(ua)){ platform='Linux'; }
+  else if(/Mobile/.test(ua)){ type='mobile'; }
+  let browser='Navigateur';
+  if(/Edg\//.test(ua)) browser='Edge';
+  else if(/OPR\/|Opera/.test(ua)) browser='Opera';
+  else if(/Firefox\//.test(ua)) browser='Firefox';
+  else if(/CriOS|Chrome\//.test(ua)) browser='Chrome';
+  else if(/Safari\//.test(ua)) browser='Safari';
+  return {type,platform,browser,ua:ua.slice(0,180)};
+}
 function hashPassword(pw){ const salt=crypto.randomBytes(16).toString('hex'); return salt+':'+crypto.scryptSync(String(pw),salt,64).toString('hex'); }
 function checkPassword(pw,stored){ try{ const [salt,hash]=String(stored).split(':'); const h=crypto.scryptSync(String(pw),salt,64); return crypto.timingSafeEqual(Buffer.from(hash,'hex'),h); }catch(e){ return false; } }
 function genCode(){ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=A[Math.floor(Math.random()*A.length)]; return 'ZL-'+c; }
@@ -64,7 +90,7 @@ async function handleApi(req,res,url){
       if(accountByPhone(phone)) return json(res,409,{error:'Ce numéro a déjà un compte. Connectez-vous.'});
       const circleId=uid('circle');
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
-        prenom:String(b.prenom).trim(), nom:String(b.nom).trim(), photo:b.photo||null, device:b.device||null,
+        prenom:String(b.prenom).trim(), nom:String(b.nom).trim(), photo:b.photo||null, device:b.device||parseUA(req.headers['user-agent']),
         address:b.address||null, role:'parent', circleId, relation:'Vous',
         age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now() };
       DB.circles[circleId]={ id:circleId, name:'Famille '+account.nom, ownerId:account.id };
@@ -98,7 +124,7 @@ async function handleApi(req,res,url){
         return json(res,200,{token:makeToken(existing.id),account:publicAccount(existing),circle:circleOf(existing)});
       }
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
-        prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null, device:b.device||null,
+        prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null, device:b.device||parseUA(req.headers['user-agent']),
         address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:null,
         role:'member', circleId:inv.circleId, relation:inv.relation||'Membre',
         age:inv.age!=null?inv.age:null, adult18:!!inv.adult18, sexe:inv.sexe||null, createdAt:Date.now() };
@@ -107,10 +133,22 @@ async function handleApi(req,res,url){
       return json(res,201,{token:makeToken(account.id),account:publicAccount(account),circle:circleOf(account)});
     }
 
+    if(req.method==='GET' && route==='/api/push/key') return json(res,200,{key:webpush&&DB.vapid?DB.vapid.publicKey:null});
+
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
     if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),circle:circleOf(me)});
+    if(req.method==='POST' && route==='/api/push/subscribe'){
+      const b=await readBody(req);
+      const sub=b.subscription||b;
+      if(!sub||!sub.endpoint||!sub.keys) return json(res,400,{error:'Abonnement push invalide.'});
+      DB.subs=DB.subs||{};
+      const list=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==sub.endpoint);
+      list.push({endpoint:sub.endpoint,keys:sub.keys,expirationTime:sub.expirationTime||null});
+      DB.subs[me.id]=list.slice(-5); saveDB();
+      return json(res,200,{ok:true});
+    }
     if(req.method==='PATCH' && route==='/api/me'){
       const b=await readBody(req);
       for(const k of ['prenom','nom','photo','age','adult18','sexe','address','relation']) if(k in b) me[k]=b[k];
@@ -160,6 +198,7 @@ async function handleApi(req,res,url){
       const pos={ lat, lng, accuracy:b.accuracy!=null?+b.accuracy:null, speed:b.speed!=null?+b.speed:null,
         battery:b.battery!=null?+b.battery:null, t:Date.now() };
       if(b.device&&typeof b.device==='object') me.device=b.device;
+      else { const d=parseUA(req.headers['user-agent']); if(d) me.device=d; }
       DB.positions[me.id]=pos;
       (DB.history[me.id]=DB.history[me.id]||[]).push(pos);
       if(DB.history[me.id].length>1000) DB.history[me.id].splice(0,DB.history[me.id].length-1000);
@@ -210,7 +249,18 @@ async function handleApi(req,res,url){
         name:[me.prenom,me.nom].filter(Boolean).join(' ')||'Membre', text:text.slice(0,1000),
         to:b.to||'all', t:Date.now() };
       DB.messages.push(msg); if(DB.messages.length>2000) DB.messages.splice(0,DB.messages.length-2000);
-      saveDB(); return json(res,201,{message:msg});
+      saveDB();
+      if(webpush){
+        const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages',tag:'zely-'+msg.id});
+        DB.accounts.filter(a=>a.circleId===me.circleId&&a.id!==me.id&&(msg.to==='all'||msg.to===a.id)).forEach(a=>{
+          (DB.subs[a.id]||[]).forEach(sub=>{
+            webpush.sendNotification(sub,payload).catch(err=>{
+              if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+            });
+          });
+        });
+      }
+      return json(res,201,{message:msg});
     }
     if(req.method==='GET' && route==='/api/messages'){
       const after=+url.searchParams.get('after')||0;

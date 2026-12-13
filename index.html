@@ -10,7 +10,7 @@
 <link rel="icon" href="logo.png" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=14">
+<link rel="stylesheet" href="css/styles.css?v=16">
 </head>
 <body>
 <div id="app" class="map-full">
@@ -146,7 +146,6 @@
     <div class="map-controls">
       <button class="map-ctrl sos-mini" id="btnSosTop" title="SOS">SOS</button>
     </div>
-    <div class="sim-tag">Temps réel · GPS réel</div>
     <nav id="mapNav" aria-label="Navigation carte">
       <button data-nav="accueil" class="active"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/><rect x="15.4" y="4.6" width="2.2" height="4.2" fill="currentColor"/></svg></span>Carte</button>
       <button id="btnMapPlus" aria-label="Plus de sections" title="Membres, Lieux, Messages, Historique"><span>+</span>Plus</button>
@@ -210,8 +209,7 @@
     <p class="hint">Seuls les membres cochés déclencheront les alertes d’arrivée / départ (et de périmètre pour la Maison) de ce lieu.</p>
     <button class="primary-btn wide" id="btnSavePlaceAddr">💾 Enregistrer les modifications</button>
     <div class="row-btns" style="margin-top:6px">
-      <button class="ghost-btn" id="btnPmFocus">📍 Voir sur la carte</button>
-      <button class="ghost-btn" id="btnPmDelete" style="color:#dc2626">🗑 Supprimer</button>
+      <button class="ghost-btn" id="btnPmDelete" style="color:#dc2626;flex:1">🗑 Supprimer</button>
     </div>
     <button class="ghost-btn wide" data-close="placeMembersModal">Fermer</button>
   </div>
@@ -569,6 +567,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

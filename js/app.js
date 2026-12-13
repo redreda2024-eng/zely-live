@@ -66,12 +66,37 @@ function nearestPlaceName(lat,lng){
   for(const p of Object.values(POIS)){ const d=haversine({lat,lng},p); if(d<bd){bd=d;best=p;} }
   return bd<400 ? best : null;
 }
+let audioCtxShared=null;
+function unlockAudio(){
+  try{
+    if(!audioCtxShared) audioCtxShared=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtxShared.state==='suspended') audioCtxShared.resume();
+  }catch(e){}
+}
+document.addEventListener('pointerdown',unlockAudio);
+document.addEventListener('keydown',unlockAudio);
+function tone(freq,delay,dur){
+  try{
+    if(!audioCtxShared) unlockAudio();
+    if(!audioCtxShared) return;
+    if(audioCtxShared.state==='suspended') audioCtxShared.resume();
+    const t0=audioCtxShared.currentTime+(delay||0);
+    const o=audioCtxShared.createOscillator(), g=audioCtxShared.createGain();
+    o.frequency.value=freq; o.type='sine';
+    g.gain.setValueAtTime(.0001,t0);
+    g.gain.exponentialRampToValueAtTime(.18,t0+.02);
+    g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+    o.connect(g).connect(audioCtxShared.destination);
+    o.start(t0); o.stop(t0+dur+.05);
+  }catch(e){}
+}
 function beep(freq=880, force=false){
   if(!state.settings.sound && !force) return;
-  try{ const ctx=new (window.AudioContext||window.webkitAudioContext)();
-    const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=freq; o.type='sine';
-    g.gain.setValueAtTime(.12,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);
-    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.4); }catch(e){}
+  tone(freq,0,.35);
+}
+function messageBeep(){
+  if(!state.settings.sound) return;
+  tone(880,0,.18); tone(1318,.22,.28);
 }
 
 /* ---------------- Carte ---------------- */
@@ -406,7 +431,7 @@ function renderAlerts(){
   if(!state.alerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
   wrap.innerHTML='';
   state.alerts.slice(0,40).forEach((a,i)=>{
-    const ic = a.type==='sos'?'🚨':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
+    const ic = a.type==='msg'?'💬':a.type==='sos'?'🚨':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
     const d=document.createElement('div'); d.className='alert-item '+(a.type==='sos'?'sos':a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
     d.innerHTML=`<div class="alert-ic">${ic}</div><div style="flex:1"><strong>${a.title}</strong><p>${a.body}</p><time>${a.time.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
       <br><button class="react-btn ${a.reacted?'on':''}">${a.reacted?'❤️ Réagi':'🤍 Réagir'}</button></div>`;
@@ -605,7 +630,7 @@ function switchView(name){
   if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
-  if(name==='alertes'){ state.unread=0; updateBadge(); }
+  if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); }
   if(name==='messages'){ state.unreadMsg=0; updateBadge(); }
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
@@ -753,12 +778,6 @@ $('#btnDetectPlaceLoc').onclick=()=>{
     $('#pmAddress').value=text;
     toast('⌖ Localisation GPS appliquée au lieu', text.slice(0,70));
   },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou utilisez « Changer sur la carte ».'; },{enableHighAccuracy:true,timeout:10000});
-};
-$('#btnPmFocus').onclick=()=>{
-  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
-  closeModal('placeMembersModal');
-  map.flyTo([p.lat,p.lng],15);
-  toast('📍 '+p.name, p.address||addrFor(p.lat,p.lng));
 };
 $('#btnPmDelete').onclick=()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
@@ -1160,7 +1179,7 @@ function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-d
 /* ---------------- API serveur (mode réel) ---------------- */
 const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
-let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false;
+let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
 if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
 function deviceInfo(){
   const ua=navigator.userAgent||'';
@@ -1300,21 +1319,25 @@ async function loadMessagesServer(after){
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1]; if(c) c._sid=msg.id;
-      if(!mine){ incoming++; lastIncoming=msg; }
+      if(!mine){ incoming++; lastIncoming=msg; if(_msgBaselineDone) state.alerts.unshift({type:'msg',title:'💬 Message de '+msg.name,body:msg.text,time:new Date(msg.t),reacted:false}); }
     });
     saveChat();
+    if(incoming>0) renderAlerts();
     if(incoming>0){
       const mv=document.querySelector('[data-view=messages]');
       const inMessages=!!(mv&&mv.classList.contains('active'));
       if(!inMessages){
         state.unreadMsg=(state.unreadMsg||0)+incoming; updateBadge();
-        beep(880);
-        showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text);
-        toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
-        const tel=document.querySelector('#toasts .toast:last-child');
-        if(tel) tel.onclick=()=>{ tel.remove(); switchView('messages'); };
+        if(_msgBaselineDone){
+          messageBeep();
+          showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text);
+          toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
+          const tel=document.querySelector('#toasts .toast:last-child');
+          if(tel) tel.onclick=()=>{ tel.remove(); switchView('messages'); };
+        }
       }
     }
+    _msgBaselineDone=true;
   }catch(e){}
 }
 function startRealSync(){
@@ -1322,13 +1345,35 @@ function startRealSync(){
   state.chat=[]; lastMsgT=0; saveChat();
   loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0);
   realTimers.push(setInterval(loadFamily,5000));
-  realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT),8000));
+  realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT),5000));
   realTimers.push(setInterval(loadInvitesServer,30000));
+}
+function urlBase64ToUint8Array(base64String){
+  const padding='='.repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=window.atob(base64); const out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+async function subscribePush(){
+  if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
+  try{
+    const reg=await navigator.serviceWorker.register('/sw.js');
+    if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
+    if(Notification.permission!=='granted') return;
+    const {key}=await apiFetch('/api/push/key');
+    if(!key) return;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
+    await apiFetch('/api/push/subscribe','POST',sub.toJSON());
+  }catch(e){}
 }
 function enterRealApp(message){
   $('#authGate').classList.add('hidden');
   updateAccountInfo(); updateMeIdentity();
   startRealSync();
+  subscribePush();
+  try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
   setTimeout(()=>{ if(!_familyCentered) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);
@@ -1353,6 +1398,14 @@ function showAuthStep(name){
   const mapStep={role:'authStepRole',parentPhone:'authStepParentPhone',parentOtp:'authStepParentOtp',member:'authStepMember'};
   Object.values(mapStep).forEach(id=>$('#'+id).classList.add('hidden'));
   $('#'+mapStep[name]).classList.remove('hidden');
+}
+function routeToLogin(){
+  try{
+    const lr=localStorage.getItem('zely_last_role');
+    if(lr==='parent'){ showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login'); return; }
+    if(lr==='member'){ showAuthStep('member'); if(typeof setMemberAuthMode==='function') setMemberAuthMode('login'); return; }
+  }catch(e){}
+  showAuthStep('role');
 }
 function authError(id,msg){ const el=$(id); if(!msg){ el.classList.add('hidden'); return; } el.textContent=msg; el.classList.remove('hidden'); }
 function updateAccountInfo(){
@@ -1496,7 +1549,7 @@ async function submitParentAuth(){
       try{ localStorage.removeItem(LS_OTP); }catch(e){}
     }
     setToken(r.token);
-    try{ localStorage.setItem('zely_last_phone',phone); }catch(e){}
+    try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','parent'); }catch(e){}
     state.session={ role:'parent', phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
     enterRealApp(parentAuthMode==='login'?['👨‍👩‍👧 Bon retour']:['🎉 Compte Parent créé','Votre cercle est prêt : ajoutez vos membres dans l’onglet Membres.']);
@@ -1553,7 +1606,7 @@ async function joinAsMember(){
     if(memberAuthMode==='login'){
       const r=await apiFetch('/api/auth/login','POST',{phone,password});
       setToken(r.token);
-      try{ localStorage.setItem('zely_last_phone',phone); }catch(e){}
+      try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role',r.account.role||'member'); }catch(e){}
       state.session={ role:r.account.role||'member', phone }; saveJSON(LS_SESSION,state.session);
       applyServerAccountToYou(r.account);
       enterRealApp(['🎉 Bon retour !','Votre famille Zely Live est à jour.']);
@@ -1563,7 +1616,7 @@ async function joinAsMember(){
     if(!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
     const r=await apiFetch('/api/auth/join','POST',{phone,code,password,device:deviceInfo()});
     setToken(r.token);
-    try{ localStorage.setItem('zely_last_phone',phone); }catch(e){}
+    try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','member'); }catch(e){}
     state.session={ role:'member', phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
     enterRealApp(['🎉 Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
@@ -2077,7 +2130,7 @@ if(authToken){
     applyServerAccountToYou(r.account);
   }).catch(err=>{
     const serverAuthErr=err&&/Non connect|incorrect|introuvable|invalide/i.test(err.message||'');
-    if(serverAuthErr){ setToken(null); state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); }
+    if(serverAuthErr){ setToken(null); state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
     /* Erreur réseau passagère (serveur en redémarrage…) : on garde la session, la synchro réessaiera toute seule. */
   });
 }
@@ -2095,7 +2148,7 @@ rebuildDynamics();
 applyCircleNames(); applyMemberLabels();
 renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
-if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); }
+if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
 else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); startRealSync(); }
 setInterval(tick,1000);
 setInterval(updateOtpCountdowns,500);
