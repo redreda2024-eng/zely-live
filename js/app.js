@@ -444,7 +444,6 @@ function selectMember(id, fly=false){
   const sheet=$('#memberSheet'); sheet.classList.remove('hidden');
   $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
   $('#sheetName').textContent=m.name+' · '+m.rel;
-  const rb=$('#sheetRename'); if(rb) rb.classList.toggle('hidden', !(isParentLike() || m.id==='vous'));
   updateSheet();
   if(fly) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),14), {duration:.8});
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
@@ -460,6 +459,7 @@ function updateSheet(){
   $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : 'à l’instant';
   $('#sheetAddr').textContent='📍 '+addrOf(m);
+  const sd=$('#sheetDevice'); if(sd) sd.textContent=deviceLabel(m.device);
 }
 
 /* ---------------- Marqueurs ---------------- */
@@ -1059,7 +1059,7 @@ function applyRealFix(pos){
   if(geoFirstFix){
     geoFirstFix=false;
     map.flyTo([lat,lng],16,{duration:.8});
-    toast('⌖ GPS activé', `Position réelle détectée · précision ±${acc} m`);
+    delete perimeterInside['vous']; // première vraie position : réamorcer le périmètre en silence
   }
   syncMarkers(); renderMembers(); renderRail();
   if(navigator.onLine){ flushGeoQueue(); maybeGeoAddress(lat,lng); }
@@ -1069,7 +1069,6 @@ function startRealGeo(){
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
   if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
   if(geoWatchId!=null){ locateRealNow(true); return; }
-  toast('⌖ Activation du GPS','Autorisez la localisation pour afficher votre vraie position.');
   geoWatchId=navigator.geolocation.watchPosition(applyRealFix, geoError, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
 }
 function locateRealNow(silent){
@@ -1162,6 +1161,29 @@ const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
 let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false;
 if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
+function deviceInfo(){
+  const ua=navigator.userAgent||'';
+  let type='desktop', platform='Inconnu';
+  if(/iPad|Tablet/.test(ua)){ type='tablet'; platform='iPad'; }
+  else if(/iPhone/.test(ua)){ type='mobile'; platform='iPhone'; }
+  else if(/Android/.test(ua)){ type='mobile'; platform='Android'; }
+  else if(/Windows/.test(ua)){ platform='Windows'; }
+  else if(/Macintosh|Mac OS/.test(ua)){ platform='macOS'; }
+  else if(/Linux/.test(ua)){ platform='Linux'; }
+  else if(/Mobile/.test(ua)){ type='mobile'; }
+  let browser='Navigateur';
+  if(/Edg\//.test(ua)) browser='Edge';
+  else if(/OPR\/|Opera/.test(ua)) browser='Opera';
+  else if(/Firefox\//.test(ua)) browser='Firefox';
+  else if(/CriOS|Chrome\//.test(ua)) browser='Chrome';
+  else if(/Safari\//.test(ua)) browser='Safari';
+  return {type,platform,browser,ua:ua.slice(0,180)};
+}
+function deviceLabel(d){
+  if(!d) return '📱 Appareil inconnu';
+  const icon=d.type==='mobile'?'📱':(d.type==='tablet'?'📟':'💻');
+  return icon+' '+(d.platform||'Appareil')+(d.browser?' · '+d.browser:'');
+}
 function getToken(){ return authToken; }
 function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} }
 async function apiFetch(path,method,body){
@@ -1182,7 +1204,7 @@ function applyServerAccountToYou(a){
   if(!a) return;
   state.myAccountId=a.id;
   Object.assign(MEMBERS[0],{ serverId:a.id, fn:a.prenom||a.nom||'Vous', name:'Vous', rel:'Vous',
-    photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe });
+    photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, device:a.device||MEMBERS[0].device||null });
   if(a.address&&a.address.text) MEMBERS[0].addr=a.address.text;
   updateMeIdentity();
 }
@@ -1196,10 +1218,12 @@ async function loadFamily(){
     if(self){
       state.myAccountId=self.id;
       Object.assign(you,{serverId:self.id, fn:self.prenom||self.nom||you.fn, name:'Vous', rel:'Vous',
-        photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe});
+        photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe, device:self.device||you.device||null});
       if(self.address&&self.address.text) you.addr=self.address.text;
       if(self.position && Date.now()-lastSelfFixAt>10000){
+        const selfWasReal=you.real;
         you.pos={lat:self.position.lat,lng:self.position.lng}; you.real=true;
+        if(!selfWasReal) delete perimeterInside['vous']; // première position réelle : pas de fausse alerte périmètre
         you.geoAccuracy=self.position.accuracy;
         if(self.position.battery!=null) you.battery=self.position.battery;
         pushHist(you,self.position);
@@ -1219,13 +1243,15 @@ async function loadFamily(){
           battery:(a.position&&a.position.battery!=null)?a.position.battery:70,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
-          photo:a.photo||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, paused:true, speed:0, mode:'arrêté' };
+          photo:a.photo||null, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, paused:true, speed:0, mode:'arrêté' };
         MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position;
         if(a.position) pushHist(m,a.position);
       } else {
+        const wasRealM=m.real;
         Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
-          photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18});
+          photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
         m.pos=pos; m.real=!!a.position;
+        if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
           if(a.position.battery!=null) m.battery=a.position.battery; pushHist(m,a.position); }
       }
@@ -1312,7 +1338,7 @@ async function sendPositionToServer(lat,lng,acc,speed){
   const now=Date.now();
   if(lastPosSent&&now-lastPosSentAt<8000&&haversine({lat,lng},lastPosSent)<25) return;
   lastPosSentAt=now; lastPosSent={lat,lng};
-  try{ await apiFetch('/api/positions','POST',{lat,lng,accuracy:acc,speed,battery:devBattery}); }catch(e){}
+  try{ await apiFetch('/api/positions','POST',{lat,lng,accuracy:acc,speed,battery:devBattery,device:deviceInfo()}); }catch(e){}
 }
 
 state.session = loadJSON(LS_SESSION, null);          // {role:'parent'|'member', phone}
@@ -1464,11 +1490,12 @@ async function submitParentAuth(){
       if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
       let addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
       if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
-      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true});
+      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true,device:deviceInfo()});
       try{ localStorage.removeItem(LS_ACCOUNT_DRAFT); }catch(e){}
       try{ localStorage.removeItem(LS_OTP); }catch(e){}
     }
     setToken(r.token);
+    try{ localStorage.setItem('zely_last_phone',phone); }catch(e){}
     state.session={ role:'parent', phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
     enterRealApp(parentAuthMode==='login'?['👨‍👩‍👧 Bon retour']:['🎉 Compte Parent créé','Votre cercle est prêt : ajoutez vos membres dans l’onglet Membres.']);
@@ -1525,6 +1552,7 @@ async function joinAsMember(){
     if(memberAuthMode==='login'){
       const r=await apiFetch('/api/auth/login','POST',{phone,password});
       setToken(r.token);
+      try{ localStorage.setItem('zely_last_phone',phone); }catch(e){}
       state.session={ role:r.account.role||'member', phone }; saveJSON(LS_SESSION,state.session);
       applyServerAccountToYou(r.account);
       enterRealApp(['🎉 Bon retour !','Votre famille Zely Live est à jour.']);
@@ -1532,8 +1560,9 @@ async function joinAsMember(){
     }
     const code=$('#memberCode').value.trim().toUpperCase();
     if(!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
-    const r=await apiFetch('/api/auth/join','POST',{phone,code,password});
+    const r=await apiFetch('/api/auth/join','POST',{phone,code,password,device:deviceInfo()});
     setToken(r.token);
+    try{ localStorage.setItem('zely_last_phone',phone); }catch(e){}
     state.session={ role:'member', phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
     enterRealApp(['🎉 Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
@@ -1689,15 +1718,12 @@ $('#btnSaveCircleName').onclick=()=>{
   toast('✎ Réseau renommé',`« ${name} » s’affiche partout dans l’application.`);
 };
 let renamingMemberId=null;
-$('#sheetRename').onclick=()=>{
+$('#sheetDevice').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
-  if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut renommer un membre (vous pouvez renommer votre propre profil).'); return; }
-  renamingMemberId=m.id;
-  $('#renameMemberFor').textContent=m.name;
-  const parts=String(m.name).trim().split(/\s+/);
-  $('#rmPrenom').value=m.fn||parts[0]||'';
-  $('#rmNom').value=parts.length>1?parts.slice(1).join(' '):'';
-  openModal('renameMemberModal');
+  const d=m.device;
+  if(!d){ toast('📱 Appareil de '+m.fn,'Aucune information reçue pour le moment (position jamais envoyée depuis cet appareil).'); return; }
+  const kind=d.type==='mobile'?'Téléphone':(d.type==='tablet'?'Tablette':'Ordinateur');
+  toast(kind+' · '+d.platform, 'Navigateur : '+(d.browser||'Inconnu')+' · utilisé par '+(m.fn||m.name));
 };
 $('#btnSaveMemberName').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===renamingMemberId); if(!m) return;
@@ -2048,7 +2074,11 @@ if(authToken){
     state.session={ role:r.account.role, phone:r.account.phone }; saveJSON(LS_SESSION,state.session);
     if(r.circle&&r.circle.name) circleNames.famille=r.circle.name;
     applyServerAccountToYou(r.account);
-  }).catch(()=>{ setToken(null); state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); });
+  }).catch(err=>{
+    const serverAuthErr=err&&/Non connect|incorrect|introuvable|invalide/i.test(err.message||'');
+    if(serverAuthErr){ setToken(null); state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); }
+    /* Erreur réseau passagère (serveur en redémarrage…) : on garde la session, la synchro réessaiera toute seule. */
+  });
 }
 // Brouillon de création de compte (après rechargement pendant l'OTP)
 (function(){
@@ -2059,12 +2089,13 @@ if(authToken){
   else if(d.address){ state.accountAddr=d.address; const r=document.querySelector(`input[name="acctAddrMode"][value="${d.address.source}"]`); if(r){ r.checked=true; r.dispatchEvent(new Event('change')); } updateAcctAddrSelected(); }
   $('#acct18').checked=!!d.confirmed18;
 })();
+try{ const lp=localStorage.getItem('zely_last_phone'); if(lp){ const pp=$('#parentPhone'); if(pp&&!pp.value) pp.value=lp; const mp=$('#memberPhone'); if(mp&&!mp.value) mp.value=lp; } }catch(e){}
 rebuildDynamics();
 applyCircleNames(); applyMemberLabels();
 renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); }
-else { $('#authGate').classList.add('hidden'); setTimeout(()=>toast('Bienvenue sur Zely Live','Votre famille en temps réel.'),600); setTimeout(()=>startRealGeo(),700); startRealSync(); }
+else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); startRealSync(); }
 setInterval(tick,1000);
 setInterval(updateOtpCountdowns,500);
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));

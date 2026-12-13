@@ -64,7 +64,7 @@ async function handleApi(req,res,url){
       if(accountByPhone(phone)) return json(res,409,{error:'Ce numéro a déjà un compte. Connectez-vous.'});
       const circleId=uid('circle');
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
-        prenom:String(b.prenom).trim(), nom:String(b.nom).trim(), photo:b.photo||null,
+        prenom:String(b.prenom).trim(), nom:String(b.nom).trim(), photo:b.photo||null, device:b.device||null,
         address:b.address||null, role:'parent', circleId, relation:'Vous',
         age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now() };
       DB.circles[circleId]={ id:circleId, name:'Famille '+account.nom, ownerId:account.id };
@@ -86,7 +86,7 @@ async function handleApi(req,res,url){
       if(!inv) return json(res,404,{error:'Code provisoire incorrect pour ce numéro.'});
       if(Date.now()>inv.expiresAt) return json(res,410,{error:'Ce code provisoire est expiré (validité 2 heures). Demandez un nouveau code à votre parent.'});
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
-        prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null,
+        prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null, device:b.device||null,
         address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:null,
         role:'member', circleId:inv.circleId, relation:inv.relation||'Membre',
         age:inv.age!=null?inv.age:null, adult18:!!inv.adult18, sexe:inv.sexe||null, createdAt:Date.now() };
@@ -147,6 +147,7 @@ async function handleApi(req,res,url){
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return json(res,400,{error:'Coordonnées invalides.'});
       const pos={ lat, lng, accuracy:b.accuracy!=null?+b.accuracy:null, speed:b.speed!=null?+b.speed:null,
         battery:b.battery!=null?+b.battery:null, t:Date.now() };
+      if(b.device&&typeof b.device==='object') me.device=b.device;
       DB.positions[me.id]=pos;
       (DB.history[me.id]=DB.history[me.id]||[]).push(pos);
       if(DB.history[me.id].length>1000) DB.history[me.id].splice(0,DB.history[me.id].length-1000);
