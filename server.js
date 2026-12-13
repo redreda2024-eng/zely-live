@@ -441,9 +441,96 @@ function isSensitiveFile(file){
 function sharePageHtml(id){
   return '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zely Live — position partagée</title><style>body{font-family:Nunito,system-ui,sans-serif;margin:0;background:#f2f7f4;color:#123;display:grid;place-items:center;min-height:100dvh;padding:20px}.card{background:#fff;border-radius:22px;box-shadow:0 16px 44px rgba(0,0,0,.14);padding:26px;max-width:480px;width:100%;text-align:center}h1{font-size:20px;margin:8px 0 4px}.muted{color:#64748b;font-size:13px}img.logo{height:52px}.coords{font-size:17px;font-weight:800;margin:14px 0 4px}button{background:#0aa877;color:#fff;border:none;border-radius:99px;padding:12px 20px;font-weight:800;cursor:pointer;margin-top:12px}</style></head><body><div class="card"><img class="logo" src="/logo.png?v=29" alt="Zely Live"><h1 id="t">Position partagée</h1><p class="muted" id="s">Chargement…</p><p class="coords" id="c"></p><p class="muted" id="e"></p><button id="b" style="display:none" onclick="window.open(mapsUrl())">Ouvrir dans Google Maps</button></div><script>var cur=null;function mapsUrl(){return cur?("https://maps.google.com/?q="+cur.lat+","+cur.lng):"#";}async function tick(){try{var r=await fetch("/api/shares/'+id+'");if(!r.ok){document.getElementById("s").textContent="Lien expiré ou révoqué.";return;}var j=await r.json();document.getElementById("t").textContent=j.name+" — position partagée";if(j.position){cur=j.position;document.getElementById("s").textContent="Dernière position reçue";document.getElementById("c").textContent=j.position.lat.toFixed(5)+", "+j.position.lng.toFixed(5);document.getElementById("b").style.display="inline-block";}else{document.getElementById("s").textContent="En attente de la première position…";}document.getElementById("e").textContent="Expire le "+new Date(j.expiresAt).toLocaleString("fr-FR");}catch(e){document.getElementById("s").textContent="Connexion impossible…";}}tick();setInterval(tick,10000);<\/script></body></html>';
 }
+/* ---------------- Proxy de tuiles OpenStreetMap avec cache disque ----------------
+   Objectif : afficher les tuiles OSM d'origine (comme au début) sans jamais tomber sur
+   le blocage « Access blocked » que certains navigateurs/FAI subissent, tout en restant
+   sobre pour les serveurs d'OpenStreetMap : cache local 30 jours, User-Agent identifiant
+   l'application, cache borné et purge automatique, requêtes limitées en parallèle. */
+const TILE_CACHE=path.join(__dirname,'tile-cache');
+const TILE_MAX_AGE=30*24*3600*1000;
+const TILE_CACHE_MAX=200*1024*1024;
+const TILE_UA='ZelyLive/1.0 (application familiale de localisation)';
+let tileActive=0; const tileQueue=[];
+function tileSources(z,x,y){
+  return [
+    `https://${'abc'[(z+x+y)%3]}.tile.openstreetmap.org/${z}/${x}/${y}.png`,
+    `https://tile.openstreetmap.de/${z}/${x}/${y}.png`,
+    `https://tile.openstreetmap.bzh/br/${z}/${x}/${y}.png`
+  ];
+}
+async function fetchTileOsm(url){
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch(url,{signal:ctl.signal,redirect:'follow',
+      headers:{'User-Agent':TILE_UA,'Referer':'https://zely.live/','Accept':'image/png,image/*;q=0.8'}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const ct=String(r.headers.get('content-type')||'');
+    if(!ct.startsWith('image/')) throw new Error('type '+ct);
+    const buf=Buffer.from(await r.arrayBuffer());
+    if(buf.length<200) throw new Error('tuile vide ou refusée'); // blocage OSM = PNG minuscule
+    if(buf.length>900000) throw new Error('tuile trop volumineuse');
+    return buf;
+  } finally { clearTimeout(to); }
+}
+function runTileJob(job){
+  if(tileActive<8){ tileActive++; Promise.resolve().then(job).catch(()=>{}).finally(()=>{ tileActive--; const n=tileQueue.shift(); if(n) runTileJob(n); }); }
+  else if(tileQueue.length<400) tileQueue.push(job);
+}
+function pruneTileCache(){
+  let total=0; const files=[];
+  (function walk(dir){
+    let list=[]; try{ list=fs.readdirSync(dir,{withFileTypes:true}); }catch(e){ return; }
+    for(const it of list){ const fp=path.join(dir,it.name);
+      if(it.isDirectory()) walk(fp);
+      else if(it.name.endsWith('.png')){ try{ const st=fs.statSync(fp); total+=st.size; files.push({fp,m:st.mtimeMs,size:st.size}); }catch(e){} }
+    }
+  })(TILE_CACHE);
+  if(total<=TILE_CACHE_MAX) return;
+  files.sort((a,b)=>a.m-b.m);
+  for(const f of files){ if(total<=TILE_CACHE_MAX*0.75) break; try{ fs.unlinkSync(f.fp); total-=f.size; }catch(e){} }
+}
+function serveTile(req,res,z,x,y){
+  const file=path.join(TILE_CACHE,String(z),String(x),y+'.png');
+  const etag='"osm-'+z+'x'+x+'y'+y+'"';
+  if(req.headers['if-none-match']===etag){ res.writeHead(304,{'ETag':etag,'Cache-Control':'public, max-age=2592000'}); return res.end(); }
+  function sendFile(){
+    fs.readFile(file,(err,data)=>{
+      if(err){ res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}); return res.end('Tuile indisponible'); }
+      res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=2592000, immutable','ETag':etag,
+        'Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff'});
+      res.end(data);
+    });
+  }
+  fs.stat(file,(err,st)=>{
+    if(!err&&st.size>200&&Date.now()-st.mtimeMs<TILE_MAX_AGE) return sendFile();
+    runTileJob(async()=>{
+      let buf=null;
+      for(const u of tileSources(z,x,y)){ try{ buf=await fetchTileOsm(u); break; }catch(e){} }
+      if(!buf){
+        if(!err&&st.size>200) return sendFile(); // cache expiré mais utilisable si OSM ne répond pas
+        res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}); return res.end('Tuile indisponible');
+      }
+      fs.mkdir(path.dirname(file),{recursive:true},()=>{
+        const tmp=file+'.tmp';
+        fs.writeFile(tmp,buf,()=>fs.rename(tmp,file,()=>sendFile()));
+      });
+    });
+  });
+}
+try{ fs.mkdirSync(TILE_CACHE,{recursive:true}); }catch(e){}
+setTimeout(()=>{ try{ pruneTileCache(); }catch(e){} },20000).unref?.();
+setInterval(()=>{ try{ pruneTileCache(); }catch(e){} },6*3600*1000).unref?.();
+
 function handler(req,res){
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/')){ handleApi(req,res,url); return; }
+  if(url.pathname.startsWith('/tiles/')){
+    const m=url.pathname.match(/^\/tiles\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.png$/);
+    if(!m){ res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}); return res.end('Tuile invalide'); }
+    const z=+m[1], x=+m[2], y=+m[3];
+    if(z>19||x>=(1<<z)||y>=(1<<z)){ res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}); return res.end('Tuile invalide'); }
+    return serveTile(req,res,z,x,y);
+  }
   if(url.pathname.startsWith('/s/')){
     const id=url.pathname.slice(3);
     if(!/^[\w-]+$/.test(id)){ res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}); return res.end('Lien invalide'); }

@@ -52,7 +52,7 @@ passe automatiquement en HTTPS.
 
 | Fonction | État réel |
 |---|---|
-| Carte temps réel | Leaflet + tuiles **Esri World Street Map** (fiable, sans clé, fonds OpenStreetMap ; replis automatiques OpenStreetMap/CARTO), marqueurs photo des membres, étiquette batterie, rail d'avatars vertical |
+| Carte temps réel | Leaflet + tuiles **OpenStreetMap** servies par le serveur (`/tiles/…`, cache disque 30 jours, cache borné à 200 Mo) : carte OSM d'origine partout, sans blocage « Access blocked » ; replis automatiques OSM direct puis Esri |
 | GPS réel | `watchPosition` haute précision, cercle de précision, adresse géocodée (Nominatim, biais position puis Maroc par défaut), envoi au serveur ~10 s |
 | Hors ligne | Positions mises en file sur l'appareil, envoyées au retour du réseau (badge + compteur) |
 | Zones sécurisées | Création/modification/suppression, rayon 100 m → 5 km **modifiable au clavier**, visualisation sur la carte, membres concernés, détection entrée/sortie **côté client et côté serveur** (hystérésis anti-clignotement, précision GPS prise en compte), alertes avec **distance du lieu** + push |
@@ -105,6 +105,8 @@ persistance après redémarrage.
 - Monter un **volume persistant** sur `zely-data.json` en production (ou migrer vers PostgreSQL — voir limites ci-dessous).
 
 ## Limites connues (honnêtes)
+
+- **Tuiles OpenStreetMap** : servies via le proxy `/tiles/` du serveur (cache 30 jours) pour éviter les blocages navigateur ; volume adapté à un usage familial. Pour une audience large, utiliser un fournisseur de tuiles commercial (MapTiler, Thunderforest…) ou auto-héberger un serveur de tuiles.
 
 - **Arrière-plan** : un navigateur web ne peut pas suivre le GPS écran éteint/app fermée de façon fiable — iOS Safari coupe dès que l'onglet passe en arrière-plan ; Android Chrome est limité par l'OS. Pour un suivi 24/7, empaqueter en **app native (Capacitor)** avec géolocalisation d'arrière-plan.
 - **Notifications push** : Web Push (VAPID) — Android OK ; iOS uniquement via PWA installée (16.4+) ; nécessite l'autorisation de l'utilisateur et un Service Worker actif.

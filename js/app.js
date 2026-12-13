@@ -102,20 +102,21 @@ function messageBeep(){
 /* ---------------- Carte ---------------- */
 const map = L.map('map',{zoomControl:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-/* Tuiles cartographiques : Esri en principal (fiable, sans clé, données OpenStreetMap) ;
-   replis automatiques OpenStreetMap puis CARTO en cas de blocage. */
+/* Tuiles cartographiques : OpenStreetMap d'origine, servies par notre propre serveur
+   (/tiles/…) avec cache disque — même carte qu'au début, et plus jamais de blocage
+   « Access blocked ». Replis automatiques OSM direct puis Esri si notre proxy échoue. */
 let tileErrCount=0;
 const tileLayers=[
-  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',opts:{attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors',maxZoom:19}},
+  {url:'/tiles/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:19,minZoom:1}},
   {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:18,updateWhenIdle:true,keepBuffer:1}},
-  {url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',opts:{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:20}}
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',opts:{attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors',maxZoom:19}}
 ];
 let curTileLayer=null;
 function addTileLayer(stage){
   curTileLayer=L.tileLayer(tileLayers[stage].url,tileLayers[stage].opts).addTo(map);
   curTileLayer.on('tileerror',()=>{
     tileErrCount++;
-    if(tileErrCount>3&&stage<tileLayers.length-1){
+    if(tileErrCount>4&&stage<tileLayers.length-1){
       tileErrCount=0;
       try{ map.removeLayer(curTileLayer); addTileLayer(stage+1); }catch(e){}
     }

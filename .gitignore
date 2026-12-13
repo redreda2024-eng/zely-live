@@ -1,6 +1,7 @@
 node_modules/
 zely-data*.json*
 test-data*.json*
+tile-cache/
 key.pem
 cert.pem
 .DS_Store

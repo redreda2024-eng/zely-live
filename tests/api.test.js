@@ -172,6 +172,15 @@ test('persistance apres redemarrage du serveur', async () => {
   assert.equal(fam.body.members.length, 2);
 });
 
+test('proxy de tuiles : seules les coordonnees valides sont acceptees', async () => {
+  const bad = await fetch(BASE + '/tiles/15/99999999/1.png');
+  assert.equal(bad.status, 404);
+  const out = await fetch(BASE + '/tiles/2/9/9.png');
+  assert.equal(out.status, 404);
+  const trav = await fetch(BASE + '/tiles/../zely-data.json');
+  assert.notEqual(trav.status, 200);
+});
+
 test('programme de partage invalide refuse', async () => {
   const r2 = await api('POST', '/api/auth/signup', { phone: '+212 600 000 777', password: 'x123456', prenom: 'Sans', nom: 'Age' });
   assert.equal(r2.status, 400);
