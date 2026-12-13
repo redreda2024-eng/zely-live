@@ -230,10 +230,12 @@ function checkPlaces(){
     places.filter(p=>p.enabled).forEach(p=>{
       const key=`${m.id}:${p.id}`;
       const dist=haversine(m.pos,p);
-      const inside = dist <= p.radius;
-      if(p.memberIds && !p.memberIds.includes(m.id)){ insidePlace[key]=inside; return; }
+      if(m.geoAccuracy!=null&&m.geoAccuracy>p.radius) return; // trop imprécis : pas d'alerte
+      const insideRaw = dist <= p.radius;
+      if(p.memberIds && !p.memberIds.includes(m.id)){ insidePlace[key]=insideRaw; return; }
       const was = insidePlace[key];
-      if(was===undefined){ insidePlace[key]=inside; return; }
+      if(was===undefined){ insidePlace[key]=insideRaw; return; }
+      const inside = was ? dist<=p.radius*1.15 : dist<=p.radius*0.85; // hystérésis anti-clignotement
       if(inside && !was){
         insidePlace[key]=true;
         const label = m.id==='vous' ? 'Vous êtes arrivé' : `${m.fn} est arrivé`;
@@ -249,12 +251,12 @@ function checkPlaces(){
 function checkBattery(){
   if(!state.settings.battery) return;
   MEMBERS.forEach(m=>{
-    if(m.battery<=20 && !lowBattSent[m.id]){
+    if(m.battery!=null && m.battery<=20 && !lowBattSent[m.id]){
       lowBattSent[m.id]=true;
       addAlert('battery', `Batterie faible : ${m.fn} (${m.battery}%)`, `Pensez à prévenir ${m.fn} avant qu’il ne s’éteigne.`);
       toast(`🔋 Batterie faible`, `${m.fn} est à ${m.battery}%`);
     }
-    if(m.battery>25) lowBattSent[m.id]=false;
+    if(m.battery!=null && m.battery>25) lowBattSent[m.id]=false;
   });
 }
 /* Téléphone éteint / hors ligne : position figée, alertes suspendues pour ce membre */
@@ -315,13 +317,30 @@ function checkPerimeter(){
   });
 }
 function checkDrivingEvents(m){
-  if(m.offline || !state.settings.driving || !driverStats[m.id] || m.paused || m.speed<38) return;
-  const st = driverStats[m.id];
-  st.dist += m.speed/3600 * ACCEL;
-  if(Math.random()<0.012){ st.top=Math.max(st.top, Math.round(m.speed + Math.random()*30)); }
-  if(Math.random()<0.010){ st.brakes++; addAlert('drive', `Freinage brusque de ${m.fn}`, `Vitesse avant freinage : ~${Math.round(m.speed)} km/h · ${nowLabel()}`); toast('🛑 Freinage brusque', `${m.fn} · route détectée`); }
-  if(Math.random()<0.008){ st.accel++; addAlert('drive', `Accélération rapide de ${m.fn}`, `Depuis un arrêt · ${nowLabel()}`); }
-  if(Math.random()<0.006){ st.phone++; addAlert('drive', `Téléphone au volant — ${m.fn}`, `Usage détecté pendant la conduite · ${nowLabel()}`); toast('📱 Téléphone au volant', `${m.fn} : prudence recommandée`); }
+  if(!m||m.offline||m.posUnknown||!m.pos||!state.settings.driving) return;
+  if(!driverStats[m.id]){
+    if((m.speed||0)<20) return;
+    driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
+  }
+  const st=driverStats[m.id];
+  if(st.phone==null) st.phone=0;
+  const now=Date.now();
+  if(st._prevPos) st.dist=(st.dist||0)+haversine(st._prevPos,m.pos)/1000;
+  const spd=m.speed||0;
+  st.top=Math.max(st.top||0,Math.round(spd));
+  const prevSpeed=st._prevSpeed;
+  if(prevSpeed!=null&&!m.paused){
+    if(prevSpeed-spd>=30&&spd>=10&&!(st._cdBrake&&now-st._cdBrake<60000)){
+      st.brakes=(st.brakes||0)+1; st._cdBrake=now;
+      addAlert('drive', `Freinage brusque de ${m.fn}`, `Vitesse avant freinage : ~${Math.round(prevSpeed)} km/h · ${nowLabel()}`);
+      toast('🛑 Freinage brusque', `${m.fn} · route détectée`);
+    }
+    if(spd-prevSpeed>=30&&!(st._cdAccel&&now-st._cdAccel<60000)){
+      st.accel=(st.accel||0)+1; st._cdAccel=now;
+      addAlert('drive', `Accélération rapide de ${m.fn}`, `Vitesse atteinte : ~${Math.round(spd)} km/h · ${nowLabel()}`);
+    }
+  }
+  st._prevSpeed=spd; st._prevPos={lat:m.pos.lat,lng:m.pos.lng};
 }
 
 /* ---------------- Rendu : membres ---------------- */
@@ -347,7 +366,7 @@ function battClass(b){ return b<=20?'low':(b<=45?'mid':''); }
 function inCircle(m){ return m.circle.includes(state.circle); }
 
 function renderMembers(){
-  const q = ($('#searchInput').value||'').toLowerCase().trim();
+  const q = (($('#searchInput')||{}).value||'').toLowerCase().trim();
   const list = $('#memberList'); list.innerHTML='';
   let visible=0;
   MEMBERS.forEach(m=>{
@@ -670,7 +689,7 @@ function switchView(name){
   const mp=$('#mapPlusMenu'); if(mp&&name==='accueil') mp.classList.remove('open');
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
   if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
-  if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
+  if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); }
   if(name==='messages'){ state.unreadMsg=0; updateBadge(); closeChatToList(); }
@@ -682,7 +701,6 @@ $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav
 $('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.toggle('open'); };
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
-$('#searchInput').addEventListener('input', renderMembers);
 $('#circleSelect').addEventListener('change', e=>{
   state.circle=e.target.value;
   Object.keys(markers).forEach(k=>{ map.removeLayer(markers[k]); delete markers[k]; });
@@ -700,7 +718,7 @@ $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.class
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
 $('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); };
-$('#btnChoosePlan').onclick=()=>{ closeModal('premiumModal'); toast('◆ Zely Famille activé (démo)','Historique 30 jours · lieux illimités · SOS dispatch'); beep(1180); };
+$('#btnChoosePlan').onclick=async()=>{ try{ const r=await apiFetch('/api/plan/checkout','POST',{plan:'plus'}); toast('💳 Paiement', r.message||'Redirection vers le paiement…'); }catch(e){ closeModal('premiumModal'); toast('💳 Premium bientôt disponible', e.message||'Le paiement sera bientôt disponible. Votre plan reste Gratuit.'); } };
 /* Bouton "Ajouter un membre" et formulaire : voir le module Auth / Invitations ci-dessous. */
 function syncSettingsUI(){
   $('#setSound').checked=state.settings.sound; $('#setBatteryAlerts').checked=state.settings.battery;
@@ -958,9 +976,24 @@ $('#btnActivateBubble').onclick=()=>{
 $('#btnStopBubble').onclick=()=>{ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle désactivé','Position précise visible à nouveau.'); };
 
 /* Partage temporaire */
-$('#qaShare').onclick=()=>{ $('#shareLink').textContent='zely.live/s/'+Math.random().toString(36).slice(2,10); openModal('shareModal'); };
-$('#btnGenShare').onclick=()=>{ $('#shareLink').textContent='zely.live/s/'+Math.random().toString(36).slice(2,12); toast('Lien temporaire généré','Valide '+$('#shareDuration').value); };
-$('#btnCopyShare').onclick=async()=>{ try{ await navigator.clipboard.writeText('https://'+$('#shareLink').textContent);}catch(e){} toast('Lien copié','Partage de position temporaire prêt à envoyer.'); };
+$('#qaShare').onclick=()=>{ if(state._shareId){ $('#shareLink').textContent=location.origin+'/s/'+state._shareId; const rv=$('#btnRevokeShare'); if(rv) rv.classList.remove('hidden'); } openModal('shareModal'); };
+$('#btnGenShare').onclick=async()=>{
+  const txt=$('#shareDuration').value||'';
+  const minutes=txt.includes('24')?1440:(txt.includes('4')?240:60);
+  try{
+    const r=await apiFetch('/api/shares','POST',{minutes});
+    state._shareId=r.id;
+    $('#shareLink').textContent=location.origin+'/s/'+r.id;
+    const rv=$('#btnRevokeShare'); if(rv) rv.classList.remove('hidden');
+    toast('🔗 Lien de partage créé','Expire le '+new Date(r.expiresAt).toLocaleString('fr-FR'));
+  }catch(e){ toast('Erreur', e.message||'Création du lien impossible.'); }
+};
+$('#btnRevokeShare').onclick=async()=>{
+  if(!state._shareId) return;
+  try{ await apiFetch('/api/shares/'+state._shareId,'DELETE'); state._shareId=null; $('#shareLink').textContent='…'; $('#btnRevokeShare').classList.add('hidden'); toast('🗑 Lien révoqué','Le partage est arrêté immédiatement.'); }
+  catch(e){ toast('Erreur',e.message); }
+};
+$('#btnCopyShare').onclick=async()=>{ const t=$('#shareLink').textContent; try{ await navigator.clipboard.writeText(t.startsWith('http')?t:'https://'+t);}catch(e){} toast('Lien copié','Partage de position temporaire prêt à envoyer.'); };
 
 /* Repli SMS : fonctionne sans Internet (réseau GSM uniquement) */
 function mapsLinkOf(lat,lng){ return 'https://maps.google.com/?q='+lat.toFixed(6)+','+lng.toFixed(6); }
@@ -1011,6 +1044,7 @@ $$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.
 $('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
 $('#sheetDir').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); const you=MEMBERS[0]; if(!m) return;
+  if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
   if(routeLine) map.removeLayer(routeLine);
   routeLine=L.polyline([[you.pos.lat,you.pos.lng],[m.pos.lat,m.pos.lng]],{color:'#2563eb',weight:4,dashArray:'7 7'}).addTo(map);
   map.flyToBounds(routeLine.getBounds(),{padding:[50,50]});
@@ -1025,10 +1059,21 @@ $('#sheetMsg').onclick=()=>{
   $('#chatInput').focus();
 };
 $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); toast('📞 '+(m?m.fn:''), m&&m.phone?('Appelez le '+m.phone):'Numéro non renseigné pour ce membre.'); };
-$('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(m) histSel.value=m.id; switchView('historique'); };
+$('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
 /* Historique contrôles */
-histSel.onchange=()=>renderHistOverlays();
+histSel.onchange=()=>{ renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
+async function loadHistoryForSelected(){
+  const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||null;
+  if(!m||!m.serverId||!authToken) return;
+  try{
+    const {history}=await apiFetch('/api/history/'+m.serverId);
+    const seen=new Set(m.history.map(h=>new Date(h.t).getTime()));
+    (history||[]).forEach(h=>{ const t=new Date(h.t).getTime(); if(!seen.has(t)){ m.history.push({lat:h.lat,lng:h.lng,t:new Date(h.t)}); seen.add(t); } });
+    m.history.sort((a,b)=>new Date(a.t)-new Date(b.t));
+    fillHistMembers(); renderHistOverlays();
+  }catch(e){}
+}
 $('#histRange').oninput=e=>{ state.histIdx=+e.target.value; renderHistOverlays(); };
 $('#btnPlayHist').onclick=()=>{
   state.histPlaying=!state.histPlaying;
@@ -1148,6 +1193,7 @@ function applyRealFix(pos){
   if(you.history.length>600) you.history.splice(0,50);
   lastSelfFixAt=Date.now();
   geoState.active=true; geoState.error=null; updateGpsBanner();
+  checkDrivingEvents(you);
   if(devBattery!=null) you.battery=devBattery;
   sendPositionToServer(lat,lng,acc,you.speed);
   if(!geoCircle){
@@ -1364,6 +1410,7 @@ async function loadFamily(){
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
           if(a.position.battery!=null) m.battery=a.position.battery; else if(m.battery==null) m.battery=null; pushHist(m,a.position); }
+        if(a.position) checkDrivingEvents(m);
       }
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
@@ -1530,10 +1577,12 @@ function enterApp(message){
   if(message) toast(message[0], message[1]||'');
 }
 function logout(){
-  stopRealSync(); setToken(null);
+  stopRealSync();
+  if(authToken) apiFetch('/api/auth/logout','POST',{}).catch(()=>{});
+  setToken(null);
   state.session=null; saveJSON(LS_SESSION,null);
   try{ localStorage.removeItem(LS_CHAT); }catch(e){}
-  location.reload();
+  setTimeout(()=>location.reload(),350);
 }
 function applyDefaultYou(){
   Object.assign(MEMBERS[0], { fn:DEFAULT_YOU.fn, name:DEFAULT_YOU.name, rel:DEFAULT_YOU.rel, photo:null, phone:null, age:null, sexe:null });
@@ -1955,7 +2004,7 @@ function ensureRelationOption(sel, val){
 }
 function renderMembersView(){
   const wrap=$('#membersViewList'); if(!wrap) return;
-  const q=($('#searchInput').value||'').toLowerCase().trim();
+  const q=(($('#searchInput')||{}).value||'').toLowerCase().trim();
   const parent=isParentLike();
   wrap.innerHTML='';
   let visible=0;

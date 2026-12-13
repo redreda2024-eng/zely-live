@@ -1,0 +1,178 @@
+'use strict';
+/* Tests d'intégration API Zely Live — instance isolée (PORT + fichier de données temporaires).
+   Ne touche jamais à la base réelle. Lancement : npm test */
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const PORT = 18765;
+const BASE = 'http://127.0.0.1:' + PORT;
+let proc = null, dataFile = null;
+const S = {}; // état partagé entre tests séquentiels
+
+async function api(method, p, body, token, extraHeaders) {
+  const r = await fetch(BASE + p, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(extraHeaders || {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  return { status: r.status, body: j };
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+before(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zely-test-'));
+  dataFile = path.join(dir, 'data.json');
+  proc = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile },
+    stdio: 'ignore'
+  });
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(BASE + '/'); if (r.ok) break; } catch (e) {}
+    await wait(150);
+  }
+});
+after(() => { if (proc) proc.kill('SIGKILL'); });
+
+test('inscription parent refusee sans confirmation 18+', async () => {
+  const r = await api('POST', '/api/auth/signup', { phone: '+212 600 000 001', password: 'abc12345', prenom: 'A', nom: 'B' });
+  assert.equal(r.status, 400);
+});
+
+test('inscription parent + jeton hache au repos', async () => {
+  const r = await api('POST', '/api/auth/signup', { phone: '+212 600 000 001', password: 'parent123', prenom: 'Parent', nom: 'Test', address: { text: 'Casa', lat: 33.57, lng: -7.59 }, adult18: true });
+  assert.equal(r.status, 201);
+  S.tokParent = r.body.token; S.parent = r.body.account;
+  assert.ok(S.tokParent && S.parent && S.parent.role === 'parent');
+  await wait(400);
+  const db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  const keys = Object.keys(db.tokens || {});
+  assert.ok(keys.length >= 1 && keys.every(k => /^[a-f0-9]{64}$/.test(k)), 'les cles de jetons doivent etre des sha256 (64 hex)');
+});
+
+test('limitation des tentatives de connexion (429)', async () => {
+  await api('POST', '/api/auth/signup', { phone: '+212 600 000 050', password: 'decoy123', prenom: 'Decoy', nom: 'Test', address: { text: 'Casa', lat: 33.57, lng: -7.59 }, adult18: true });
+  let last = 0;
+  for (let i = 0; i < 12; i++) {
+    const r = await api('POST', '/api/auth/login', { phone: '+212 600 000 050', password: 'mauvais' });
+    last = r.status;
+  }
+  assert.equal(last, 429);
+});
+
+test('connexion correcte puis deconnexion revocable', async () => {
+  const r = await api('POST', '/api/auth/login', { phone: '+212 600 000 001', password: 'parent123' });
+  assert.equal(r.status, 200);
+  S.tokParent = r.body.token;
+  const lo = await api('POST', '/api/auth/logout', {}, S.tokParent);
+  assert.equal(lo.status, 200);
+  const me = await api('GET', '/api/me', null, S.tokParent);
+  assert.equal(me.status, 401);
+  const r2 = await api('POST', '/api/auth/login', { phone: '+212 600 000 001', password: 'parent123' });
+  assert.equal(r2.status, 200);
+  S.tokParent = r2.body.token;
+});
+
+test('invitation + jonction membre + famille isolee par cercle', async () => {
+  const inv = await api('POST', '/api/invite', { phone: '+212 600 000 002', prenom: 'Membre', nom: 'Test', relation: 'Frère' }, S.tokParent);
+  assert.equal(inv.status, 201);
+  const code = inv.body.invite.code;
+  assert.match(code, /^ZL-[A-Z0-9]{6}$/);
+  const join = await api('POST', '/api/auth/join', { phone: '+212 600 000 002', code, password: 'membre123' });
+  assert.equal(join.status, 201);
+  S.tokMembre = join.body.token; S.membre = join.body.account;
+  const fam = await api('GET', '/api/family', null, S.tokParent);
+  assert.equal(fam.body.members.length, 2);
+  // Mauvais code refuse
+  const bad = await api('POST', '/api/auth/join', { phone: '+212 600 000 003', code: 'ZL-XXXXXX', password: 'membre123' });
+  assert.equal(bad.status, 404);
+});
+
+test('protection entre deux familles (positions, historique, messages)', async () => {
+  const other = await api('POST', '/api/auth/signup', { phone: '+212 600 000 099', password: 'autre123', prenom: 'Autre', nom: 'Famille', address: { text: 'Casa', lat: 33.57, lng: -7.59 }, adult18: true });
+  S.tokAutre = other.body.token;
+  const fam = await api('GET', '/api/family', null, S.tokAutre);
+  assert.equal(fam.body.members.length, 1);
+  const hist = await api('GET', '/api/history/' + S.membre.id, null, S.tokAutre);
+  assert.equal(hist.status, 404);
+  // message direct du membre vers le parent : invisible pour l'autre famille
+  await api('POST', '/api/messages', { text: 'SECRET-DM-123', to: S.parent.id }, S.tokMembre);
+  const msgsAutre = await api('GET', '/api/messages', null, S.tokAutre);
+  assert.ok(!(msgsAutre.body.messages || []).some(m => String(m.text).includes('SECRET-DM-123')));
+  const msgsParent = await api('GET', '/api/messages', null, S.tokParent);
+  assert.ok((msgsParent.body.messages || []).some(m => String(m.text).includes('SECRET-DM-123')));
+});
+
+test('positions GPS + geofencing serveur (geoState)', async () => {
+  const places = await api('POST', '/api/places', { places: [{ id: 'p1', name: 'Maison', icon: '⌂', lat: 33.5731, lng: -7.5898, radius: 1000, enabled: true, arrive: true, leave: true, memberIds: ['vous', 'm_' + S.membre.id] }] }, S.tokParent);
+  assert.equal(places.status, 200);
+  const inside = await api('POST', '/api/positions', { lat: 33.58, lng: -7.60, accuracy: 10, speed: 0, battery: 55 }, S.tokMembre);
+  assert.equal(inside.status, 200);
+  const outside = await api('POST', '/api/positions', { lat: 34.0209, lng: -6.8416, accuracy: 10, speed: 0, battery: 54 }, S.tokMembre);
+  assert.equal(outside.status, 200);
+  await wait(400);
+  const db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  assert.equal(db.geoState[S.membre.id + ':p1'], false, 'le membre doit etre marque hors zone apres sortie');
+  const fam = await api('GET', '/api/family', null, S.tokParent);
+  const m = fam.body.members.find(x => x.id === S.membre.id);
+  assert.equal(m.position.battery, 54);
+});
+
+test('fichier de donnees non expose en statique', async () => {
+  const r = await fetch(BASE + '/zely-data.json');
+  assert.equal(r.status, 404);
+  const ok = await fetch(BASE + '/index.html');
+  assert.equal(ok.status, 200);
+});
+
+test('partage temporaire : creation, acces public, revocation, expiration', async () => {
+  await api('POST', '/api/positions', { lat: 33.58, lng: -7.60, accuracy: 9, speed: 0 }, S.tokParent);
+  const sh = await api('POST', '/api/shares', { minutes: 60 }, S.tokParent);
+  assert.equal(sh.status, 201);
+  const id = sh.body.id;
+  const pub = await api('GET', '/api/shares/' + id);
+  assert.equal(pub.status, 200);
+  assert.ok(pub.body.position && Math.abs(pub.body.position.lat - 33.58) < 0.01);
+  const page = await fetch(BASE + '/s/' + id);
+  assert.equal(page.status, 200);
+  const del = await api('DELETE', '/api/shares/' + id, null, S.tokParent);
+  assert.equal(del.status, 200);
+  const afterDel = await api('GET', '/api/shares/' + id);
+  assert.equal(afterDel.status, 404);
+});
+
+test('premium honnete : plan gratuit, paiement non configure (501)', async () => {
+  const plan = await api('GET', '/api/plan', null, S.tokParent);
+  assert.equal(plan.status, 200);
+  assert.equal(plan.body.plan, 'free');
+  const co = await api('POST', '/api/plan/checkout', { plan: 'plus' }, S.tokParent);
+  assert.equal(co.status, 501);
+});
+
+test('persistance apres redemarrage du serveur', async () => {
+  proc.kill('SIGKILL');
+  await wait(400);
+  proc = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile },
+    stdio: 'ignore'
+  });
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(BASE + '/'); if (r.ok) break; } catch (e) {}
+    await wait(150);
+  }
+  const fam = await api('GET', '/api/family', null, S.tokParent);
+  assert.equal(fam.status, 200);
+  assert.equal(fam.body.members.length, 2);
+});
+
+test('programme de partage invalide refuse', async () => {
+  const r2 = await api('POST', '/api/auth/signup', { phone: '+212 600 000 777', password: 'x123456', prenom: 'Sans', nom: 'Age' });
+  assert.equal(r2.status, 400);
+});

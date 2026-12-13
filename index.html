@@ -10,8 +10,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.png?v=23" type="image/png">
 <link rel="apple-touch-icon" href="logo.png?v=23">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=29">
+<link rel="stylesheet" href="css/styles.css?v=31">
 </head>
 <body>
 <div id="splash">
@@ -29,10 +32,6 @@
     </header>
     <button id="btnCloseWindow" aria-label="Fermer la fenêtre" title="Fermer">✕</button>
 
-    <div class="search-row">
-      <span>⌕</span>
-      <input id="searchInput" type="search" placeholder="Rechercher un membre, un lieu…">
-    </div>
 
     <div id="views">
       <!-- ACCUEIL -->
@@ -115,7 +114,6 @@
 
       <!-- MESSAGES -->
       <section class="view" data-view="messages">
-        <div class="view-head"><h2 id="chatFamilyName">Famille</h2><span class="online" id="chatOnline">● en ligne</span></div>
         <div id="chatListView">
           <div id="chatConvList"></div>
         </div>
@@ -288,8 +286,9 @@
     <h3>Partage temporaire</h3>
     <p class="hint">Cercle temporaire (Light Circle) pour une personne hors famille : livreur, covoiturage, ami… Accès limité dans le temps.</p>
     <label class="field-label">Durée<select id="shareDuration" class="field"><option>1 heure</option><option selected>4 heures</option><option>24 heures</option></select></label>
-    <div class="share-link"><code id="shareLink">zely.live/s/…</code><button class="primary-btn" id="btnCopyShare">Copier</button></div>
+    <div class="share-link"><code id="shareLink">…</code><button class="primary-btn" id="btnCopyShare">Copier</button></div>
     <button class="primary-btn wide" id="btnGenShare">Générer un lien</button>
+    <button class="ghost-btn wide hidden" id="btnRevokeShare" style="color:#dc2626;margin-top:8px">Révoquer le lien</button>
   </div>
 </div>
 
@@ -585,6 +584,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=29"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>

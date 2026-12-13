@@ -30,6 +30,17 @@ if(webpush){
 }
 DB.subs=DB.subs||{};
 DB.geoState=DB.geoState||{};
+DB.shares=DB.shares||{};
+/* Migration des jetons : clés brutes (48 hex) -> sha256 (64 hex), jamais stockés en clair au repos */
+try{
+  let changed=false; const nt={};
+  for(const [k,v] of Object.entries(DB.tokens||{})){
+    if(/^[a-f0-9]{64}$/.test(k)){ nt[k]=v; }
+    else { nt[crypto.createHash('sha256').update(k).digest('hex')]=v; changed=true; }
+  }
+  DB.tokens=nt;
+  if(changed) saveDB();
+}catch(e){ console.error('Migration tokens:',e.message); }
 const uid=p=>p+'_'+crypto.randomBytes(8).toString('hex');
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
 function haversineSrv(a,b){
@@ -59,22 +70,49 @@ function parseUA(ua){
 }
 function hashPassword(pw){ const salt=crypto.randomBytes(16).toString('hex'); return salt+':'+crypto.scryptSync(String(pw),salt,64).toString('hex'); }
 function checkPassword(pw,stored){ try{ const [salt,hash]=String(stored).split(':'); const h=crypto.scryptSync(String(pw),salt,64); return crypto.timingSafeEqual(Buffer.from(hash,'hex'),h); }catch(e){ return false; } }
+const DUMMY_HASH=hashPassword('zely-dummy-timing-equalizer');
 function genCode(){ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=A[Math.floor(Math.random()*A.length)]; return 'ZL-'+c; }
 function publicAccount(a){
   if(!a) return null;
-  const {passwordHash,tokens,...pub}=a; return pub;
+  const {passwordHash,tokens,...pub}=a;
+  if(pub.device&&typeof pub.device==='object'){ const {ua,...dv}=pub.device; pub.device=dv; }
+  return pub;
 }
 function accountByPhone(phone){ const d=digits(phone); return DB.accounts.find(a=>digits(a.phone)===d); }
-function makeToken(accountId){ const t=crypto.randomBytes(24).toString('hex'); DB.tokens[t]=accountId; saveDB(); return t; }
+function makeToken(accountId){
+  const t=crypto.randomBytes(24).toString('hex');
+  const h=crypto.createHash('sha256').update(t).digest('hex');
+  const now=Date.now();
+  for(const k of Object.keys(DB.tokens)){ const v=DB.tokens[k]; if(v&&typeof v==='object'&&v.e&&v.e<now) delete DB.tokens[k]; }
+  DB.tokens[h]={a:accountId,e:now+30*24*3600*1000};
+  saveDB(); return t;
+}
 function authAccount(req){
   const h=req.headers.authorization||'';
   const token=h.startsWith('Bearer ')?h.slice(7):'';
-  const id=DB.tokens[token];
-  return id?DB.accounts.find(a=>a.id===id):null;
+  if(!token) return null;
+  const key=crypto.createHash('sha256').update(token).digest('hex');
+  const entry=DB.tokens[key];
+  if(!entry) return null;
+  if(typeof entry==='object'){
+    if(entry.e&&entry.e<Date.now()){ delete DB.tokens[key]; saveDB(); return null; }
+    return DB.accounts.find(a=>a.id===entry.a)||null;
+  }
+  return DB.accounts.find(a=>a.id===entry)||null;
 }
+/* Limitation des tentatives (par clé, fenêtre glissante simple en mémoire) */
+const rateMap=new Map();
+function rateLimited(key,limit,windowMs){
+  const now=Date.now(); let e=rateMap.get(key);
+  if(!e||e.resetAt<now){ e={count:0,resetAt:now+windowMs}; rateMap.set(key,e); }
+  e.count++;
+  return e.count>limit;
+}
+function rateReset(key){ rateMap.delete(key); }
+function clientIp(req){ return (req.socket&&req.socket.remoteAddress)||'unknown'; }
 function circleOf(a){ return a?DB.circles[a.circleId]:null; }
 function isCircleOwner(a){ const c=circleOf(a); return !!(c && c.ownerId===a.id); }
-function json(res,code,obj){ const body=JSON.stringify(obj); res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(body); }
+function json(res,code,obj){ const body=JSON.stringify(obj); res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}); res.end(body); }
 function readBody(req){
   return new Promise((resolve,reject)=>{
     let size=0; const chunks=[];
@@ -94,6 +132,8 @@ async function handleApi(req,res,url){
       const phone=digits(b.phone), password=String(b.password||'');
       if(phone.length<8||phone.length>15) return json(res,400,{error:'Numéro de téléphone invalide (8 à 15 chiffres).'});
       if(password.length<6) return json(res,400,{error:'Mot de passe trop court (6 caractères minimum).'});
+      if(b.adult18!==true) return json(res,400,{error:'Confirmation 18 ans ou plus requise pour le Parent responsable.'});
+      if(rateLimited('signup:'+clientIp(req),10,3600*1000)) return json(res,429,{error:'Trop de tentatives. Réessayez dans une heure.'});
       if(!String(b.prenom||'').trim()||!String(b.nom||'').trim()) return json(res,400,{error:'Prénom et nom requis.'});
       if(accountByPhone(phone)) return json(res,409,{error:'Ce numéro a déjà un compte. Connectez-vous.'});
       const circleId=uid('circle');
@@ -107,14 +147,21 @@ async function handleApi(req,res,url){
     }
     if(req.method==='POST' && route==='/api/auth/login'){
       const b=await readBody(req);
+      const rlKey='login:'+digits(b.phone);
+      if(rateLimited(rlKey,10,5*60*1000)) return json(res,429,{error:'Trop de tentatives de connexion. Réessayez dans quelques minutes.'});
       const account=accountByPhone(b.phone);
-      if(!account||!checkPassword(b.password||'',account.passwordHash)) return json(res,401,{error:'Numéro ou mot de passe incorrect.'});
+      let ok=false;
+      if(account) ok=checkPassword(b.password||'',account.passwordHash);
+      else checkPassword(b.password||'',DUMMY_HASH); // durée comparable : pas d'énumération par timing
+      if(!account||!ok) return json(res,401,{error:'Numéro ou mot de passe incorrect.'});
+      rateReset(rlKey);
       return json(res,200,{token:makeToken(account.id),account:publicAccount(account),circle:circleOf(account)});
     }
     if(req.method==='POST' && route==='/api/auth/join'){
       const b=await readBody(req);
       const phone=digits(b.phone), code=String(b.code||'').toUpperCase().trim(), password=String(b.password||'');
       if(password.length<6) return json(res,400,{error:'Choisissez un mot de passe (6 caractères minimum).'});
+      if(rateLimited('join:'+phone,10,5*60*1000)) return json(res,429,{error:'Trop de tentatives. Réessayez dans quelques minutes.'});
       const inv=DB.invites.find(i=>digits(i.phone)===phone && String(i.code).toUpperCase()===code && i.status==='pending');
       if(!inv) return json(res,404,{error:'Code provisoire incorrect pour ce numéro.'});
       if(Date.now()>inv.expiresAt) return json(res,410,{error:'Ce code provisoire est expiré (validité 2 heures). Demandez un nouveau code à votre parent.'});
@@ -143,10 +190,23 @@ async function handleApi(req,res,url){
 
     if(req.method==='GET' && route==='/api/push/key') return json(res,200,{key:webpush&&DB.vapid?DB.vapid.publicKey:null});
 
+    const shareMatch=route.match(/^\/api\/shares\/([\w-]+)$/);
+    if(req.method==='GET' && shareMatch){
+      const sh=(DB.shares||{})[shareMatch[1]];
+      if(!sh||sh.expiresAt<Date.now()) return json(res,404,{error:'Lien expiré ou révoqué.'});
+      const acc=DB.accounts.find(a=>a.id===sh.accountId);
+      return json(res,200,{name:acc?([acc.prenom,acc.nom].filter(Boolean).join(' ')||'Membre'):'Membre',position:DB.positions[sh.accountId]||null,expiresAt:sh.expiresAt});
+    }
+
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
     if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),circle:circleOf(me)});
+    if(req.method==='POST' && route==='/api/auth/logout'){
+      const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
+      if(token) delete DB.tokens[crypto.createHash('sha256').update(token).digest('hex')];
+      saveDB(); return json(res,200,{ok:true});
+    }
     if(req.method==='POST' && route==='/api/push/subscribe'){
       const b=await readBody(req);
       const sub=b.subscription||b;
@@ -156,6 +216,30 @@ async function handleApi(req,res,url){
       list.push({endpoint:sub.endpoint,keys:sub.keys,expirationTime:sub.expirationTime||null});
       DB.subs[me.id]=list.slice(-5); saveDB();
       return json(res,200,{ok:true});
+    }
+    if(req.method==='POST' && route==='/api/shares'){
+      const b=await readBody(req);
+      const minutes=Math.max(5,Math.min(10080,+b.minutes||240));
+      DB.shares=DB.shares||{};
+      const id=uid('share');
+      DB.shares[id]={id,accountId:me.id,circleId:me.circleId,createdAt:Date.now(),expiresAt:Date.now()+minutes*60000};
+      saveDB();
+      return json(res,201,{id,expiresAt:DB.shares[id].expiresAt});
+    }
+    const shareDelMatch=route.match(/^\/api\/shares\/([\w-]+)$/);
+    if(req.method==='DELETE' && shareDelMatch){
+      const sh=(DB.shares||{})[shareDelMatch[1]];
+      if(!sh||sh.accountId!==me.id) return json(res,404,{error:'Lien introuvable.'});
+      delete DB.shares[shareDelMatch[1]]; saveDB();
+      return json(res,200,{ok:true});
+    }
+    if(req.method==='GET' && route==='/api/plan'){
+      return json(res,200,{plan:'free',status:'inactive',expiresAt:null,paymentsConfigured:!!process.env.STRIPE_SECRET_KEY});
+    }
+    if(req.method==='POST' && route==='/api/plan/checkout'){
+      const b=await readBody(req);
+      if(!process.env.STRIPE_SECRET_KEY) return json(res,501,{error:'Paiement non configuré : la souscription Premium sera bientôt disponible. Votre plan reste Gratuit.'});
+      return json(res,501,{error:'Intégration Stripe à finaliser : créez la session Checkout côté serveur (clé détectée).'});
     }
     if(req.method==='PATCH' && route==='/api/me'){
       const b=await readBody(req);
@@ -210,7 +294,7 @@ async function handleApi(req,res,url){
       const lat=+b.lat, lng=+b.lng;
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return json(res,400,{error:'Coordonnées invalides.'});
       const pos={ lat, lng, accuracy:b.accuracy!=null?+b.accuracy:null, speed:b.speed!=null?+b.speed:null,
-        battery:b.battery!=null?+b.battery:null, t:Date.now() };
+        battery:(b.battery!=null&&Number.isFinite(+b.battery))?Math.max(0,Math.min(100,Math.round(+b.battery))):null, t:Date.now() };
       if(b.device&&typeof b.device==='object') me.device=b.device;
       else { const d=parseUA(req.headers['user-agent']); if(d) me.device=d; }
       DB.positions[me.id]=pos;
@@ -226,11 +310,12 @@ async function handleApi(req,res,url){
           const concerned=ids.includes(me.id)||ids.includes('m_'+me.id)||(ids.includes('vous')&&circle&&circle.ownerId===me.id);
           if(!concerned) return;
           const radius=+p.radius||300;
+          if(pos.accuracy!=null&&+pos.accuracy>radius) return; // position trop imprécise : pas d'alerte
           const dist=haversineSrv(pos,p);
-          const inside=dist<=radius;
           const key=me.id+':'+p.id;
           const was=DB.geoState[key];
-          if(was===undefined){ DB.geoState[key]=inside; return; }
+          if(was===undefined){ DB.geoState[key]=dist<=radius; return; }
+          const inside=was? dist<=radius*1.15 : dist<=radius*0.85; // hystérésis anti-clignotement aux bordures
           if(inside===was) return;
           DB.geoState[key]=inside;
           if(inside&&p.arrive===false) return;
@@ -296,7 +381,19 @@ async function handleApi(req,res,url){
     if(req.method==='POST' && route==='/api/places'){
       const b=await readBody(req);
       if(!Array.isArray(b.places)) return json(res,400,{error:'Liste de lieux invalide.'});
-      DB.places[me.circleId]=b.places.slice(0,100); saveDB();
+      const clean=b.places.slice(0,100).map(p=>{
+        if(!p||typeof p!=='object') return null;
+        const lat=+p.lat, lng=+p.lng;
+        if(!Number.isFinite(lat)||!Number.isFinite(lng)) return null;
+        return { id:String(p.id||uid('p')).slice(0,64), name:String(p.name||'Lieu').slice(0,100),
+          icon:typeof p.icon==='string'?p.icon.slice(0,8):'◎',
+          lat:Math.max(-90,Math.min(90,lat)), lng:Math.max(-180,Math.min(180,lng)),
+          radius:Math.max(50,Math.min(10000,+p.radius||300)),
+          enabled:p.enabled!==false, arrive:p.arrive!==false, leave:p.leave!==false, noshow:!!p.noshow,
+          address:typeof p.address==='string'?p.address.slice(0,300):null,
+          memberIds:Array.isArray(p.memberIds)?p.memberIds.filter(x=>typeof x==='string').slice(0,50):[] };
+      }).filter(Boolean);
+      DB.places[me.circleId]=clean; saveDB();
       return json(res,200,{ok:true});
     }
     if(req.method==='POST' && route==='/api/messages'){
@@ -321,7 +418,7 @@ async function handleApi(req,res,url){
     }
     if(req.method==='GET' && route==='/api/messages'){
       const after=+url.searchParams.get('after')||0;
-      let list=DB.messages.filter(m=>m.circleId===me.circleId);
+      let list=DB.messages.filter(m=>m.circleId===me.circleId && (m.to==='all'||!m.to||m.accountId===me.id||m.to===me.id));
       list = after? list.filter(m=>m.t>after) : list.slice(-100);
       return json(res,200,{messages:list});
     }
@@ -333,14 +430,33 @@ async function handleApi(req,res,url){
 }
 
 /* ---------------- Serveur statique + HTTPS ---------------- */
+function isSensitiveFile(file){
+  const base=path.basename(file);
+  const seg=file.split(/[\\/]/);
+  if(seg.includes('.git')) return true;
+  if(base.startsWith('zely-data')||base.startsWith('test-data')) return true;
+  if(base.endsWith('.pem')) return true;
+  return false;
+}
+function sharePageHtml(id){
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zely Live — position partagée</title><style>body{font-family:Nunito,system-ui,sans-serif;margin:0;background:#f2f7f4;color:#123;display:grid;place-items:center;min-height:100dvh;padding:20px}.card{background:#fff;border-radius:22px;box-shadow:0 16px 44px rgba(0,0,0,.14);padding:26px;max-width:480px;width:100%;text-align:center}h1{font-size:20px;margin:8px 0 4px}.muted{color:#64748b;font-size:13px}img.logo{height:52px}.coords{font-size:17px;font-weight:800;margin:14px 0 4px}button{background:#0aa877;color:#fff;border:none;border-radius:99px;padding:12px 20px;font-weight:800;cursor:pointer;margin-top:12px}</style></head><body><div class="card"><img class="logo" src="/logo.png?v=29" alt="Zely Live"><h1 id="t">Position partagée</h1><p class="muted" id="s">Chargement…</p><p class="coords" id="c"></p><p class="muted" id="e"></p><button id="b" style="display:none" onclick="window.open(mapsUrl())">Ouvrir dans Google Maps</button></div><script>var cur=null;function mapsUrl(){return cur?("https://maps.google.com/?q="+cur.lat+","+cur.lng):"#";}async function tick(){try{var r=await fetch("/api/shares/'+id+'");if(!r.ok){document.getElementById("s").textContent="Lien expiré ou révoqué.";return;}var j=await r.json();document.getElementById("t").textContent=j.name+" — position partagée";if(j.position){cur=j.position;document.getElementById("s").textContent="Dernière position reçue";document.getElementById("c").textContent=j.position.lat.toFixed(5)+", "+j.position.lng.toFixed(5);document.getElementById("b").style.display="inline-block";}else{document.getElementById("s").textContent="En attente de la première position…";}document.getElementById("e").textContent="Expire le "+new Date(j.expiresAt).toLocaleString("fr-FR");}catch(e){document.getElementById("s").textContent="Connexion impossible…";}}tick();setInterval(tick,10000);<\/script></body></html>';
+}
 function handler(req,res){
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/')){ handleApi(req,res,url); return; }
+  if(url.pathname.startsWith('/s/')){
+    const id=url.pathname.slice(3);
+    if(!/^[\w-]+$/.test(id)){ res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}); return res.end('Lien invalide'); }
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});
+    return res.end(sharePageHtml(id));
+  }
   let p=decodeURIComponent(url.pathname); if(p==='/') p='/index.html';
   const file=path.join(__dirname,p);
-  if(!file.startsWith(__dirname)){ res.writeHead(403); return res.end('Forbidden'); }
-  fs.readFile(file,(e,data)=>{ if(e){ res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache'}); res.end(data); });
+  const resolved=path.resolve(file);
+  if(resolved!==__dirname&&!resolved.startsWith(__dirname+path.sep)){ res.writeHead(403); return res.end('Forbidden'); }
+  if(isSensitiveFile(resolved)){ res.writeHead(404); return res.end('Not found'); }
+  fs.readFile(resolved,(e,data)=>{ if(e){ res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200,{'Content-Type':types[path.extname(resolved)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'}); res.end(data); });
 }
 const PORT=process.env.PORT||8765;
 const keyPath=path.join(__dirname,'key.pem'), certPath=path.join(__dirname,'cert.pem');

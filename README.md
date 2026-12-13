@@ -1,123 +1,126 @@
 # Zely Live — Application familiale temps réel (type Life360)
 
-Application web fonctionnelle inspirée de Life360 : carte familiale en temps réel,
-alertes de lieux, historique de trajets, sécurité conduite, SOS, mode Bulle,
-partage temporaire de position, batterie faible, objets/animal GPS.
+Carte familiale temps réel, zones sécurisées, alertes d'arrivée/départ, historique,
+SOS, partage temporaire de position, messages entre proches, notifications push Web.
 
-## Parcours d’accès (nouvelle logique)
+Le serveur `server.js` sert le site **et** l'API (comptes, invitations, positions GPS,
+lieux, messages, partage, push). Aucune donnée de démonstration : chaque téléphone
+envoie sa vraie position GPS au serveur.
 
-1. **Parent** : à l’ouverture, choisir « Je suis un Parent » → fenêtre de création de compte : **photo (facultatif), prénom, nom, téléphone, adresse** (saisie manuelle, **détection GPS** de la position actuelle, ou **choix sur la carte** avec géocodage inverse OpenStreetMap) et **confirmation 18 ans ou plus** (obligatoire) → **OTP à 6 chiffres** (5 min, 3 essais, renvoi après 30 s) → compte créé avec le profil enregistré (retrouvé à chaque connexion), ou connexion si le numéro existe déjà.
-2. **Ajouter un membre** (bouton dans la barre du cercle) : fenêtre avec **Photo, Prénom, Nom, Âge numérique + case « 18 ans ou plus » synchronisée (≥18 ans = cochée), Sexe, Lien** — tous facultatifs **sauf le téléphone** (obligatoire). Validation → génération d’un **code provisoire aléatoire** type `ZL-9HCFRQ`, **valide 2 heures**, à copier/envoyer par SMS au membre. Le membre apparaît dans « En attente de connexion » avec compte à rebours, boutons « Nouveau code » / « Annuler ».
-3. **Membre** : il télécharge Zely Live, choisit **« Je suis un Membre »**, entre **son numéro + le code provisoire** → il rejoint le cercle, devient « Vous » sur la carte, et apparaît comme membre actif chez le Parent. Code expiré/incorrect/inconnu = messages d’erreur explicites.
-4. **Nommer son réseau** : dans **Paramètres → Réseau familial**, le Parent choisit le réseau affiché et le renomme (✎ Renommer ce réseau) — Famille, Amis, Travail. Le nom s’affiche sur la carte, dans Membres, le chat et les invitations. Le Parent peut aussi **renommer un membre** directement depuis sa fiche (✎ Renommer). Un membre ne peut pas renommer.
-5. Déconnexion et changement de rôle dans Paramètres. Stockage local de démo (`localStorage`) : en production, OTP par fournisseur SMS + backend.
+## Lancer l'application
 
-## Lancer l’application
+Prérequis : Node.js ≥ 18.
 
 ```bash
-# depuis ce dossier (Node.js requis) :
-node server.js
-```
-Puis ouvrir http://localhost:8765
-# Alternative : python -m http.server 8765  ou  npx serve .
-
-> Ouvrir le fichier directement (`index.html`) fonctionne aussi hors-ligne partiellement,
-> mais le serveur local est recommandé (géolocalisation HTTPS/localhost).
-
-## Test réel avec la famille (backend intégré)
-
-Le serveur `server.js` inclut maintenant une API réelle (comptes, invitations, positions, lieux, messages), persistée dans `zely-data.json`. Il n'y a **plus de mode démo** : chaque téléphone crée/envoie sa vraie position GPS.
-
-```bash
-node server.js            # API + site sur http://localhost:8765
-ngrok http 8765           # lien public HTTPS à partager (Maroc, Canada, USA…)
+npm install          # dépendance : web-push (notifications)
+node server.js       # http://localhost:8765
 ```
 
-1. **Parent** : ouvrir le lien → « Je suis un Parent » → profil + mot de passe → compte créé, cercle familial créé.
-2. **Ajouter un membre** (onglet Membres → + Ajouter un membre) → code provisoire `ZL-XXXXXX` valide 2 h, à envoyer au proche.
-3. **Membre** : ouvrir le même lien → « Je suis un Membre » → numéro + code + mot de passe → position envoyée au serveur, visible en temps réel par toute la famille.
-4. Sur téléphone, autoriser la localisation ; une connexion data/Wi-Fi est requise pour transmettre (les positions hors ligne sont mises en file et envoyées au retour du réseau).
+Pour un accès depuis un téléphone (GPS) : la page doit être en **HTTPS**
+(localhost excepté). Options :
 
-> Le lien ngrok gratuit change à chaque redémarrage et l'ordinateur doit rester allumé pendant le test. Pour un lien stable, héberger sur un VPS/Railway/Render (HTTPS) avec `node server.js`.
+- Tunnel (test rapide, PC allumé requis) : `ngrok http 8765` → lien public HTTPS ;
+- Hébergement : voir « Déploiement » plus bas (`fly.toml` / `render.yaml` inclus).
 
-## GPS réel et fonctionnement mondial
+### Variables d'environnement
 
-- **Position réelle** : API Geolocation du navigateur (`watchPosition`, haute précision) sur **PC et téléphone**, avec cercle de précision et adresse géocodée. WGS84 → valable dans **tous les pays**.
-- **Carte** : Leaflet + OpenStreetMap, tuiles mondiales.
-- **Adresses** : géocodage / géocodage inverse **mondial** (Nominatim). Les recherches vagues sont d'abord biaisées vers **votre position GPS réelle**, puis vers le Maroc par défaut si aucun GPS, et enfin recherche mondiale sans restriction. Testé : New York, Tokyo, Paris, Dubaï, Sydney, Lagos, Casablanca.
-- **Maroc par défaut** : si aucun GPS n'est autorisé, la démo s'ouvre sur Casablanca ; le choix d'adresse sur la carte part de votre position GPS si elle est connue, sinon du Maroc.
-- **Mode hors ligne** : si le réseau tombe, les positions GPS sont stockées sur l'appareil (badge « 📵 Hors ligne · N positions en attente ») puis envoyées automatiquement au retour de la connexion. Le GPS et la carte fonctionnent pendant la coupure.
-- **Repli SMS** : SOS → « Envoyer ma position par SMS » ou Paramètres → Localisation. Ouvre l'app Messages avec les coordonnées + lien Google Maps ; fonctionne **sans data** (réseau GSM uniquement).
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | `8765` | Port d'écoute (imposé par Fly/Render en production) |
+| `ZELY_DATA_FILE` | `./zely-data.json` | Fichier de données (tests isolés, ou volume persistant) |
+| `STRIPE_SECRET_KEY` | — | Active la détection de configuration paiement (le checkout répond 501 tant que l'intégration Stripe n'est pas finalisée) |
 
-### Pass *6 au Maroc — pourquoi l'app ne peut pas l'utiliser
-Le pass `*6` (Maroc Telecom, Orange, inwi) ne couvre que les **réseaux sociaux** (WhatsApp, Facebook, Instagram…). L'opérateur identifie le trafic par application/domaine : le trafic vers votre serveur Zely Live et les tuiles OpenStreetMap n'est **pas** inclus. Installer l'app via APK, Play Store ou PWA **ne change rien** — la facturation dépend de la SIM, pas de l'app.
+HTTPS direct : déposer `key.pem` + `cert.pem` à côté de `server.js` → le serveur
+passe automatiquement en HTTPS.
 
-**Faire fonctionner Zely Live à 100 % dans l'app avec `*6` exige l'une de ces conditions :**
-1. **Accord zero-rating / sponsored data avec l'opérateur** : l'opérateur ajoute le domaine Zely Live à l'offre (partenariat commercial, comme Free Basics). C'est la seule façon d'avoir l'app complète avec `*6`.
-2. **Connexion Internet classique** : pass `*3`, forfait data ou Wi-Fi → l'app fonctionne entièrement (GPS, carte, temps réel) sans aucun intermédiaire. Consommation ~20–50 Mo/jour.
-3. **Repli SMS intégré** (bouton dans SOS et Paramètres → Localisation) : sans data, l'app ouvre l'app Messages avec les coordonnées + lien Google Maps.
+## Parcours utilisateur
 
-Le partage via WhatsApp a été **retiré** de l'interface : Zely Live reste 100 % dans l'app. Pour un vrai temps réel automatique entre téléphones, il faut un **backend** (positions envoyées par chaque appareil) et une connexion data.
+1. **Parent** : « Je suis un Parent » → profil (photo, prénom, nom, téléphone, adresse
+   par saisie/GPS/carte, confirmation **18 ans ou plus** vérifiée côté serveur) +
+   **mot de passe** → le cercle familial est créé. La localisation est demandée
+   **au moment du clic** (obligatoire sur iOS Safari, sinon le navigateur la bloque).
+2. **Ajouter un membre** (onglet Membres → + Ajouter un membre) : téléphone requis,
+   génération d'un **code provisoire `ZL-XXXXXX` valide 2 h**. Le parent peut
+   renvoyer un nouveau code, modifier ou supprimer l'invitation (stylo ✎ de la carte).
+3. **Membre** : « Je suis un Membre » → numéro + code + mot de passe → il rejoint le cercle.
+   Un compte déjà créé (par erreur en « Parent ») peut être rattaché au cercle
+   en entrant son mot de passe + le code.
+4. **Connexion suivante** : session restaurée automatiquement (jeton valide 30 jours),
+   numéro pré-rempli, retour direct au formulaire du rôle habituel si la session a expiré.
 
-### ⚠️ HTTPS obligatoire sur téléphone
-Les navigateurs mobiles **bloquent le GPS sur une page HTTP** (sauf localhost). Pour tester/ utiliser sur téléphone :
-1. **Recommandé** : héberger le dossier sur un service HTTPS statique (Netlify, Vercel, Cloudflare Pages, GitHub Pages, Render…). Le GPS fonctionne alors partout dans le monde.
-2. **En local** : créer `key.pem` + `cert.pem` puis relancer `node server.js` (le serveur passe automatiquement en HTTPS) :
-   ```bash
-   openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 365 -subj "/CN=zely.local" -addext "subjectAltName=DNS:localhost,IP:ADRESSE_IP_DU_PC"
-   node server.js
-   ```
-   Accepter/installer le certificat sur le téléphone, puis ouvrir `https://IP_DU_PC:8765`.
+## Fonctionnalités réelles
 
-### Pour un produit vendu dans le monde entier
-Le GPS et la carte sont prêts, mais un vrai service multi-utilisateurs nécessite encore : **backend temps réel** (positions de chaque téléphone), **SMS OTP réels**, **base de données/comptes**, **fournisseur de cartes/geocoding commercial** (quotas), **i18n** (français/anglais/arabe…), **RGPD/confidentialité** et **abonnements**. L'interface et la logique de carte/alertes sont déjà en place.
-
-## Ce qui est implémenté (fonctionnel, pas une maquette)
-
-| Fonction Life360 | Zely Live |
+| Fonction | État réel |
 |---|---|
-| Cercles privés | Sélecteur de cercle : Famille / Amis / Travail, invitation par code `ZELY-XXXX` |
-| Carte temps réel | Carte Leaflet/OpenStreetMap **mondiale**, **GPS réel du PC / téléphone** (API Geolocation, suivi continu `watchPosition`, cercle de précision, adresse géocodée) + avatars avec batterie, barre de raccourcis, la famille bouge en continu (simulation accélérée ×12 pour les autres membres) |
-| Fiche membre | Distance, ETA, vitesse, adresse, batterie + Itinéraire / Message / Appeler / Trajet. Modification du profil (photo, prénom, nom, âge + 18+, sexe, lien, téléphone) **+ adresse** : saisie manuelle, **choix sur la carte** ou position GPS — **Maroc par défaut** (carte et recherche centrées sur le Maroc) |
-| Place Alerts (géofencing) | Lieux Maison/École/Bureau, rayon réglable, clic sur la carte pour placer un lieu, arrivée/départ détectés automatiquement, alertes + toasts + réactions ❤️ |
-| Alerte d’absence (No-Show) | Option par lieu |
-| Historique | Relecture du trajet du jour (curseur + lecture animée), polyline, distance, timeline arrivée/départ |
-| Driving reports | Score conducteur, km, vitesse max, freinages brusques, accélérations, téléphone au volant (événements générés en conduite) |
-| Crash / SOS | Bouton SOS avec compte à rebours 3 s → alerte cercle + contacts d’urgence + messages automatiques |
-| Bulle (Bubble) | Position approximative 1–25 km, durée 30 min → 24 h, cercle flou sur la carte, SOS toujours actif |
-| Partage temporaire (Light Circle) | Lien `zely.live/s/...` à durée limitée, copiable |
-| Quitter un lieu | Alerte de départ quand un membre sort du rayon choisi du lieu (100 m → 5 km, réglable à la création). Lieu créé par nom + **adresse** (géocodée automatiquement, détection GPS ou clic sur la carte). **Carte de lieu compacte** (bande : nom + petit bouton ✎ + interrupteur on/off) ouvrant la fenêtre de modification du lieu : nom, **adresse modifiable géocodée**, **localisation** (clic sur la carte ou GPS), **membres concernés** et actions **Voir sur la carte / Supprimer** |
-| Quitter le périmètre | Alerte quand un membre sort du périmètre autour de la Maison, kilométrage choisi dans Paramètres (0,5 / 1 / 2 / 5 / 10 km), cercle pointillé sur la carte |
-| Téléphone éteint | Statut hors-ligne (position figée « éteint », avatar grisé), alerte éteint/rallumé ; déclenché automatiquement quand la batterie atteint 0 % |
-| Batterie faible | Alerte automatique < 20 %, barres de batterie sur les fiches |
-| Onglet Membres | Vue complète des membres du cercle + en attente ; Modifier (photo, prénom, nom, âge + confirmation 18+, sexe, lien, téléphone) et Supprimer, persistés après rechargement. Le Parent modifie/supprime tout le monde ; un membre ne peut modifier que son propre profil (« Vous », modifiable aussi en Parent et en démo) et ne peut rien supprimer |
-| Notifications | Bannières en haut à gauche de la carte (fermables, barre de temps, clic → Alertes), cloche avec compteur en haut à gauche — **un toucher arrête/réactive les bips** (🔕 barrée, synchronisé avec Paramètres → Sons de notification ; le SOS reste audible), + notifications système du téléphone via l’API Notification (Paramètres → activer ; affichées quand l’app est en arrière-plan) |
-| Messages entre famille | Discussion de groupe du cercle + **messages directs par membre** (sélecteur de conversation, bouton Message de la fiche membre), réponses automatiques, historique conservé (`localStorage`). Inclus dans Zely Plus, illimité dans Zely Famille |
-| Objets & animaux (Tile / Pet GPS) | Mia le chat, clés de Léa, sac de Lucas sur la même carte |
-| Plans | Modale Premium : Gratuit / Plus 7,99 € / Famille 12,99 € (historique 2 j → 30 j, lieux illimités, SOS dispatch) |
-| Vraie géolocalisation | Bouton ⌖ : utilise la position réelle du navigateur pour « Vous » |
+| Carte temps réel | Leaflet/OpenStreetMap mondiale, marqueurs photo des membres, étiquette batterie, rail d'avatars vertical |
+| GPS réel | `watchPosition` haute précision, cercle de précision, adresse géocodée (Nominatim, biais position puis Maroc par défaut), envoi au serveur ~10 s |
+| Hors ligne | Positions mises en file sur l'appareil, envoyées au retour du réseau (badge + compteur) |
+| Zones sécurisées | Création/modification/suppression, rayon 100 m → 5 km **modifiable au clavier**, visualisation sur la carte, membres concernés, détection entrée/sortie **côté client et côté serveur** (hystérésis anti-clignotement, précision GPS prise en compte), alertes avec **distance du lieu** + push |
+| Notifications | Badge + bip + toast + notification système (onglet caché) + **Web Push VAPID** (Service Worker) pour messages, entrées/sorties de zone et SOS — y compris app fermée (Android, iOS 16.4+ en PWA installée) |
+| Messages | Liste des conversations (groupe + directs), fenêtre de conversation au premier plan avec retour arrière, non-lus par conversation, synchronisés serveur |
+| SOS | Compte à rebours 3 s + déclenchement immédiat, position précise jointe, message au cercle (push inclus), repli SMS « Envoyer ma position par SMS » si pas de data. **Ce n'est pas un service d'urgence officiel.** |
+| Partage temporaire | Lien réel `/s/<id>` (page publique), durée 1 h/4 h/24 h, **révocable** par le créateur, expire automatiquement, n'expose que la dernière position |
+| Historique | Trajet du jour par membre (positions serveur fusionnées à l'ouverture), distance, relecture animée |
+| Conduite | Statistiques déterministes depuis les positions/vitesses réelles (distance, vitesse max, freinages/accélérations par variation de vitesse ≥ 30 km/h). Pas de détection « téléphone au volant » en web |
+| Batterie | Valeur réelle via API Battery (Android/Chrome/PC) ; sur iOS Safari l'API n'existe pas → **saisie manuelle** dans Paramètres, sinon « n.d. » |
+| Appareil | Type (téléphone/tablette/ordinateur), plateforme et navigateur détectés (client + repli User-Agent serveur), bouton « Appareil » dans la fiche membre |
+| Premium | Plans affichés ; **paiement non intégré** : le bouton répond honnêtement « non configuré » (architecture `GET /api/plan`, `POST /api/plan/checkout` → 501, prête pour Stripe) |
+| Bulle | Zone approximative 1–25 km (rayon saisissable), durée configurable, SOS toujours actif |
 
-Les lieux créés, les réglages et les alertes sont conservés dans `localStorage`.
+## Sécurité
+
+- Mots de passe hachés **scrypt** (+ sel), comparaison en temps constant (y compris compte inexistant).
+- Jeton de session : seul son **SHA-256** est stocké (migration automatique des anciens jetons), **expiration 30 jours**, révocation à la déconnexion (`POST /api/auth/logout`).
+- **Limitation de tentatives** : connexions, inscriptions et jointures (429).
+- **18+ parent vérifié côté serveur** à l'inscription.
+- Autorisations vérifiées côté serveur sur chaque route (propriétaire du cercle pour invitations/membres ; les messages directs ne sont livrés qu'à leurs deux participants).
+- Codes d'invitation : 6 caractères, **2 h**, usage unique, régénérables.
+- Fichiers sensibles (`zely-data*.json`, `*.pem`, `.git/`) **inaccessibles** en statique (404) ; en-têtes `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
+- Sauvegarde : écriture atomique (`.tmp` + rotation `.backup.json`) à chaque mutation.
+
+## Données
+
+`zely-data.json` (comptes, cercles, invitations, positions courantes, historique borné
+à 1000 points/compte, lieux, messages, abonnements push, clés VAPID, état géofencing,
+liens de partage). Fichier **jamais commité** (voir `.gitignore`) et jamais servi en HTTP.
+Avant toute migration : copier le fichier (copie de secours) puis redémarrer le serveur.
+
+## Tests
+
+```bash
+npm test     # node --test tests/ — suite d'intégration API sur instance isolée (port 18765, données temporaires)
+```
+
+Couvre : inscription (dont refus sans 18+), connexion/déconnexion révocable, limitation
+de tentatives, invitation + jonction, isolation entre deux familles (positions,
+historique, messages directs), géofencing serveur, fichier de données non exposé,
+partage temporaire (création, accès public, révocation), Premium honnête (501),
+persistance après redémarrage.
+
+## Déploiement
+
+- **Fly.io** : `fly.toml` inclus → `fly auth login` puis `fly deploy` (région cdg, HTTPS forcé, port interne 8080 via `PORT`).
+- **Render** : `render.yaml` inclus → Blueprint, Runtime Node, Start `node server.js`.
+- **Tunnel de test** : `ngrok http 8765` (lien gratuit variable, PC allumé requis).
+- Monter un **volume persistant** sur `zely-data.json` en production (ou migrer vers PostgreSQL — voir limites ci-dessous).
+
+## Limites connues (honnêtes)
+
+- **Arrière-plan** : un navigateur web ne peut pas suivre le GPS écran éteint/app fermée de façon fiable — iOS Safari coupe dès que l'onglet passe en arrière-plan ; Android Chrome est limité par l'OS. Pour un suivi 24/7, empaqueter en **app native (Capacitor)** avec géolocalisation d'arrière-plan.
+- **Notifications push** : Web Push (VAPID) — Android OK ; iOS uniquement via PWA installée (16.4+) ; nécessite l'autorisation de l'utilisateur et un Service Worker actif.
+- **Géocodage** : Nominatim public (quotas ~1 req/s, usage test) — passer à un fournisseur commercial en production.
+- **Base JSON** : adaptée à un usage familial/test ; pour des milliers d'utilisateurs, migrer vers PostgreSQL/SQLite + files.
+- **Paiement** : non intégré (voir Premium ci-dessus).
+- **SMS OTP** : remplacé par téléphone + mot de passe ; un vrai OTP SMS demanderait un fournisseur (Twilio/Vonage…).
+- **Pass `*6` marocain** : ne couvre que les réseaux sociaux — l'app a besoin d'un forfait data (`*3`) ou Wi-Fi ; le géofencing et le push ne contourneront pas la facturation opérateur.
 
 ## Structure
 
 ```
-index.html      # interface + modales
-css/styles.css  # design responsive (desktop : panneau + carte / mobile : carte + panneau bas)
-js/app.js       # moteur : simulation des membres, géofencing, conduite, historique, SOS, bulle, chat
-manifest.webmanifest
+index.html      # interface (splash logo, carte plein écran, fenêtres centrées)
+css/styles.css  # design vert/blanc Nunito, responsive
+js/app.js       # client : GPS réel, sync serveur, géofencing, chat, push, historique
+server.js       # API + statique + HTTPS optionnel + géofencing serveur + push VAPID
+sw.js           # Service Worker : notifications push
+tests/api.test.js
 ```
-
-## Prochaines étapes (hébergement + réel multi-appareils)
-
-1. **Backend temps réel** : Supabase / Firebase Realtime Database ou WebSocket (Socket.IO) — chaque téléphone publie sa position (throttled ~30 s), les membres s’abonnent au cercle.
-2. **Auth** : Supabase Auth / Firebase Auth (email + téléphone), invitation par lien profond.
-3. **Mobile** : empaqueter en React Native / Flutter, ou PWA installable (manifest déjà présent) + géolocalisation d’arrière-plan (Capacitor Geolocation) pour un suivi quand l’app est fermée.
-4. **Notifications push** : service worker + Web Push (VAPID) pour les alertes de lieux même app fermée.
-5. **Sécurité** : règles Firestore/RLS par cercle, expiration des liens temporaires, journal d’accès à la position.
-
-## Recherche (sources)
-
-- life360.com — plans : Gratuit (historique 2 j, 2 Place Alerts), Silver 9,99 $ (7 j, 5 lieux), Gold 16,99 $ (30 j, lieux illimités, crash dispatch, rapports individuels), Platinum 24,99 $.
-- support.life360.com — Bubbles (zone approximative jusqu’à 25 miles / 6 h), Drive Detection (≥ ½ mile, > 15 mph), Crash Detection (> 25 mph avant impact, batterie > 10 %).
-- greenlight.com / cybernews — comparatifs d’alternatives (Geozilla, FamiSafe…).
