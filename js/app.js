@@ -596,7 +596,7 @@ fillChatRecipients();
 function switchView(name){
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
-  $('#app').classList.toggle('map-full', name==='accueil'); // Carte = carte au grand plan
+  $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
   if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
