@@ -28,7 +28,7 @@ const OBJECTS = [];
 const state = {
   circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100,
   bubble:null, // {radiusKm, expiresAt}
-  alerts:[], unread:0, chat:[], chatTo:'all', settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
+  alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
 };
 let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
@@ -169,7 +169,8 @@ function addAlert(type, title, body){
   state.unread++; updateBadge(); renderAlerts(); showSysNotif(title, body);
 }
 function updateBadge(){
-  ['#alertBadge','#mapAlertBadge','#headerAlertBadge'].forEach(s=>{ const b=$(s); if(b){ b.textContent=state.unread; b.classList.toggle('hidden', state.unread===0); } });
+  const total=(state.unread||0)+(state.unreadMsg||0);
+  ['#alertBadge','#mapAlertBadge','#headerAlertBadge'].forEach(s=>{ const b=$(s); if(b){ b.textContent=total; b.classList.toggle('hidden', total===0); } });
 }
 /* Notifications système du téléphone (en haut de l'écran, app en arrière-plan) */
 function updateSysNotifStatus(){
@@ -600,6 +601,7 @@ function switchView(name){
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
   if(name==='alertes'){ state.unread=0; updateBadge(); }
+  if(name==='messages'){ state.unreadMsg=0; updateBadge(); }
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
 }
@@ -1236,6 +1238,7 @@ async function loadMessagesServer(after){
   if(!authToken) return;
   try{
     const {messages}=await apiFetch('/api/messages?after='+(after||0));
+    let incoming=0,lastIncoming=null;
     messages.forEach(msg=>{
       lastMsgT=Math.max(lastMsgT,msg.t);
       if(state.chat.some(c=>c._sid===msg.id)) return;
@@ -1244,8 +1247,21 @@ async function loadMessagesServer(after){
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1]; if(c) c._sid=msg.id;
+      if(!mine){ incoming++; lastIncoming=msg; }
     });
     saveChat();
+    if(incoming>0){
+      const mv=document.querySelector('[data-view=messages]');
+      const inMessages=!!(mv&&mv.classList.contains('active'));
+      if(!inMessages){
+        state.unreadMsg=(state.unreadMsg||0)+incoming; updateBadge();
+        beep(880);
+        showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text);
+        toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
+        const tel=document.querySelector('#toasts .toast:last-child');
+        if(tel) tel.onclick=()=>{ tel.remove(); switchView('messages'); };
+      }
+    }
   }catch(e){}
 }
 function startRealSync(){
