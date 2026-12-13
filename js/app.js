@@ -1084,6 +1084,7 @@ function applyRealFix(pos){
   if(geoFirstFix){
     geoFirstFix=false;
     map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
+    _familyCentered=true;
     delete perimeterInside['vous']; // première vraie position : réamorcer le périmètre en silence
   }
   syncMarkers(); renderMembers(); renderRail();
@@ -1289,7 +1290,11 @@ async function loadFamily(){
     }
     applyCircleNames(); syncMarkers(); renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
     if(state.selected) updateSheet();
-    if(!_familyCentered){ _familyCentered=true; if(you.real||you._addrCentered) map.setView([you.pos.lat,you.pos.lng],15); else fitFamily(); }
+    if(!_familyCentered){
+      _familyCentered=true;
+      if(you.real||you._addrCentered) map.setView([you.pos.lat,you.pos.lng],15);
+      else fitFamily();
+    }
   }catch(e){ /* serveur injoignable : on garde l'état actuel */ }
 }
 async function loadPlacesServer(){
@@ -1375,9 +1380,10 @@ function enterRealApp(message){
   updateAccountInfo(); updateMeIdentity();
   startRealSync();
   subscribePush();
+  setTimeout(()=>hideSplash(),900);
   try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
-  setTimeout(()=>{ if(!_familyCentered) fitFamily(); },900);
+  setTimeout(()=>{ const y=MEMBERS[0]; if(!(y.real||y._addrCentered)) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);
   if(message) setTimeout(()=>toast(message[0],message[1]||''),350);
 }
@@ -1401,7 +1407,13 @@ function showAuthStep(name){
   Object.values(mapStep).forEach(id=>$('#'+id).classList.add('hidden'));
   $('#'+mapStep[name]).classList.remove('hidden');
 }
+function hideSplash(){
+  const sp=$('#splash'); if(!sp||sp.classList.contains('hide')) return;
+  sp.classList.add('hide');
+  setTimeout(()=>{ if(sp&&sp.parentNode) sp.remove(); },500);
+}
 function routeToLogin(){
+  hideSplash();
   const ag=$('#authGate'); if(ag) ag.classList.remove('restoring');
   try{
     const lr=localStorage.getItem('zely_last_role');
@@ -2153,6 +2165,7 @@ renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatR
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
 else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); startRealSync(); }
+setTimeout(()=>hideSplash(),7000); // sécurité : le splash ne reste jamais bloqué
 setInterval(tick,1000);
 setInterval(updateOtpCountdowns,500);
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
