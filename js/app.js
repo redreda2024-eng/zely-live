@@ -596,6 +596,7 @@ function switchView(name){
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
   $('#app').classList.toggle('map-full', name==='accueil'); // Carte = carte au grand plan
+  if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
   if(name==='alertes'){ state.unread=0; updateBadge(); }
@@ -1131,7 +1132,7 @@ function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-d
 /* ---------------- API serveur (mode réel) ---------------- */
 const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
-let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null;
+let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false;
 if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
 function getToken(){ return authToken; }
 function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} }
@@ -1213,6 +1214,7 @@ async function loadFamily(){
     }
     applyCircleNames(); syncMarkers(); renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
     if(state.selected) updateSheet();
+    if(!_familyCentered){ _familyCentered=true; if(you.real) map.flyTo([you.pos.lat,you.pos.lng],15); else fitFamily(); }
   }catch(e){ /* serveur injoignable : on garde l'état actuel */ }
 }
 async function loadPlacesServer(){
@@ -1259,7 +1261,7 @@ function enterRealApp(message){
   updateAccountInfo(); updateMeIdentity();
   startRealSync();
   setTimeout(()=>{ map.invalidateSize(); },80);
-  setTimeout(()=>fitFamily(),900);
+  setTimeout(()=>{ if(!_familyCentered) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);
   if(message) setTimeout(()=>toast(message[0],message[1]||''),350);
 }
