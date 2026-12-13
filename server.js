@@ -8,7 +8,7 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
-let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null};
+let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{}};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 let saveTimer=null;
 function saveDB(){
@@ -29,8 +29,16 @@ if(webpush){
   }catch(e){ console.error('VAPID init:',e.message); webpush=null; }
 }
 DB.subs=DB.subs||{};
+DB.geoState=DB.geoState||{};
 const uid=p=>p+'_'+crypto.randomBytes(8).toString('hex');
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
+function haversineSrv(a,b){
+  const R=6371000, rad=d=>d*Math.PI/180;
+  const dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
+  return 2*R*Math.asin(Math.sqrt(Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2));
+}
+function fmtDistSrv(m){ m=+m||0; return m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km'; }
+function fmtRadiusSrv(m){ m=+m||0; return m<1000?Math.round(m)+' m':((m/1000).toFixed(1).replace(/\.0$/,'').replace('.',',')+' km'); }
 function parseUA(ua){
   ua=String(ua||''); if(!ua) return null;
   let type='desktop', platform='Inconnu';
@@ -202,6 +210,41 @@ async function handleApi(req,res,url){
       DB.positions[me.id]=pos;
       (DB.history[me.id]=DB.history[me.id]||[]).push(pos);
       if(DB.history[me.id].length>1000) DB.history[me.id].splice(0,DB.history[me.id].length-1000);
+      // Géofencing serveur : entrée/sortie de rayon -> push aux autres membres du cercle (avec distance)
+      try{
+        DB.geoState=DB.geoState||{};
+        const circle=DB.circles[me.circleId];
+        const fullName=[me.prenom,me.nom].filter(Boolean).join(' ')||'Membre';
+        (DB.places[me.circleId]||[]).filter(p=>p.enabled!==false).forEach(p=>{
+          const ids=Array.isArray(p.memberIds)?p.memberIds:[];
+          const concerned=ids.includes(me.id)||ids.includes('m_'+me.id)||(ids.includes('vous')&&circle&&circle.ownerId===me.id);
+          if(!concerned) return;
+          const radius=+p.radius||300;
+          const dist=haversineSrv(pos,p);
+          const inside=dist<=radius;
+          const key=me.id+':'+p.id;
+          const was=DB.geoState[key];
+          if(was===undefined){ DB.geoState[key]=inside; return; }
+          if(inside===was) return;
+          DB.geoState[key]=inside;
+          if(inside&&p.arrive===false) return;
+          if(!inside&&p.leave===false) return;
+          if(webpush){
+            const payload=JSON.stringify({
+              title:'📍 '+(inside?fullName+' est arrivé à '+p.name:fullName+' a quitté '+p.name),
+              body:(inside?'Entrée dans le rayon':'Sortie du rayon')+' · à '+fmtDistSrv(dist)+' du lieu · rayon '+fmtRadiusSrv(radius),
+              url:'/?view=alertes', tag:'geo-'+p.id+'-'+me.id
+            });
+            DB.accounts.filter(a=>a.circleId===me.circleId&&a.id!==me.id).forEach(a=>{
+              (DB.subs[a.id]||[]).forEach(sub=>{
+                webpush.sendNotification(sub,payload).catch(err=>{
+                  if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+                });
+              });
+            });
+          }
+        });
+      }catch(e){ console.error('geofence:',e.message); }
       saveDB();
       return json(res,200,{ok:true,position:pos});
     }

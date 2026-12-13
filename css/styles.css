@@ -111,6 +111,7 @@ button{font:inherit;cursor:pointer}
 .place-sep{width:1px;align-self:stretch;background:#e3e8ea;flex:0 0 auto}
 .place-marker i svg{width:17px;height:17px;display:block}
 .place-card .place-edit{width:32px;height:32px;font-size:14px;flex:0 0 auto;color:var(--ink);background:#f7faf8}
+.place-card .place-del{width:32px;height:32px;font-size:14px;flex:0 0 auto;color:#dc2626;background:#fef2f2}
 .place-card h4{margin:0 0 3px}
 .place-card .who{font-size:13px;color:var(--muted)}
 .place-avatars{display:flex;margin-top:9px}
@@ -301,6 +302,9 @@ input[type=range]{accent-color:#0aa877}
 
 /* ---------- AUTH : Parent / Membre, OTP, code provisoire ---------- */
 #authGate{position:fixed;inset:0;z-index:5000;background:linear-gradient(160deg,#0b3d2e 0%,#0e5a43 55%,#0aa877 130%);display:grid;place-items:center;padding:16px;overflow-y:auto}
+#authGate.restoring .auth-step{display:none!important}
+#authGate.restoring .auth-card{background:transparent;box-shadow:none}
+#authGate.restoring .auth-logo{margin-top:34vh}
 .auth-card{background:#fff;border-radius:26px;width:440px;max-width:100%;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .auth-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px}
 .auth-step h2{margin:4px 0 6px;font-size:22px}

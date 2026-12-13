@@ -191,7 +191,8 @@ function toast(title, body='', cls=''){
 }
 function addAlert(type, title, body){
   state.alerts.unshift({ type, title, body, time:new Date(), reacted:false });
-  state.unread++; updateBadge(); renderAlerts(); showSysNotif(title, body);
+  state.unread++; updateBadge(); renderAlerts();
+  if(!(window._pushSubscribed&&(type==='place'||type==='leave'))) showSysNotif(title, body);
 }
 function updateBadge(){
   const total=(state.unread||0)+(state.unreadMsg||0);
@@ -225,18 +226,19 @@ function checkPlaces(){
     if(m.offline) return;
     places.filter(p=>p.enabled).forEach(p=>{
       const key=`${m.id}:${p.id}`;
-      const inside = haversine(m.pos,p) <= p.radius;
+      const dist=haversine(m.pos,p);
+      const inside = dist <= p.radius;
       if(p.memberIds && !p.memberIds.includes(m.id)){ insidePlace[key]=inside; return; }
       const was = insidePlace[key];
       if(was===undefined){ insidePlace[key]=inside; return; }
       if(inside && !was){
         insidePlace[key]=true;
         const label = m.id==='vous' ? 'Vous êtes arrivé' : `${m.fn} est arrivé`;
-        if(p.arrive && state.settings.arriveAlerts){ addAlert('place', `${label} à ${p.name}`, `${m.fn} · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`); toast(`📍 ${label} à ${p.name}`, `${p.name} · ${nowLabel()}`,'place'); beep(990); }
+        if(p.arrive && state.settings.arriveAlerts){ addAlert('place', `${label} à ${p.name}`, `${m.fn} · à ${fmtDist(dist)} du lieu · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`); toast(`📍 ${label} à ${p.name}`, `${p.name} · à ${fmtDist(dist)} du lieu`,'place'); beep(990); }
       } else if(!inside && was){
         insidePlace[key]=false;
         const label = m.id==='vous' ? 'Vous avez quitté' : `${m.fn} a quitté`;
-        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} a quitté le lieu désigné (rayon ${fmtRadius(p.radius)}) · ${nowLabel()}`); toast(`🚪 ${label} ${p.name}`, `${p.name} · rayon ${fmtRadius(p.radius)}`,'place'); beep(740); }
+        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} · à ${fmtDist(dist)} du lieu (rayon ${fmtRadius(p.radius)}) · ${nowLabel()}`); toast(`🚪 ${label} ${p.name}`, `${p.name} · à ${fmtDist(dist)} du lieu`,'place'); beep(740); }
       }
     });
   });
@@ -398,12 +400,15 @@ function renderPlaces(){
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
         <span class="place-sep"></span>
         <h4 style="flex:1;margin:0">${p.name}</h4>
+        <button class="icon-btn place-del" data-act="del" title="Supprimer le lieu" aria-label="Supprimer le lieu">🗑</button>
         <button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
         <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>
       </div>`;
     card.querySelector('.switch input').onchange=e=>{ p.enabled=e.target.checked; savePlaces(); toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
     const editBtn=card.querySelector('[data-act=edit]');
     editBtn.onclick=e=>{ e.stopPropagation(); openPlaceMembersModal(p); };
+    const delBtn=card.querySelector('[data-act=del]');
+    if(delBtn) delBtn.onclick=e=>{ e.stopPropagation(); if(!confirm('Supprimer le lieu « '+p.name+' » ?')) return; places=places.filter(x=>x.id!==p.id); savePlaces(); drawPlaces(); renderPlaces(); toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.'); };
     // Bande cliquable : un toucher centre la carte sur le lieu
     card.style.cursor='pointer'; card.title='Toucher pour voir ce lieu sur la carte';
     card.onclick=e=>{
@@ -703,7 +708,7 @@ function openPlaceMembersModal(p){
   $('#pmPlaceName').textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
-  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}.`;
+  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;
   const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
@@ -778,12 +783,6 @@ $('#btnDetectPlaceLoc').onclick=()=>{
     $('#pmAddress').value=text;
     toast('⌖ Localisation GPS appliquée au lieu', text.slice(0,70));
   },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou utilisez « Changer sur la carte ».'; },{enableHighAccuracy:true,timeout:10000});
-};
-$('#btnPmDelete').onclick=()=>{
-  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
-  places=places.filter(x=>x.id!==p.id); savePlaces(); drawPlaces(); renderPlaces();
-  closeModal('placeMembersModal'); pmPlaceId=null;
-  toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.');
 };
 function fillPlaceMemberChecks(){
   const wrap=$('#placeMembers'); if(!wrap) return;
@@ -956,7 +955,7 @@ function fireSos(){
   if(authToken) apiFetch('/api/messages','POST',{text:'🚨 SOS — j’ai besoin d’aide, voici ma position : '+coords,to:'all'}).catch(()=>{});
   switchView('alertes');
 }
-$('#qaSos').onclick=startSos; $('#btnSosTop').onclick=startSos;
+$('#qaSos').onclick=startSos; $('#btnMenuSos').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); startSos(); };
 $('#btnConfirmSos').onclick=()=>{ clearInterval(sosTimer); fireSos(); };
 $('#smsFallbackLink').onclick=()=>setSmsHref('#smsFallbackLink','sos');
 
@@ -1365,6 +1364,7 @@ async function subscribePush(){
     if(!key) return;
     let sub=await reg.pushManager.getSubscription();
     if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
+    window._pushSubscribed=true;
     await apiFetch('/api/push/subscribe','POST',sub.toJSON());
   }catch(e){}
 }
@@ -1400,6 +1400,7 @@ function showAuthStep(name){
   $('#'+mapStep[name]).classList.remove('hidden');
 }
 function routeToLogin(){
+  const ag=$('#authGate'); if(ag) ag.classList.remove('restoring');
   try{
     const lr=localStorage.getItem('zely_last_role');
     if(lr==='parent'){ showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login'); return; }

@@ -10,7 +10,7 @@
 <link rel="icon" href="logo.png" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=16">
+<link rel="stylesheet" href="css/styles.css?v=18">
 </head>
 <body>
 <div id="app" class="map-full">
@@ -144,7 +144,6 @@
     <button id="btnMapBell" title="Son activé — touchez pour arrêter les bips"><span id="bellIcon">🔔</span><b class="nav-badge hidden" id="mapAlertBadge">0</b></button>
     <div id="avatarRail"></div>
     <div class="map-controls">
-      <button class="map-ctrl sos-mini" id="btnSosTop" title="SOS">SOS</button>
     </div>
     <nav id="mapNav" aria-label="Navigation carte">
       <button data-nav="accueil" class="active"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/><rect x="15.4" y="4.6" width="2.2" height="4.2" fill="currentColor"/></svg></span>Carte</button>
@@ -154,6 +153,7 @@
         <button data-nav="lieux"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor"/><path d="M16.4 7.1 13.5 16.7l-3.2-3.3L6.9 10z" fill="#fff"/></svg></span>Lieux</button>
         <button data-nav="messages"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 4h16v11.5H10L5 20v-4.5H4z" stroke-linejoin="round"/><circle cx="8" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="9.8" r="1.15" fill="currentColor" stroke="none"/></svg></span>Messages</button>
         <button data-nav="historique"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.6 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.2 4.6v4.8h4.8" stroke-linejoin="round"/><path d="M12 8v4.2l3 1.8"/></svg></span>Historique</button>
+        <button id="btnMenuSos"><span style="background:#dc2626;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:9px;font-weight:900;flex:0 0 auto">SOS</span>Envoyer un SOS</button>
         <button id="btnSettingsMenu"><span style="color:#0aa877"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span>Paramètres</button>
       </div>
     </nav>
@@ -208,8 +208,6 @@
     <div id="pmList" class="member-checks"></div>
     <p class="hint">Seuls les membres cochés déclencheront les alertes d’arrivée / départ (et de périmètre pour la Maison) de ce lieu.</p>
     <button class="primary-btn wide" id="btnSavePlaceAddr">💾 Enregistrer les modifications</button>
-    <div class="row-btns" style="margin-top:6px">
-      <button class="ghost-btn" id="btnPmDelete" style="color:#dc2626;flex:1">🗑 Supprimer</button>
     </div>
     <button class="ghost-btn wide" data-close="placeMembersModal">Fermer</button>
   </div>
@@ -470,9 +468,10 @@
 
 <!-- ============ ÉCRAN DE CONNEXION / INSCRIPTION ============ -->
 <div id="authGate">
+  <script>try{if(localStorage.getItem('zely_token'))document.getElementById('authGate').classList.add('restoring');}catch(e){}</script>
   <div class="auth-card">
     <div class="auth-logo">
-      <img class="auth-logo-img" src="logo.png" alt="Zely Live" style="height:96px;width:auto;max-width:380px">
+      <img class="auth-logo-img" src="logo.png" alt="Zely Live" style="width:min(300px,80vw);height:auto;max-width:380px">
     </div>
 
     <!-- Étape 1 : choix du rôle -->
@@ -567,6 +566,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>
