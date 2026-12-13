@@ -1,0 +1,5 @@
+node_modules/
+zely-data.json
+key.pem
+cert.pem
+.DS_Store

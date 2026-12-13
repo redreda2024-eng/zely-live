@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zely Live">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f7a5c"/>
+      <stop offset="1" stop-color="#0b3d2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path d="M256 96c-66 0-120 53-120 119 0 86 120 201 120 201s120-115 120-201c0-66-54-119-120-119z" fill="#2ee6a8"/>
+  <circle cx="256" cy="215" r="52" fill="#0b3d2e"/>
+  <text x="256" y="233" font-family="Arial, Helvetica, sans-serif" font-size="62" font-weight="700" text-anchor="middle" fill="#2ee6a8">Z</text>
+</svg>

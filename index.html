@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="description" content="Zely Live — localisation familiale en temps réel, alertes de lieux, conduite, SOS et historique.">
+<title>Zely Live — Family Safety & GPS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.png" type="image/png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app" class="map-full">
+  <!-- ============ PANNEAU ============ -->
+  <aside id="panel">
+    <header class="brandbar">
+      <div class="logo">
+        <img class="brand-logo" src="logo.png" alt="Zely Live" style="height:72px;width:auto;max-width:300px">
+      </div>
+      <button class="icon-btn" id="btnHeaderBell" title="Notifications / Alertes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4a2.4 2.4 0 0 1 2.4 2.4c2.9.7 4.7 3 4.7 6.3v4.1l1.7 3.2H3.2l1.7-3.2v-4.1c0-3.3 1.8-5.6 4.7-6.3A2.4 2.4 0 0 1 12 2.4zm-3.5 17.2a3.5 3.5 0 0 0 7 0z" fill="currentColor"/></svg><b class="nav-badge hidden" id="headerAlertBadge">0</b></button>
+      <button class="icon-btn settings-cta" id="btnSettings" title="Paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+    </header>
+
+    <div class="search-row">
+      <span>⌕</span>
+      <input id="searchInput" type="search" placeholder="Rechercher un membre, un lieu…">
+    </div>
+
+    <div id="views">
+      <!-- ACCUEIL -->
+      <section class="view active" data-view="accueil">
+        <div class="me-card" id="meCard">
+          <div class="me-avatar" style="--c:#2563eb">A</div>
+          <div class="me-info">
+            <strong>Vous êtes à la Maison</strong>
+            <span id="meSub">12 Rue des Lilas, Casablanca · à l’instant</span>
+          </div>
+          <span class="battery" id="meBattery">▰ 82%</span>
+        </div>
+
+        <div class="quick-actions">
+          <button class="qa qa-sos" id="qaSos"><span class="qa-ic">SOS</span>Envoyer un SOS</button>
+          <button class="qa" id="qaBubble"><span class="qa-ic">◎</span>Bulle</button>
+          <button class="qa" id="qaShare"><span class="qa-ic">⇪</span>Partage temporaire</button>
+          <button class="qa" id="qaHistory"><span class="qa-ic">↺</span>Historique</button>
+        </div>
+
+        <div class="bubble-banner hidden" id="bubbleBanner">
+          <strong>Mode Bulle actif</strong>
+          <span id="bubbleInfo">Position approximative · 5 km · expire dans 2 h 14</span>
+          <button id="btnStopBubble">Arrêter</button>
+        </div>
+
+        <h3 class="section-title">Ma famille <span class="count" id="memberCount">6</span></h3>
+        <div id="memberList"></div>
+        <div id="pendingSection" class="hidden">
+          <h3 class="section-title">En attente de connexion <span class="count" id="pendingCount">0</span></h3>
+          <div id="pendingList"></div>
+          <p class="hint">Code provisoire valide 2 heures. Le membre télécharge Zely Live, choisit « Membre » et entre son numéro + ce code.</p>
+        </div>
+      </section>
+
+      <!-- MEMBRES -->
+      <section class="view" data-view="membres">
+        <div class="view-head"><h2>Membres</h2><button class="primary-btn" id="btnAddMemberFromView">+ Ajouter un membre</button></div>
+        <p class="hint">Réseau <strong id="membersNetworkName">Famille Moreau</strong> · touchez un membre pour sa fiche. Le Parent peut modifier ou supprimer un membre.</p>
+        <h3 class="section-title">Dans le cercle <span class="count" id="membersViewCount">0</span></h3>
+        <div id="membersViewList"></div>
+        <div id="membersPendingSection" class="hidden">
+          <h3 class="section-title">En attente de connexion <span class="count" id="membersPendingCount">0</span></h3>
+          <div id="membersPendingList"></div>
+        </div>
+        <div id="objectsBlock">
+          <h3 class="section-title">Objets &amp; animal</h3>
+          <div id="objectList"></div>
+          <p class="hint">Inspiré des traqueurs Tile / GPS animal : clés, sac et Mia le chat apparaissent sur la même carte.</p>
+        </div>
+      </section>
+
+      <!-- LIEUX -->
+      <section class="view" data-view="lieux">
+        <div class="view-head"><h2>Lieux</h2><button class="primary-btn" id="btnAddPlace">+ Créer un lieu</button></div>
+        <p class="hint">Alertes d’arrivée / départ (géofencing) quand un membre entre ou sort d’un lieu. Cliquez « Placer sur la carte » puis un point sur la carte.</p>
+        <div id="placeList"></div>
+      </section>
+
+      <!-- ALERTES -->
+      <section class="view" data-view="alertes">
+        <div class="view-head"><h2>Alertes</h2><button class="ghost-btn" id="btnClearAlerts">Tout effacer</button></div>
+        <div id="alertList"></div>
+      </section>
+
+      <!-- HISTORIQUE -->
+      <section class="view" data-view="historique">
+        <div class="view-head"><h2>Historique</h2><span class="badge-sim">30 jours · Famille</span></div>
+        <label class="field-label">Membre
+          <select id="histMember" class="field"></select>
+        </label>
+        <div class="hist-controls">
+          <button class="primary-btn" id="btnPlayHist">▶ Lecture</button>
+          <span id="histTime">Aujourd’hui · 08:00</span>
+        </div>
+        <input type="range" id="histRange" min="0" max="100" value="100">
+        <div class="hist-stats" id="histStats"></div>
+        <div id="histTimeline"></div>
+      </section>
+
+      <!-- MESSAGES -->
+      <section class="view" data-view="messages">
+        <div class="view-head"><h2 id="chatFamilyName">Famille Moreau</h2><span class="online">● 5 en ligne</span></div>
+        <label class="field-label">Conversation
+          <select id="chatRecipient" class="field">
+            <option value="all">👥 Toute la famille</option>
+          </select>
+        </label>
+        <p class="hint" id="chatToHint" style="margin-top:0">Discussion de groupe : toute la famille voit ces messages.</p>
+        <div id="chatBox"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" placeholder="Message au cercle…" autocomplete="off">
+          <button type="submit" aria-label="Envoyer">➤</button>
+        </form>
+        <div class="reactions-row">
+          <button data-react="❤️">❤️</button><button data-react="👍">👍</button><button data-react="🙏">🙏</button>
+          <span>Réactions aux alertes de lieux (comme Life360)</span>
+        </div>
+      </section>
+    </div>
+
+    <nav id="bottomNav">
+      <button data-nav="accueil" class="active"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/><rect x="15.4" y="4.6" width="2.2" height="4.2" fill="currentColor"/></svg></span>Carte</button>
+      <button data-nav="membres"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.4" cy="8.8" r="3.2" fill="currentColor"/><circle cx="16.6" cy="8" r="3.7" fill="currentColor"/><path d="M2.6 19.6c.7-3.3 2.9-5 5.8-5s5.1 1.7 5.8 5zM14.2 19.6c.5-3.6 2.6-5.7 5.2-5.7 2 0 3.5 1.2 4.2 3.3.3.8.4 1.6.4 2.4z" fill="currentColor"/></svg></span>Membres</button>
+      <button data-nav="lieux"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor"/><path d="M16.4 7.1 13.5 16.7l-3.2-3.3L6.9 10z" fill="#fff"/></svg></span>Lieux</button>
+      <button data-nav="messages"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 4h16v11.5H10L5 20v-4.5H4z" stroke-linejoin="round"/><circle cx="8" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="9.8" r="1.15" fill="currentColor" stroke="none"/></svg></span>Messages</button>
+      <button data-nav="historique"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.6 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.2 4.6v4.8h4.8" stroke-linejoin="round"/><path d="M12 8v4.2l3 1.8"/></svg></span>Historique</button>
+    </nav>
+  </aside>
+
+  <!-- ============ CARTE ============ -->
+  <main id="mapwrap">
+    <div id="map"></div>
+    <button id="btnMapBell" title="Son activé — touchez pour arrêter les bips"><span id="bellIcon">🔔</span><b class="nav-badge hidden" id="mapAlertBadge">0</b></button>
+    <div id="avatarRail"></div>
+    <div class="map-controls">
+      <button class="map-ctrl sos-mini" id="btnSosTop" title="SOS">SOS</button>
+      <button class="map-ctrl" id="btnLocateMe" title="Ma position">◎</button>
+      <button class="map-ctrl" id="btnFit" title="Cadrer la famille">⤢</button>
+      <button class="map-ctrl" id="btnGeo" title="Utiliser ma vraie géolocalisation">⌖</button>
+    </div>
+    <div class="sim-tag">Temps réel · GPS réel</div>
+    <nav id="mapNav" aria-label="Navigation carte">
+      <button data-nav="accueil" class="active"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/><rect x="15.4" y="4.6" width="2.2" height="4.2" fill="currentColor"/></svg></span>Carte</button>
+      <button data-nav="membres"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.4" cy="8.8" r="3.2" fill="currentColor"/><circle cx="16.6" cy="8" r="3.7" fill="currentColor"/><path d="M2.6 19.6c.7-3.3 2.9-5 5.8-5s5.1 1.7 5.8 5zM14.2 19.6c.5-3.6 2.6-5.7 5.2-5.7 2 0 3.5 1.2 4.2 3.3.3.8.4 1.6.4 2.4z" fill="currentColor"/></svg></span>Membres</button>
+      <button data-nav="lieux"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor"/><path d="M16.4 7.1 13.5 16.7l-3.2-3.3L6.9 10z" fill="#fff"/></svg></span>Lieux</button>
+      <button data-nav="messages"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 4h16v11.5H10L5 20v-4.5H4z" stroke-linejoin="round"/><circle cx="8" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="9.8" r="1.15" fill="currentColor" stroke="none"/></svg></span>Messages</button>
+      <button data-nav="historique"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.6 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.2 4.6v4.8h4.8" stroke-linejoin="round"/><path d="M12 8v4.2l3 1.8"/></svg></span>Historique</button>
+    </nav>
+    <div class="net-badge hidden" id="netBadge">📶 En ligne</div>
+
+    <!-- Fiche membre -->
+    <div id="memberSheet" class="hidden">
+      <button class="sheet-close" id="sheetClose">×</button>
+      <div class="sheet-head">
+        <div class="sheet-avatar" id="sheetAvatar">S</div>
+        <div>
+          <h3 id="sheetName">Sophie</h3>
+          <p id="sheetStatus">À la Maison</p>
+        </div>
+        <span class="sheet-battery" id="sheetBattery">82%</span>
+      </div>
+      <div class="sheet-grid">
+        <div><span>Distance</span><strong id="sheetDist">—</strong></div>
+        <div><span>Arrivée est.</span><strong id="sheetEta">—</strong></div>
+        <div><span>Vitesse</span><strong id="sheetSpeed">0 km/h</strong></div>
+        <div><span>Dernière maj</span><strong id="sheetUpdated">à l’instant</strong></div>
+      </div>
+      <p class="sheet-addr" id="sheetAddr">12 Rue des Lilas, Casablanca</p>
+      <div class="sheet-actions">
+        <button id="sheetDir">🧭 Itinéraire</button>
+        <button id="sheetMsg">💬 Message</button>
+        <button id="sheetCall">📞 Appeler</button>
+        <button id="sheetHist">↺ Trajet</button>
+        <button id="sheetRename">✎ Renommer</button>
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal hidden" id="placeMembersModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="placeMembersModal">×</button>
+    <h3>✎ Modifier le lieu</h3>
+    <p class="hint">Lieu : <strong id="pmPlaceName">—</strong>. Modifiez le nom, l’adresse, la localisation sur la carte et les membres concernés, puis enregistrez.</p>
+    <label class="field-label">Nom du lieu<input id="pmName" class="field" placeholder="Ex. Maison"></label>
+    <label class="field-label">Adresse du lieu (modifiable)<input id="pmAddress" class="field" placeholder="Ex. 12 Rue des Lilas, Casablanca"></label>
+    <div class="row-btns" style="margin-top:8px">
+      <button class="ghost-btn" id="btnPickPlaceLoc" type="button">📍 Changer sur la carte</button>
+      <button class="ghost-btn" id="btnDetectPlaceLoc" type="button">⌖ Ma position GPS</button>
+    </div>
+    <p class="hint" id="pmAddrStatus"></p>
+    <hr style="border:none;border-top:1px solid var(--line);margin:14px 0 4px">
+    <div class="field-label" style="margin-bottom:4px">Membres concernés</div>
+    <div id="pmList" class="member-checks"></div>
+    <p class="hint">Seuls les membres cochés déclencheront les alertes d’arrivée / départ (et de périmètre pour la Maison) de ce lieu.</p>
+    <button class="primary-btn wide" id="btnSavePlaceAddr">💾 Enregistrer les modifications</button>
+    <div class="row-btns" style="margin-top:6px">
+      <button class="ghost-btn" id="btnPmFocus">📍 Voir sur la carte</button>
+      <button class="ghost-btn" id="btnPmDelete" style="color:#dc2626">🗑 Supprimer</button>
+    </div>
+    <button class="ghost-btn wide" data-close="placeMembersModal">Fermer</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="placeModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="placeModal">×</button>
+    <h3>Créer un lieu</h3>
+    <label class="field-label">Nom<input id="placeName" class="field" placeholder="Ex. École de Léa"></label>
+    <label class="field-label">Adresse<input id="placeAddress" class="field" placeholder="Ex. 12 Rue des Lilas, Casablanca (facultatif)"></label>
+    <div class="row-btns" style="margin-top:8px">
+      <button class="ghost-btn" id="btnDetectPlaceAddr" type="button">⌖ Détecter ma position</button>
+    </div>
+    <p class="hint" id="placeAddrStatus">Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».</p>
+    <label class="field-label">Rayon du lieu — périmètre <span id="placeRadiusVal">300 m</span>
+      <input type="range" id="placeRadius" min="100" max="5000" step="100" value="300">
+    </label>
+    <p class="hint">L’alerte « quitter » se déclenche quand un membre sort de ce rayon (jusqu’à 5 km).</p>
+    <label class="check"><input type="checkbox" id="placeArrive" checked> M’avertir à l’arrivée</label>
+    <label class="check"><input type="checkbox" id="placeLeave" checked> M’avertir au départ</label>
+    <label class="check"><input type="checkbox" id="placeNoShow"> Alerte d’absence (No-Show) : prévenir s’il n’est pas arrivé à l’heure prévue</label>
+    <div class="field-label" style="margin-bottom:4px">Membres concernés</div>
+    <div id="placeMembers" class="member-checks"></div>
+    <p class="hint">Seuls les membres cochés déclencheront les alertes d’arrivée / départ de ce lieu.</p>
+    <p class="hint" id="placePosHint">Position : adresse ci-dessus si renseignée, sinon centre de la carte. Utilisez « Placer » puis cliquez la carte.</p>
+    <div class="row-btns">
+      <button class="ghost-btn" id="btnPickPlace">📍 Placer sur la carte</button>
+      <button class="primary-btn" id="btnSavePlace">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="bubbleModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="bubbleModal">×</button>
+    <h3>Mode Bulle</h3>
+    <p class="hint">Votre position exacte est masquée : le cercle voit seulement une zone approximative. Les fonctions de sécurité (SOS, alertes) restent actives. Jusqu’à 25 km / 6 h chez Life360.</p>
+    <label class="field-label">Rayon de la bulle <span id="bubbleRadiusVal">5 km</span>
+      <input type="range" id="bubbleRadius" min="1" max="25" value="5">
+    </label>
+    <label class="field-label">Durée
+      <select id="bubbleDuration" class="field">
+        <option value="30">30 minutes</option><option value="120" selected>2 heures</option>
+        <option value="360">6 heures</option><option value="1440">24 heures</option>
+      </select>
+    </label>
+    <button class="primary-btn wide" id="btnActivateBubble">Activer la Bulle</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="shareModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="shareModal">×</button>
+    <h3>Partage temporaire</h3>
+    <p class="hint">Cercle temporaire (Light Circle) pour une personne hors famille : livreur, covoiturage, ami… Accès limité dans le temps.</p>
+    <label class="field-label">Durée<select id="shareDuration" class="field"><option>1 heure</option><option selected>4 heures</option><option>24 heures</option></select></label>
+    <div class="share-link"><code id="shareLink">zely.live/s/…</code><button class="primary-btn" id="btnCopyShare">Copier</button></div>
+    <button class="primary-btn wide" id="btnGenShare">Générer un lien</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="addMemberModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="addMemberModal">×</button>
+    <div id="amStepForm">
+      <h3>Ajouter un membre de la famille</h3>
+      <p class="hint">Tous les champs sont facultatifs <b>sauf le numéro de téléphone</b>. Un code provisoire valable 2 heures sera généré pour sa première connexion.</p>
+      <div class="photo-row">
+        <div class="photo-preview" id="memberPhotoPreview">?</div>
+        <div>
+          <label class="ghost-btn photo-btn" for="amPhoto">📷 Photo (facultatif)</label>
+          <input type="file" id="amPhoto" accept="image/*" class="sr-only">
+          <p class="hint" id="amPhotoName">Aucune photo — initiale affichée sur la carte.</p>
+        </div>
+      </div>
+      <label class="field-label">Prénom (facultatif)<input id="amPrenom" class="field" placeholder="Ex. Hugo"></label>
+      <label class="field-label">Nom (facultatif)<input id="amNom" class="field" placeholder="Ex. Martin"></label>
+      <div class="two-cols">
+        <div><label class="field-label" style="margin-bottom:2px">Âge<input id="amAge" class="field" type="number" min="0" max="120" placeholder="Ex. 14"></label><label class="check" style="margin-top:2px"><input type="checkbox" id="am18"> 18 ans ou plus</label></div>
+        <label class="field-label">Sexe (facultatif)
+          <select id="amSexe" class="field"><option value="">Non précisé</option><option>Femme</option><option>Homme</option><option>Autre</option></select>
+        </label>
+      </div>
+      <label class="field-label">Lien avec vous (facultatif)
+        <select id="amRelation" class="field"><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option><option>Membre</option></select>
+      </label>
+      <label class="field-label">Numéro de téléphone *<input id="amPhone" class="field" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78" required></label>
+      <p class="form-error hidden" id="amError"></p>
+      <button class="primary-btn wide" id="btnCreateMember">Générer le code provisoire (2 h)</button>
+    </div>
+    <div id="amStepCode" class="hidden">
+      <h3>Code provisoire créé</h3>
+      <p class="hint">Donnez ce code au membre. Il télécharge Zely Live, choisit <b>« Je suis un membre »</b>, puis entre son numéro et ce code.</p>
+      <div class="prov-box">
+        <span class="prov-label">CODE PROVISOIRE</span>
+        <strong id="provCodeValue">ZL-000000</strong>
+        <span id="provCodeMeta">Valide 2 heures</span>
+      </div>
+      <div class="row-btns">
+        <button class="ghost-btn" id="btnCopyProvCode">Copier le code</button>
+        <a class="ghost-btn prov-sms" id="provSmsLink" href="#">Envoyer par SMS</a>
+      </div>
+      <button class="primary-btn wide" id="btnCopyProvMsg">Copier le message à lui envoyer</button>
+      <button class="ghost-btn wide" data-close="addMemberModal">Terminé</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="sosModal">
+  <div class="modal-card sos-card">
+    <h3>🚨 Envoyer un SOS ?</h3>
+    <p>Votre position précise sera envoyée au cercle et à vos contacts d’urgence.</p>
+    <div class="sos-countdown" id="sosCountdown">3</div>
+    <div class="row-btns">
+      <button class="ghost-btn" data-close="sosModal">Annuler</button>
+      <button class="danger-btn" id="btnConfirmSos">SOS immédiat</button>
+    </div>
+    <a class="ghost-btn sms-fallback" id="smsFallbackLink" href="sms:?&body=">📱 Envoyer ma position par SMS (sans Internet)</a>
+    <p class="hint">Le SMS passe par le réseau GSM, sans data. Il faut du réseau et du crédit SMS.</p>
+  </div>
+</div>
+
+<div class="modal hidden" id="premiumModal">
+  <div class="modal-card wide-card">
+    <button class="sheet-close" data-close="premiumModal">×</button>
+    <h3>Zely Premium — pour toute la famille</h3>
+    <p class="hint">Même logique que les offres Life360, en plus simple.</p>
+    <div class="plans">
+      <div class="plan"><h4>Gratuit</h4><strong>0 €</strong><ul><li>Carte temps réel</li><li>2 alertes de lieux</li><li>Historique 2 jours</li><li>Résumé conduite famille</li></ul></div>
+      <div class="plan featured"><h4>Zely Plus</h4><strong>7,99 €/mois</strong><ul><li>Historique 7 jours</li><li>5 lieux illimités alertes</li><li>Détection crash</li><li>Alertes batterie faible</li><li>Messages entre famille</li></ul><span class="plan-tag">Populaire</span></div>
+      <div class="plan"><h4>Zely Famille</h4><strong>12,99 €/mois</strong><ul><li>Historique 30 jours</li><li>Lieux illimités</li><li>Rapports conducteur individuels</li><li>SOS + dispatch secours</li><li>Assistance routière 24/7</li><li>Messages entre famille illimités</li></ul></div>
+    </div>
+    <button class="primary-btn wide" id="btnChoosePlan">Essai gratuit 7 jours</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="settingsModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="settingsModal">×</button>
+    <h3>Paramètres</h3>
+    <button class="ghost-btn wide" id="btnSettingsPremium" style="color:#b45309;background:#fffbe6;border-color:#fde68a">◆ Zely Premium — voir les offres</button>
+    <h4 style="margin:4px 0 6px">Réseau familial</h4>
+    <label class="field-label" for="circleSelect">Choisir le réseau affiché
+      <select id="circleSelect" class="field">
+        <option value="famille">🏠 Cercle Famille Moreau</option>
+        <option value="amis">👥 Amis proches</option>
+        <option value="travail">💼 Travail</option>
+      </select>
+    </label>
+    <button class="ghost-btn wide" id="btnRenameCircle" style="margin-top:8px">✎ Renommer ce réseau</button>
+    <p class="hint">Le nom du réseau s’affiche sur la carte, dans Membres et dans les messages.</p>
+    <hr>
+    <h4 style="margin:4px 0 6px">Alertes et notifications</h4>
+    <label class="check"><input type="checkbox" id="setSound" checked> Sons de notification</label>
+    <label class="check"><input type="checkbox" id="setBatteryAlerts" checked> Alertes batterie faible (&lt; 20 %)</label>
+    <label class="check"><input type="checkbox" id="setDriving" checked> Détection de conduite</label>
+    <label class="check"><input type="checkbox" id="setArrive" checked> Alertes d’arrivée aux lieux</label>
+    <label class="check"><input type="checkbox" id="setLeave" checked> Alertes « Quitter un lieu » (départ du lieu désigné)</label>
+    <label class="check"><input type="checkbox" id="setPerimeter" checked> Alertes « Quitter le périmètre » autour de la Maison</label>
+    <label class="check"><input type="checkbox" id="setPhoneOff" checked> Alertes « Téléphone éteint » — notification si le téléphone d’un membre est éteint</label>
+    <label class="field-label">Kilométrage du périmètre (distance max. avant alerte)
+      <select id="perimeterKm" class="field">
+        <option value="0.5">0,5 km</option><option value="1">1 km</option><option value="2" selected>2 km</option>
+        <option value="5">5 km</option><option value="10">10 km</option>
+      </select>
+    </label>
+    <p class="hint">Le rayon de chaque lieu (Maison, École…) se règle à sa création : l’alerte « quitter » se déclenche quand le membre sort de ce périmètre.</p>
+    <label class="field-label">Contacts d’urgence (recevront les SOS)
+      <input id="emergencyContacts" class="field" value="Maman, Papa">
+    </label>
+    <label class="field-label">Notifications du téléphone (en haut de l’écran, même si l’app est en arrière-plan)
+      <button class="ghost-btn wide" id="btnSysNotif" style="margin-top:6px">🔔 Activer les notifications du téléphone</button>
+    </label>
+    <p class="hint" id="sysNotifStatus">Non activées.</p>
+    <button class="primary-btn wide" id="btnSaveSettings">Enregistrer</button>
+    <hr>
+    <h4 style="margin:4px 0 6px">Localisation</h4>
+    <button class="ghost-btn wide" id="btnSettingsGeo">⌖ Activer ma position GPS réelle</button>
+    <p class="hint">Utilise le GPS du PC ou du téléphone (position réelle, précision, adresse). Sur téléphone, la page doit être en HTTPS.</p>
+    <p class="hint">⚠️ Le pass <strong>*6</strong> (réseaux sociaux) ne couvre <strong>pas</strong> les applications de localisation : pour un suivi en temps réel dans Zely Live, il faut une connexion Internet (<strong>*3</strong>, forfait data ou Wi-Fi).</p>
+    <hr>
+    <h4 style="margin:4px 0 6px">Compte</h4>
+    <p class="hint" id="accountInfo">Non connecté</p>
+    <button class="ghost-btn wide" id="btnLogout" style="color:#dc2626">Se déconnecter</button>
+    <button class="ghost-btn wide" id="btnSwitchTest">Tester l'autre rôle (Parent / Membre)</button>
+    <hr>
+    <p class="hint">Confidentialité : on ne partage qu’avec votre cercle. La Bulle masque la position précise. Hors cercle = aucun accès.</p>
+  </div>
+</div>
+
+<div class="modal hidden" id="memberEditModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="memberEditModal">×</button>
+    <h3>Modifier un membre</h3>
+    <p class="hint">Membre : <strong id="meTitleFor">—</strong>. Le téléphone est requis pour un membre invité ; pour les autres membres il est facultatif.</p>
+    <div class="photo-row">
+      <div class="photo-preview" id="mePhotoPreview">?</div>
+      <div>
+        <label class="ghost-btn photo-btn" for="mePhoto">📷 Changer la photo</label>
+        <input type="file" id="mePhoto" accept="image/*" class="sr-only">
+        <button class="link-btn" id="meRemovePhoto" style="margin:6px 0 0">Retirer la photo</button>
+      </div>
+    </div>
+    <label class="field-label">Prénom<input id="mePrenom" class="field"></label>
+    <label class="field-label">Nom<input id="meNom" class="field"></label>
+    <div class="two-cols">
+      <div id="meAgeBlock"><label class="field-label" style="margin-bottom:2px">Âge<input id="meAge" class="field" type="number" min="0" max="120" placeholder="Ex. 14"></label><label class="check" style="margin-top:2px"><input type="checkbox" id="me18"> 18 ans ou plus</label></div>
+      <label class="field-label">Sexe
+        <select id="meSexe" class="field"><option value="">Non précisé</option><option>Femme</option><option>Homme</option><option>Autre</option></select>
+      </label>
+    </div>
+    <label class="field-label">Lien avec vous
+      <select id="meRelation" class="field"><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option><option>Membre</option></select>
+    </label>
+    <label class="field-label">Numéro de téléphone<input id="mePhone" class="field" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label>
+    <label class="field-label">Adresse<input id="meAddress" class="field" placeholder="Ex. 12 Rue des Lilas, Casablanca, Maroc"></label>
+    <div class="row-btns" style="margin-top:6px">
+      <button class="ghost-btn" id="btnMePickAddr" type="button">📍 Choisir sur la carte</button>
+      <button class="ghost-btn" id="btnMeGpsAddr" type="button">⌖ Ma position</button>
+    </div>
+    <p class="hint" id="meAddrStatus">Saisissez une adresse (monde entier) ou choisissez sur la carte — Maroc par défaut.</p>
+    <p class="form-error hidden" id="meError"></p>
+    <button class="primary-btn wide" id="btnSaveMemberEdit">Enregistrer les modifications</button>
+    <button class="ghost-btn wide hidden" id="btnDeleteMemberEdit" style="color:#dc2626;margin-top:8px">🗑 Supprimer ce membre</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="renameModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="renameModal">×</button>
+    <h3>Nommer mon réseau</h3>
+    <p class="hint">Le Parent peut renommer sa famille / son réseau : <strong id="renameCircleFor">Famille</strong>. Le nouveau nom s’affiche sur la carte, le chat et les invitations des membres.</p>
+    <label class="field-label">Nom du réseau<input id="renameCircleInput" class="field" maxlength="40" placeholder="Ex. Famille Martin"></label>
+    <p class="form-error hidden" id="renameCircleError"></p>
+    <button class="primary-btn wide" id="btnSaveCircleName">Enregistrer le nom</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="renameMemberModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="renameMemberModal">×</button>
+    <h3>Renommer un membre</h3>
+    <p class="hint">Le Parent peut corriger le nom affiché sur la carte pour <strong id="renameMemberFor">ce membre</strong>.</p>
+    <label class="field-label">Prénom<input id="rmPrenom" class="field"></label>
+    <label class="field-label">Nom<input id="rmNom" class="field"></label>
+    <button class="primary-btn wide" id="btnSaveMemberName">Enregistrer</button>
+  </div>
+</div>
+
+<!-- ============ ÉCRAN DE CONNEXION / INSCRIPTION ============ -->
+<div id="authGate">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img class="auth-logo-img" src="logo.png" alt="Zely Live" style="height:96px;width:auto;max-width:380px">
+    </div>
+
+    <!-- Étape 1 : choix du rôle -->
+    <div class="auth-step" id="authStepRole">
+      <h2>Bienvenue sur Zely Live</h2>
+      <p class="hint">Qui êtes-vous ?</p>
+      <button class="role-card" id="roleParent">
+        <span class="role-ic">👨‍👩‍👧</span>
+        <span><strong>Je suis un Parent</strong><small>Créer un compte avec votre numéro et un mot de passe, puis ajouter vos enfants et votre famille.</small></span>
+        <span class="role-arrow">›</span>
+      </button>
+      <button class="role-card" id="roleMember">
+        <span class="role-ic">📱</span>
+        <span><strong>Je suis un Membre</strong><small>J’ai reçu un code provisoire de mon parent. Je me connecte avec mon numéro + ce code (valide 2 heures).</small></span>
+        <span class="role-arrow">›</span>
+      </button>
+      <p class="hint auth-note">Compte requis : le Parent crée un compte, puis invite chaque membre avec un code provisoire (2 h). Chaque téléphone envoie ensuite sa position réelle au serveur.</p>
+    </div>
+
+    <!-- Étape 2a : Parent — création de compte complète -->
+    <div class="auth-step hidden" id="authStepParentPhone">
+      <button class="back-btn" data-auth-back="role">← Retour</button>
+      <h2 id="parentFormTitle">Créer mon compte Parent</h2>
+      <p class="hint" id="parentFormHint">Remplissez votre profil et choisissez un mot de passe.</p>
+      <div class="photo-row" id="acctPhotoRow" style="margin-top:8px">
+        <div class="photo-preview" id="acctPhotoPreview">?</div>
+        <div>
+          <label class="ghost-btn photo-btn" for="acctPhoto">📷 Ma photo</label>
+          <input type="file" id="acctPhoto" accept="image/*" class="sr-only">
+          <p class="hint" id="acctPhotoName" style="margin:4px 0 0">Facultatif</p>
+        </div>
+      </div>
+      <div class="two-cols" id="acctNameRow">
+        <label class="field-label">Prénom *<input id="acctPrenom" class="field auth-input" placeholder="Ex. Amina"></label>
+        <label class="field-label">Nom *<input id="acctNom" class="field auth-input" placeholder="Ex. Diallo"></label>
+      </div>
+      <label class="field-label">Numéro de téléphone *<input id="parentPhone" class="field auth-input" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label>
+      <label class="field-label">Mot de passe *<input id="acctPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"></label>
+      <fieldset class="addr-box" id="acctAddrBox">
+        <legend>Mon adresse *</legend>
+        <label class="check addr-mode"><input type="radio" name="acctAddrMode" value="manuelle" checked> Saisir mon adresse</label>
+        <div id="acctAddrManualWrap">
+          <input id="acctAddressText" class="field auth-input" placeholder="N° et rue, ville — ex. 12 Rue des Lilas, Casablanca">
+        </div>
+        <label class="check addr-mode"><input type="radio" name="acctAddrMode" value="gps"> Détecter ma localisation actuelle</label>
+        <div id="acctAddrGpsWrap" class="hidden">
+          <button class="ghost-btn" id="btnDetectAddr" type="button">⌖ Détecter ma position</button>
+          <p class="hint" id="acctAddrStatus" style="margin:6px 0 0">Votre navigateur demandera l’autorisation de localisation.</p>
+        </div>
+        <label class="check addr-mode"><input type="radio" name="acctAddrMode" value="carte"> Choisir sur la carte</label>
+        <div id="acctAddrMapWrap" class="hidden">
+          <button class="ghost-btn" id="btnPickAddrMap" type="button">📍 Choisir sur la carte</button>
+          <p class="hint" style="margin:6px 0 0">La carte s’affiche : touchez l’emplacement de votre domicile.</p>
+        </div>
+        <p class="addr-selected hidden" id="acctAddrSelected"></p>
+      </fieldset>
+      <label class="check" id="acct18Row"><input type="checkbox" id="acct18"> Je confirme sur l’honneur avoir **18 ans ou plus** et être le parent / responsable légal déclarant ce compte. *</label>
+      <p class="form-error hidden" id="parentError"></p>
+      <button class="primary-btn wide" id="btnParentSendOtp">Créer mon compte</button>
+      <button class="link-btn" id="toggleParentLogin" type="button">J’ai déjà un compte — Se connecter</button>
+    </div>
+
+    <!-- Étape 2b : Parent — OTP -->
+    <div class="auth-step hidden" id="authStepParentOtp">
+      <button class="back-btn" data-auth-back="parentPhone">← Changer de numéro</button>
+      <h2>Code OTP envoyé</h2>
+      <p class="hint">Code envoyé au <strong id="otpSentTo">…</strong> · expire dans <strong id="otpCountdown">5:00</strong></p>
+      <div class="demo-sms">
+        <span>💬 SMS · à l’instant <em>(simulation démo)</em></span>
+        <p>Votre code Zely Live est : <strong id="demoSmsOtp">000000</strong></p>
+      </div>
+      <label class="field-label">Entrez le code à 6 chiffres<input id="otpInput" class="field auth-input otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
+      <p class="form-error hidden" id="otpError"></p>
+      <button class="primary-btn wide" id="btnVerifyOtp">Confirmer et entrer</button>
+      <button class="link-btn" id="btnResendOtp">Renvoyer le code</button>
+    </div>
+
+    <!-- Étape 2c : Membre — numéro + code provisoire -->
+    <div class="auth-step hidden" id="authStepMember">
+      <button class="back-btn" data-auth-back="role">← Retour</button>
+      <h2>Connexion Membre</h2>
+      <p class="hint">Votre parent vous a donné un <b>code provisoire valable 2 heures</b>. Entrez le numéro de téléphone que votre parent a inscrit pour vous, puis ce code.</p>
+      <label class="field-label">Votre numéro de téléphone *<input id="memberPhone" class="field auth-input" type="tel" inputmode="tel" placeholder="Ex. 07 98 76 54 32"></label>
+      <label class="field-label" id="memberCodeRow">Code provisoire (2 h) *<input id="memberCode" class="field auth-input" type="text" autocapitalize="characters" placeholder="Ex. ZL-8K2PX9"></label>
+      <label class="field-label">Mot de passe *<input id="memberPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"></label>
+      <p class="form-error hidden" id="memberError"></p>
+      <button class="primary-btn wide" id="btnMemberJoin">Rejoindre ma famille</button>
+      <button class="link-btn" id="toggleMemberLogin" type="button">Déjà membre ? Se connecter avec mon mot de passe</button>
+      <p class="hint">Pas encore de code ? Demandez à votre parent d’appuyer sur « + Ajouter un membre » dans son application.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

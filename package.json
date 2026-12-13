@@ -1,0 +1,13 @@
+{
+  "name": "zely-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zely Live — localisation familiale temps réel (GPS, cercle familial, alertes de lieux)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Zely Live — Family Safety & GPS",
+  "short_name": "Zely Live",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b3d2e",
+  "theme_color": "#0b3d2e",
+  "description": "Localisation familiale temps réel, alertes de lieux, conduite, SOS, historique.",
+  "icons": [
+    { "src": "logo.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}

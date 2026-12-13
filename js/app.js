@@ -1,0 +1,2033 @@
+/* Zely Live — app familiale temps réel (démo fonctionnelle)
+   Inspirée de Life360 : Cercles, carte temps réel, alertes de lieux,
+   historique, conduite, SOS, Bulle, partage temporaire, batterie faible. */
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const ACCEL = 12; // simulation accélérée : 1 s réelle = 12 s simulées
+
+/* ---------------- Données ---------------- */
+const POIS = {
+  maison: { name:'Maison', icon:'⌂', lat:33.5731, lng:-7.5898, addr:'12 Rue des Lilas, Casablanca' },
+  ecole:  { name:'École',  icon:'🎓', lat:33.5656, lng:-7.5800, addr:'8 Avenue des Écoles, Casablanca' },
+  travail:{ name:'Bureau', icon:'💼', lat:33.5920, lng:-7.6200, addr:'24 Boulevard Zerktouni, Casablanca' },
+  parc:   { name:'Parc',   icon:'🌳', lat:33.5895, lng:-7.6200, addr:'Parc de la Ligue Arabe, Casablanca' },
+  gare:   { name:'Gare',   icon:'🚉', lat:33.6035, lng:-7.5916, addr:'Gare Casa-Voyageurs, Casablanca' },
+  mamie:  { name:'Chez Mamie', icon:'♡', lat:33.5880, lng:-7.6700, addr:'Boulevard de la Corniche, Aïn Diab, Casablanca' },
+};
+function route(...keys){ return keys.map(k => POIS[k]); }
+
+const MEMBERS = [
+  { id:'vous',   name:'Vous',        fn:'Vous',   rel:'Vous',    color:'#2563eb', battery:82, circle:['famille','travail'],
+    itinerary: route('maison','maison'), speedKmh:55, startKey:'maison', chargingAtHome:true,
+    addr:'Casablanca, Maroc', history:[], pos:{lat:POIS.maison.lat,lng:POIS.maison.lng}, paused:true, speed:0, mode:'arrêté' },
+];
+const OBJECTS = [];
+
+/* ---------------- État ---------------- */
+const state = {
+  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100,
+  bubble:null, // {radiusKm, expiresAt}
+  alerts:[], unread:0, chat:[], chatTo:'all', settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
+  pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
+};
+let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
+const insidePlace = {}; // `${memberId}:${placeId}` -> bool
+const lowBattSent = {};
+const driverStats = {}; // id -> {dist, top, brakes, accel, phone}
+MEMBERS.filter(m=>m.driver||['sophie','karim'].includes(m.id)).forEach(m=>{
+  driverStats[m.id] = { dist: Math.round(120+Math.random()*400), top: 50+Math.round(Math.random()*40),
+    brakes: Math.round(Math.random()*3), accel: Math.round(Math.random()*3), phone: Math.round(Math.random()*2) };
+});
+
+/* ---------------- Outils géo ---------------- */
+const R = 6371000;
+const rad = d => d*Math.PI/180;
+function haversine(a,b){ const dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
+  const h=Math.sin(dLa/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h)); }
+function fmtDist(m){ return m<1000 ? Math.round(m)+' m' : (m/1000).toFixed(1).replace('.',',')+' km'; }
+function fmtRadius(m){ return m<1000 ? Math.round(m)+' m' : ((m/1000).toFixed(1).replace(/\.0$/,'').replace('.',',')+' km'); }
+function adultLabel(o){ if(!o) return null; if(o.adult18) return '18+ ans'; if(o.age!=null) return o.age+' ans'; return null; }
+function saveSettings(){ try{ localStorage.setItem('zely_settings_v1',JSON.stringify(state.settings)); }catch(e){} }
+function loadSettings(){ try{ Object.assign(state.settings, JSON.parse(localStorage.getItem('zely_settings_v1')||'{}')); }catch(e){} }
+loadSettings();
+function fmtTime(d=new Date()){ return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+function nowLabel(){ return fmtTime(new Date()); }
+function interpolate(a,b,t){ return { lat:a.lat+(b.lat-a.lat)*t, lng:a.lng+(b.lng-a.lng)*t }; }
+function addrFor(lat,lng){
+  let best=null,bd=1e9;
+  for(const p of Object.values(POIS)){ const d=haversine({lat,lng},p); if(d<bd){bd=d;best=p;} }
+  if(bd<350) return best.addr;
+  return 'Casablanca · en déplacement';
+}
+function nearestPlaceName(lat,lng){
+  let best=null,bd=1e9;
+  for(const p of Object.values(POIS)){ const d=haversine({lat,lng},p); if(d<bd){bd=d;best=p;} }
+  return bd<400 ? best : null;
+}
+function beep(freq=880, force=false){
+  if(!state.settings.sound && !force) return;
+  try{ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=freq; o.type='sine';
+    g.gain.setValueAtTime(.12,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.4); }catch(e){}
+}
+
+/* ---------------- Carte ---------------- */
+const map = L.map('map',{zoomControl:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+
+const markers = {}, placeLayers = {}, objMarkers = {};
+let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
+
+function avatarInner(m){
+  if(m.photo) return `<img src="${m.photo}" alt="">`;
+  return (m.fn||m.name||'?').trim()[0].toUpperCase();
+}
+function pinIcon(m, opts={}){
+  const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();
+  const bub = opts.bubble ? ' bubble' : '';
+  return L.divIcon({ className:'', iconSize:[42,54], iconAnchor:[21,42],
+    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}" style="--c:${m.color}">${avatarInner(m)}</div><div class="pin-label">${initial}${m.offline?' · éteint':(m.battery!=null?' · '+m.battery+'%':'')}</div></div>` });
+}
+function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
+  html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
+
+/* ---------------- Moteur de simulation ---------------- */
+function initAgent(a, itineraryKeyStart){
+  const startPoi = POIS[itineraryKeyStart] || a.itinerary[0];
+  a.pos = { lat:startPoi.lat, lng:startPoi.lng };
+  a.legIdx = a.itinerary.findIndex(p => p.lat===startPoi.lat && p.lng===startPoi.lng);
+  if(a.legIdx<0) a.legIdx = 0;
+  a.legT = 0; a.paused = true; a.pauseLeft = 60 + Math.random()*500; a.speed = 0; a.mode = 'arrêté';
+  a.history = []; a.updatedAt = Date.now(); a.trailToday = [];
+  a.legDistTotal = 0;
+  return a;
+}
+try{ const delIds=JSON.parse(localStorage.getItem('zely_deleted_members')||'[]');
+  for(let i=MEMBERS.length-1;i>=0;i--) if(delIds.includes(MEMBERS[i].id)) MEMBERS.splice(i,1); }catch(e){}
+MEMBERS.forEach(m => initAgent(m, m.startKey));
+OBJECTS.forEach(o => initAgent(o, o.startKey));
+
+function stepAgent(a, dtSimSec){
+  if(a.paused){
+    a.pauseLeft -= dtSimSec; a.speed = 0; a.mode = 'arrêté';
+    if(a.pauseLeft<=0) a.paused=false;
+    return;
+  }
+  const from = a.itinerary[a.legIdx % a.itinerary.length];
+  const to = a.itinerary[(a.legIdx+1) % a.itinerary.length];
+  const legLen = haversine(from,to) || 1;
+  const speedMs = ((a.speedKmh||40)/3.6);
+  const stepM = speedMs * dtSimSec;
+  a.legT += stepM/legLen; a.legDistTotal += stepM; a.speed = a.speedKmh||40;
+  a.mode = a.speedKmh>=45 ? 'conduit' : (a.speedKmh>=28 ? 'en route' : 'se déplace');
+  if(a.legT>=1){
+    a.pos = { lat:to.lat, lng:to.lng }; a.legIdx++; a.legT=0;
+    a.paused=true; a.pauseLeft = 25 + Math.random()*70; // pause au lieu (secondes simulées)
+    a.speed = 0;
+  } else {
+    a.pos = interpolate(from,to,a.legT);
+  }
+  // jitter léger façon GPS réel
+  a.pos.lat += (Math.random()-.5)*0.00004; a.pos.lng += (Math.random()-.5)*0.00004;
+}
+
+/* Historique généré pour la journée (pour la relecture) */
+function backfillHistory(){
+  const h = 96; // 96 points = toutes les 15 min sur 24 h
+  MEMBERS.forEach(m=>{
+    let idx = m.itinerary.findIndex(p=>p.lat===POIS[m.startKey].lat);
+    if(idx<0) idx=0; let t=Math.random()*.8;
+    for(let i=0;i<h;i++){
+      const from=m.itinerary[idx%m.itinerary.length], to=m.itinerary[(idx+1)%m.itinerary.length];
+      t += .03+Math.random()*.04;
+      if(t>=1){ t=0; idx++; }
+      const cur = interpolate(from,to,Math.min(t,1));
+      m.history.push({ lat:cur.lat, lng:cur.lng, t:new Date(Date.now()-(h-i)*15*60*1000) });
+    }
+  });
+}
+backfillHistory();
+
+/* ---------------- Alertes & toasts ---------------- */
+function toast(title, body='', cls=''){
+  const el=document.createElement('div'); el.className='toast '+cls;
+  el.innerHTML=`<button class="toast-close" aria-label="Fermer">×</button><b>${title}</b>${body?`<span>${body}</span>`:''}<i class="toast-bar"></i>`;
+  const box=$('#toasts');
+  while(box.children.length>=3) box.firstChild.remove();
+  box.appendChild(el);
+  const dismiss=()=>{ el.style.transition='opacity .3s, transform .3s'; el.style.opacity='0'; el.style.transform='translateX(-14px)'; setTimeout(()=>el.remove(),300); };
+  el.querySelector('.toast-close').onclick=e=>{ e.stopPropagation(); dismiss(); };
+  el.onclick=()=>{ dismiss(); if(typeof switchView==='function') switchView('alertes'); };
+  setTimeout(dismiss, 5200);
+}
+function addAlert(type, title, body){
+  state.alerts.unshift({ type, title, body, time:new Date(), reacted:false });
+  state.unread++; updateBadge(); renderAlerts(); showSysNotif(title, body);
+}
+function updateBadge(){
+  ['#alertBadge','#mapAlertBadge','#headerAlertBadge'].forEach(s=>{ const b=$(s); if(b){ b.textContent=state.unread; b.classList.toggle('hidden', state.unread===0); } });
+}
+/* Notifications système du téléphone (en haut de l'écran, app en arrière-plan) */
+function updateSysNotifStatus(){
+  const el=$('#sysNotifStatus'); if(!el) return;
+  if(!('Notification' in window)){ el.textContent='Notifications système non prises en charge par ce navigateur.'; return; }
+  el.textContent = Notification.permission==='granted'
+    ? 'Notifications du téléphone activées ✓ — les alertes importantes apparaîtront en haut de l’écran, même en arrière-plan.'
+    : Notification.permission==='denied'
+      ? 'Notifications refusées — autorisez-les dans les réglages du navigateur pour recevoir les alertes hors app.'
+      : 'Non activées — touchez le bouton ci-dessus pour autoriser.';
+}
+function showSysNotif(title, body){
+  try{
+    if(!('Notification' in window) || Notification.permission!=='granted' || !document.hidden) return;
+    const n=new Notification(title,{ body:body||'', tag:'zely-'+Date.now() });
+    n.onclick=()=>{ window.focus(); if(typeof switchView==='function') switchView('alertes'); n.close(); };
+  }catch(e){}
+}
+$('#btnSysNotif').onclick=async()=>{
+  if(!('Notification' in window)){ updateSysNotifStatus(); toast('Notifications indisponibles','Ce navigateur ne prend pas en charge les notifications système.'); return; }
+  const p=await Notification.requestPermission();
+  updateSysNotifStatus();
+  if(p==='granted'){ try{ new Notification('Zely Live — notifications activées',{body:'Les alertes importantes (SOS, périmètre quitté, téléphone éteint) apparaîtront ici, même si l’app est en arrière-plan.'}); }catch(e){} }
+};
+function checkPlaces(){
+  MEMBERS.forEach(m=>{
+    if(m.offline) return;
+    places.filter(p=>p.enabled).forEach(p=>{
+      const key=`${m.id}:${p.id}`;
+      const inside = haversine(m.pos,p) <= p.radius;
+      if(p.memberIds && !p.memberIds.includes(m.id)){ insidePlace[key]=inside; return; }
+      const was = insidePlace[key];
+      if(was===undefined){ insidePlace[key]=inside; return; }
+      if(inside && !was){
+        insidePlace[key]=true;
+        const label = m.id==='vous' ? 'Vous êtes arrivé' : `${m.fn} est arrivé`;
+        if(p.arrive && state.settings.arriveAlerts){ addAlert('place', `${label} à ${p.name}`, `${m.fn} · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`); toast(`📍 ${label} à ${p.name}`, `${p.name} · ${nowLabel()}`,'place'); beep(990); }
+      } else if(!inside && was){
+        insidePlace[key]=false;
+        const label = m.id==='vous' ? 'Vous avez quitté' : `${m.fn} a quitté`;
+        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} a quitté le lieu désigné (rayon ${fmtRadius(p.radius)}) · ${nowLabel()}`); toast(`🚪 ${label} ${p.name}`, `${p.name} · rayon ${fmtRadius(p.radius)}`,'place'); beep(740); }
+      }
+    });
+  });
+}
+function checkBattery(){
+  if(!state.settings.battery) return;
+  MEMBERS.forEach(m=>{
+    if(m.battery<=20 && !lowBattSent[m.id]){
+      lowBattSent[m.id]=true;
+      addAlert('battery', `Batterie faible : ${m.fn} (${m.battery}%)`, `Pensez à prévenir ${m.fn} avant qu’il ne s’éteigne.`);
+      toast(`🔋 Batterie faible`, `${m.fn} est à ${m.battery}%`);
+    }
+    if(m.battery>25) lowBattSent[m.id]=false;
+  });
+}
+/* Téléphone éteint / hors ligne : position figée, alertes suspendues pour ce membre */
+function setOffline(m, off, reason){
+  if(!!m.offline === !!off) return;
+  m.offline=off;
+  if(off){
+    m.speed=0; m.offlineSec=0; m.offlineSince=Date.now();
+    const who = m.id==='vous' ? 'Votre téléphone est éteint' : `Téléphone éteint : ${m.fn}`;
+    if(state.settings.phoneOffAlerts){
+      addAlert('phoneoff', who, `Dernière position connue : ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}${reason?' · '+reason:''}. Aucune position reçue tant qu'il est éteint.`);
+      toast('📵 Téléphone éteint', `${m.fn} ne transmet plus sa position`, 'sos');
+      beep(520);
+    }
+  } else {
+    m.offlineSec=0; m.updatedAt=Date.now();
+    if(m.battery<15) m.battery=15;
+    if(state.settings.phoneOffAlerts){
+      addAlert('phoneon', `${m.fn} est de nouveau joignable`, `Téléphone rallumé · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`);
+      toast('📶 Téléphone rallumé', `${m.fn} transmet à nouveau sa position`, 'place');
+      beep(1180);
+    }
+  }
+  if(markers[m.id]) markers[m.id].setIcon(pinIcon(m));
+  renderMembers(); renderRail();
+  if(state.selected===m.id) updateSheet();
+}
+function homeCenter(){
+  const p=places.find(x=>x.name==='Maison');
+  return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
+}
+let perimeterCircle=null; const perimeterInside={};
+function drawPerimeter(){
+  if(perimeterCircle){ map.removeLayer(perimeterCircle); perimeterCircle=null; }
+  if(!state.settings.perimeterAlerts) return;
+  const c=homeCenter(), lim=state.settings.perimeterKm*1000;
+  perimeterCircle=L.circle([c.lat,c.lng],{radius:lim,color:'#f59e0b',weight:2,dashArray:'8 6',fillColor:'#f59e0b',fillOpacity:.05})
+    .addTo(map).bindPopup(`<b>Périmètre ${c.name}</b><br>${fmtDist(lim)} maximum<br>Alerte si un membre sort de cette zone`);
+}
+function checkPerimeter(){
+  if(!state.settings.perimeterAlerts) return;
+  const c=homeCenter(), lim=state.settings.perimeterKm*1000;
+  MEMBERS.forEach(m=>{
+    if(m.offline) return;
+    const hp=places.find(x=>x.name==='Maison');
+    if(hp && hp.memberIds && !hp.memberIds.includes(m.id)){ perimeterInside[m.id]=haversine(m.pos,c)<=lim; return; }
+    const d=haversine(m.pos,c), inside=d<=lim, was=perimeterInside[m.id];
+    if(was===undefined){ perimeterInside[m.id]=inside; return; }
+    if(inside===was) return;
+    perimeterInside[m.id]=inside;
+    if(!inside){
+      addAlert('perimeter', `🚧 ${m.fn} a quitté le périmètre`, `À ${fmtDist(d)} de ${c.name} — limite choisie : ${fmtDist(lim)} · ${nowLabel()}`);
+      toast('🚧 Périmètre quitté', `${m.fn} · ${fmtDist(d)} de ${c.name}`, 'sos'); beep(620);
+    } else {
+      addAlert('perimeter', `📍 ${m.fn} est de retour dans le périmètre`, `${c.name} · ${fmtDist(d)} de ${c.name} (limite ${fmtDist(lim)}) · ${nowLabel()}`);
+      toast('📍 De retour dans le périmètre', `${m.fn} · ${c.name}`, 'place'); beep(990);
+    }
+  });
+}
+function checkDrivingEvents(m){
+  if(m.offline || !state.settings.driving || !driverStats[m.id] || m.paused || m.speed<38) return;
+  const st = driverStats[m.id];
+  st.dist += m.speed/3600 * ACCEL;
+  if(Math.random()<0.012){ st.top=Math.max(st.top, Math.round(m.speed + Math.random()*30)); }
+  if(Math.random()<0.010){ st.brakes++; addAlert('drive', `Freinage brusque de ${m.fn}`, `Vitesse avant freinage : ~${Math.round(m.speed)} km/h · ${nowLabel()}`); toast('🛑 Freinage brusque', `${m.fn} · route détectée`); }
+  if(Math.random()<0.008){ st.accel++; addAlert('drive', `Accélération rapide de ${m.fn}`, `Depuis un arrêt · ${nowLabel()}`); }
+  if(Math.random()<0.006){ st.phone++; addAlert('drive', `Téléphone au volant — ${m.fn}`, `Usage détecté pendant la conduite · ${nowLabel()}`); toast('📱 Téléphone au volant', `${m.fn} : prudence recommandée`); }
+}
+
+/* ---------------- Rendu : membres ---------------- */
+function addrOf(m){
+  if(m.real) return m.realAddr || `GPS ${m.pos.lat.toFixed(5)}, ${m.pos.lng.toFixed(5)}`;
+  return addrFor(m.pos.lat,m.pos.lng);
+}
+function statusText(m){
+  if(m.real) return `GPS réel${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
+  if(m.offline) return `Téléphone éteint · dernière position : ${addrFor(m.pos.lat,m.pos.lng)}`;
+  if(m.paused){ const p=nearestPlaceName(m.pos.lat,m.pos.lng); return p?`À ${p.name}`:'Arrêté'; }
+  if(m.mode==='conduit') return `En conduite · ${Math.round(m.speed)} km/h`;
+  return `En route · ${Math.round(m.speed)} km/h`;
+}
+function battClass(b){ return b<=20?'low':(b<=45?'mid':''); }
+function inCircle(m){ return m.circle.includes(state.circle); }
+
+function renderMembers(){
+  const q = ($('#searchInput').value||'').toLowerCase().trim();
+  const list = $('#memberList'); list.innerHTML='';
+  let visible=0;
+  MEMBERS.forEach(m=>{
+    if(!inCircle(m)) return;
+    visible++;
+    const isDriving = !m.paused && m.speed>=40;
+    const dotCls = m.offline ? 'off' : (m.paused ? 'still' : (isDriving?'driving':''));
+    const btn=document.createElement('button');
+    btn.className='member-card'+(state.selected===m.id?' selected':'')+((q && !m.name.toLowerCase().includes(q))?' filtered-out':'');
+    btn.innerHTML=`
+      <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${dotCls}"></span></div>
+      <div class="m-main">
+        <div class="m-name">${m.name} <span class="m-rel">${m.rel}</span></div>
+        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+addrOf(m)}</div>
+      </div>
+      <div class="m-meta">
+        <span>${fmtDist(haversine(m.pos, MEMBERS[0].pos))} de vous</span>
+        <span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>
+        <span>${m.battery}%</span>
+      </div>`;
+    btn.onclick=()=>selectMember(m.id,true);
+    list.appendChild(btn);
+  });
+  $('#memberCount').textContent=visible;
+  // objets
+  const ol=$('#objectList'); ol.innerHTML='';
+  OBJECTS.forEach(o=>{
+    const d=document.createElement('button'); d.className='member-card';
+    d.innerHTML=`<div class="m-avatar" style="--c:${o.color};font-size:22px">${o.icon}</div>
+      <div class="m-main"><div class="m-name">${o.name}</div><div class="m-status">${o.kind} · ${o.paused?'Ici':'Perdu de vue ? non, en mouvement'} · ${addrFor(o.pos.lat,o.pos.lng)}</div></div>
+      <div class="m-meta"><span class="batt-bar"><i class="${battClass(o.battery)}" style="width:${o.battery}%"></i></span><span>${o.battery}%</span></div>`;
+    d.onclick=()=>{ map.flyTo([o.pos.lat,o.pos.lng],15); toast(o.icon+' '+o.name, addrFor(o.pos.lat,o.pos.lng)+' · batterie '+o.battery+'%'); };
+    ol.appendChild(d);
+  });
+  const ob=$('#objectsBlock'); if(ob) ob.classList.toggle('hidden', !OBJECTS.length && OBJECTS.length===0);
+}
+function renderRail(){
+  const rail=$('#avatarRail'); rail.innerHTML='';
+  MEMBERS.filter(inCircle).forEach(m=>{
+    const b=document.createElement('button'); b.className='rail-btn'; b.style.setProperty('--c',m.color);
+    b.title=m.name; b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${m.battery}%</span>`;
+    b.onclick=()=>selectMember(m.id,true); rail.appendChild(b);
+  });
+}
+/* Icônes minimalistes des lieux (maison / éducation / business), style « Menu de navigation minimaliste » */
+const PLACE_SVGS={
+  '⌂':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/></svg>',
+  '🎓':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5z" fill="currentColor"/><path d="M6.5 11.6V16c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.4L12 14z" fill="currentColor"/><path d="M20 10v4.6" stroke="#0aa877" stroke-width="1.8" stroke-linecap="round"/><rect x="18.9" y="14.4" width="2.2" height="3.4" rx="1.1" fill="#0aa877"/></svg>',
+  '💼':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V6a3 3 0 0 1 3-3 3 3 0 0 1 3 3v1h3.4A2.6 2.6 0 0 1 21 9.6v2.2l-6.2 1.9a2.4 2.4 0 0 1-5.6 0L3 11.8V9.6A2.6 2.6 0 0 1 5.6 7zM10.8 7v1h2.4V7a1.2 1.2 0 0 0-2.4 0z" fill="currentColor"/><path d="M3 13.6l6.2 1.9a2.4 2.4 0 0 0 5.6 0L21 13.6v4.8A2.6 2.6 0 0 1 18.4 21H5.6A2.6 2.6 0 0 1 3 18.4z" fill="currentColor"/><rect x="10.7" y="12.2" width="2.6" height="2.8" rx="0.7" fill="#fff"/></svg>'
+};
+const PLACE_PIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z" fill="currentColor"/></svg>';
+function placeIconSvg(icon){ return PLACE_SVGS[icon] || PLACE_PIN_SVG; }
+function renderPlaces(){
+  const wrap=$('#placeList'); wrap.innerHTML='';
+  places.forEach(p=>{
+    const card=document.createElement('div'); card.className='place-card';
+    card.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="place-ic">${placeIconSvg(p.icon)}</span>
+        <span class="place-sep"></span>
+        <h4 style="flex:1;margin:0">${p.name}</h4>
+        <button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
+        <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>
+      </div>`;
+    card.querySelector('.switch input').onchange=e=>{ p.enabled=e.target.checked; savePlaces(); toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
+    const editBtn=card.querySelector('[data-act=edit]');
+    editBtn.onclick=e=>{ e.stopPropagation(); openPlaceMembersModal(p); };
+    // Bande cliquable : un toucher centre la carte sur le lieu
+    card.style.cursor='pointer'; card.title='Toucher pour voir ce lieu sur la carte';
+    card.onclick=e=>{
+      if(e.target.closest('button,input,label')) return;
+      map.flyTo([p.lat,p.lng],15);
+    };
+    wrap.appendChild(card);
+  });
+}
+function savePlaces(){ try{ localStorage.setItem('zely_places', JSON.stringify(places)); }catch(e){} if(authToken) apiFetch('/api/places','POST',{places}).catch(()=>{}); }
+function drawPlaces(){
+  Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
+  places.forEach(p=>{
+    const c=L.circle([p.lat,p.lng],{radius:p.radius,color:'#0aa877',weight:2,fillColor:'#2ee6a8',fillOpacity:.10}).addTo(map);
+    const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
+      html:`<div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div>`})}).addTo(map)
+      .bindPopup(`<b>${p.name}</b><br>${p.address||addrFor(p.lat,p.lng)}<br>Rayon ${fmtRadius(p.radius)}`);
+    placeLayers[p.id]=L.layerGroup([c,mk]);
+  });
+}
+function renderAlerts(){
+  const wrap=$('#alertList');
+  if(!state.alerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
+  wrap.innerHTML='';
+  state.alerts.slice(0,40).forEach((a,i)=>{
+    const ic = a.type==='sos'?'🚨':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
+    const d=document.createElement('div'); d.className='alert-item '+(a.type==='sos'?'sos':a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
+    d.innerHTML=`<div class="alert-ic">${ic}</div><div style="flex:1"><strong>${a.title}</strong><p>${a.body}</p><time>${a.time.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
+      <br><button class="react-btn ${a.reacted?'on':''}">${a.reacted?'❤️ Réagi':'🤍 Réagir'}</button></div>`;
+    d.querySelector('.react-btn').onclick=()=>{ a.reacted=!a.reacted; renderAlerts(); };
+    wrap.appendChild(d);
+  });
+}
+function scoreOf(st){ return Math.max(28, Math.min(100, 100 - st.brakes*6 - st.accel*5 - st.phone*9 - Math.max(0,st.top-90)*0.4)); }
+function renderDrivers(){
+  const wrap=$('#driverList'); if(!wrap) return; wrap.innerHTML='';
+  const ids = Object.keys(driverStats).filter(id=>MEMBERS.find(m=>m.id===id && inCircle(m)));
+  if(!ids.length){ wrap.innerHTML='<p class="hint">Aucun conducteur dans ce cercle.</p>'; return; }
+  ids.forEach(id=>{
+    const m=MEMBERS.find(x=>x.id===id), st=driverStats[id], sc=Math.round(scoreOf(st));
+    const color = sc>=85?'#16a34a':sc>=65?'#f59e0b':'#dc2626';
+    const d=document.createElement('div'); d.className='driver-card';
+    d.innerHTML=`
+      <div class="driver-head">
+        <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}</div>
+        <div style="flex:1"><strong>${m.name}</strong><div class="m-status">${m.paused?'À l’arrêt':('En conduite · '+Math.round(m.speed)+' km/h')}</div></div>
+        <div class="score-ring" style="--p:${sc};--sc:${color}"><span>${sc}</span></div>
+      </div>
+      <div class="driver-stats">
+        <div><b>${Math.round(st.dist)} km</b><span>parcourus</span></div>
+        <div><b>${st.top} km/h</b><span>vitesse max</span></div>
+        <div><b>${st.brakes}</b><span>freinages brusques</span></div>
+        <div><b>${st.phone}</b><span>téléphone au volant</span></div>
+      </div>`;
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------------- Fiche membre ---------------- */
+function selectMember(id, fly=false){
+  state.selected=id;
+  const m=MEMBERS.find(x=>x.id===id); if(!m) return;
+  renderMembers();
+  const sheet=$('#memberSheet'); sheet.classList.remove('hidden');
+  $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
+  $('#sheetName').textContent=m.name+' · '+m.rel;
+  const rb=$('#sheetRename'); if(rb) rb.classList.toggle('hidden', !(isParentLike() || m.id==='vous'));
+  updateSheet();
+  if(fly) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),14), {duration:.8});
+  if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
+}
+function updateSheet(){
+  const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
+  $('#sheetStatus').textContent=statusText(m);
+  $('#sheetBattery').textContent='🔋 '+m.battery+'%';
+  const you=MEMBERS[0]; const d=haversine(m.pos,you.pos);
+  $('#sheetDist').textContent=fmtDist(d);
+  const etaMin = m.paused?0:Math.max(1,Math.round(d/((m.speed||35)/3.6)/60));
+  $('#sheetEta').textContent=m.paused?'Déjà ici':('~'+etaMin+' min');
+  $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
+  $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : 'à l’instant';
+  $('#sheetAddr').textContent='📍 '+addrOf(m);
+}
+
+/* ---------------- Marqueurs ---------------- */
+function syncMarkers(){
+  MEMBERS.forEach(m=>{
+    if(!inCircle(m)){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } return; }
+    const bubbled = m.id==='vous' && state.bubble;
+    if(!markers[m.id]){
+      markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map)
+        .bindPopup(`<b>${m.name}</b>`);
+      markers[m.id].on('click',()=>selectMember(m.id,false));
+    } else {
+      markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
+      markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
+    }
+  });
+  OBJECTS.forEach(o=>{
+    if(!objMarkers[o.id]) objMarkers[o.id]=L.marker([o.pos.lat,o.pos.lng],{icon:objIcon(o)}).addTo(map).bindPopup(`<b>${o.icon} ${o.name}</b><br>${o.kind} · batterie ${o.battery}%`);
+    else objMarkers[o.id].setLatLng([o.pos.lat,o.pos.lng]);
+  });
+  // bulle autour de vous
+  if(state.bubble){
+    const you=MEMBERS[0];
+    if(!bubbleCircle) bubbleCircle=L.circle([you.pos.lat,you.pos.lng],{radius:state.bubble.radiusKm*1000,color:'#6366f1',weight:2,fillColor:'#818cf8',fillOpacity:.13}).addTo(map);
+    else { bubbleCircle.setLatLng([you.pos.lat,you.pos.lng]); bubbleCircle.setRadius(state.bubble.radiusKm*1000); }
+  } else if(bubbleCircle){ map.removeLayer(bubbleCircle); bubbleCircle=null; }
+}
+
+/* ---------------- Historique ---------------- */
+const histSel=$('#histMember');
+function fillHistMembers(){
+  histSel.innerHTML=MEMBERS.filter(inCircle).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+}
+function histPosFor(m, idx){
+  const h=m.history; if(!h.length) return m.pos;
+  return h[Math.max(0,Math.min(h.length-1, idx))];
+}
+function renderHistOverlays(){
+  if(!state.histMode) return;
+  const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
+  const idx=Math.round(state.histIdx/100*(m.history.length-1));
+  const p=histPosFor(m,idx);
+  const past=m.history.slice(0,idx).map(x=>[x.lat,x.lng]);
+  if(trailLine){ map.removeLayer(trailLine); }
+  if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
+  const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
+  $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  let dist=0; for(let i=1;i<m.history.length;i++) dist+=haversine(m.history[i-1],m.history[i]);
+  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>aujourd’hui</span></div><div><b>${m.history.length} pts</b><span>positions</span></div><div><b>${m.battery}%</b><span>batterie</span></div>`;
+  // timeline des lieux du jour
+  const tl=$('#histTimeline'); tl.innerHTML='<h3 class="section-title">Trajet du jour</h3>';
+  const events=[];
+  places.forEach(pl=>{
+    let inside=false;
+    m.history.forEach((hp,i)=>{
+      const inn=haversine(hp,pl)<=pl.radius;
+      if(inn&&!inside) events.push({t:hp.t, txt:`Arrivée à ${pl.name}`});
+      if(!inn&&inside) events.push({t:hp.t, txt:`Départ de ${pl.name}`});
+      inside=inn;
+    });
+  });
+  events.sort((a,b)=>a.t-b.t).slice(-8).forEach(ev=>{
+    const d=document.createElement('div'); d.className='tl-item';
+    d.innerHTML=`<time>${fmtTime(ev.t)}</time><span>${ev.txt}</span>`; tl.appendChild(d);
+  });
+}
+function exitHist(){
+  state.histMode=false; state.histPlaying=false;
+  if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
+  $('#btnPlayHist').textContent='▶ Lecture';
+  MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
+  renderMembers();
+}
+
+/* ---------------- Chat famille : groupe + messages directs, persistés ---------------- */
+const LS_CHAT='zely_chat_v1';
+function saveChat(){ try{ localStorage.setItem(LS_CHAT, JSON.stringify(state.chat.slice(-80))); }catch(e){} }
+function pushChat(who, text, me=false, color=null, to='all', fromId=null){
+  state.chat.push({who,text,me,color,to:to||'all',fromId:fromId||(me?'vous':null),time:new Date()});
+  saveChat(); renderChat();
+}
+MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['👌','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route 🚗']; });
+function renderChat(){
+  const box=$('#chatBox'); if(!box) return;
+  box.innerHTML='';
+  const to=state.chatTo||'all';
+  const msgs=state.chat.filter(c=>(c.to||'all')===to);
+  if(!msgs.length){
+    box.innerHTML='<p class="hint">Aucun message dans cette conversation pour le moment. Écrivez le premier message ci-dessous.</p>';
+    return;
+  }
+  msgs.slice(-30).forEach(c=>{
+    const d=document.createElement('div'); d.className='msg '+(c.me?'me':'other');
+    const t=c.time instanceof Date?c.time:new Date(c.time);
+    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${c.who}</span>`}${c.text}<time>${fmtTime(t)}</time>`;
+    box.appendChild(d);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function updateChatHint(){
+  const h=$('#chatToHint'); if(!h) return;
+  const to=state.chatTo||'all';
+  if(to==='all') h.textContent='Discussion de groupe : toute la famille voit ces messages.';
+  else { const m=MEMBERS.find(x=>x.id===to); h.textContent=m?`Message direct à ${m.fn} — seuls vous deux voyez cette conversation.`:'Message direct.'; }
+}
+function fillChatRecipients(){
+  const sel=$('#chatRecipient'); if(!sel) return;
+  const cur=state.chatTo||'all';
+  const members=MEMBERS.filter(m=>m.id!=='vous');
+  sel.innerHTML='<option value="all">👥 Toute la famille</option>'+members.map(m=>`<option value="${m.id}">💬 ${m.name}</option>`).join('');
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'all';
+  state.chatTo=sel.value;
+  updateChatHint(); renderChat();
+}
+$('#chatRecipient').onchange=e=>{ state.chatTo=e.target.value; updateChatHint(); renderChat(); };
+(function initChat(){
+  let stored=null;
+  try{ stored=JSON.parse(localStorage.getItem(LS_CHAT)||'null'); }catch(e){}
+  if(Array.isArray(stored)&&stored.length){
+    state.chat=stored.map(c=>({...c,time:new Date(c.time)}));
+  } else {
+    const seedChat=[
+      ['Sophie','Quelqu’un sait où est Lucas ? Il devait passer par la maison.','#db2777','sophie'],
+      ['Léa','Il est au parc, je viens de le voir sur la carte 😄','#9333ea','lea'],
+      ['Karim','Parfait. Pensez à charger vos téléphones, on suit la batterie.','#0f766e','karim'],
+    ];
+    state.chat = seedChat.map(([who,text,color,fromId])=>({who,text,me:false,color,to:'all',fromId,time:new Date(Date.now()-Math.random()*1800000)}));
+    saveChat();
+  }
+})();
+fillChatRecipients();
+
+/* ---------------- Barre latérale / navigation ---------------- */
+function switchView(name){
+  $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
+  $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
+  $('#app').classList.toggle('map-full', name==='accueil'); // Carte = carte au grand plan
+  if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
+  else if(state.histMode && name!=='historique'){ exitHist(); }
+  if(name==='alertes'){ state.unread=0; updateBadge(); }
+  if(name==='membres'){ renderMembersView(); }
+  setTimeout(()=>map.invalidateSize(),80);
+}
+$$('#bottomNav button').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$$('#mapNav button').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$('#searchInput').addEventListener('input', renderMembers);
+$('#circleSelect').addEventListener('change', e=>{
+  state.circle=e.target.value;
+  Object.keys(markers).forEach(k=>{ map.removeLayer(markers[k]); delete markers[k]; });
+  $('#memberSheet').classList.add('hidden'); state.selected=null;
+  fillHistMembers(); renderMembers(); renderRail(); renderDrivers(); syncMarkers(); fitFamily(); applyCircleNames();
+  toast('Cercle : '+e.target.selectedOptions[0].textContent.replace(/^[^\w]+/,''));
+});
+$('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(); renderAlerts(); };
+
+/* ---------------- Modals ---------------- */
+function openModal(id){ $('#'+id).classList.remove('hidden'); }
+function closeModal(id){ $('#'+id).classList.add('hidden'); }
+$$('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
+$('#btnHeaderBell').onclick=()=>switchView('alertes');
+$('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
+$('#btnSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); };
+$('#btnChoosePlan').onclick=()=>{ closeModal('premiumModal'); toast('◆ Zely Famille activé (démo)','Historique 30 jours · lieux illimités · SOS dispatch'); beep(1180); };
+/* Bouton "Ajouter un membre" et formulaire : voir le module Auth / Invitations ci-dessous. */
+function syncSettingsUI(){
+  $('#setSound').checked=state.settings.sound; $('#setBatteryAlerts').checked=state.settings.battery;
+  $('#setDriving').checked=state.settings.driving; $('#setArrive').checked=state.settings.arriveAlerts;
+  $('#setLeave').checked=state.settings.leaveAlerts; $('#setPerimeter').checked=state.settings.perimeterAlerts;
+  $('#setPhoneOff').checked=state.settings.phoneOffAlerts;
+  $('#perimeterKm').value=String(state.settings.perimeterKm);
+  updateBellState();
+}
+$('#btnSaveSettings').onclick=()=>{
+  state.settings.sound=$('#setSound').checked; state.settings.battery=$('#setBatteryAlerts').checked; state.settings.driving=$('#setDriving').checked;
+  state.settings.arriveAlerts=$('#setArrive').checked; state.settings.leaveAlerts=$('#setLeave').checked;
+  state.settings.perimeterAlerts=$('#setPerimeter').checked; state.settings.perimeterKm=parseFloat($('#perimeterKm').value)||2;
+  state.settings.phoneOffAlerts=$('#setPhoneOff').checked;
+  saveSettings(); updateBellState();
+  for(const k in perimeterInside) delete perimeterInside[k];
+  drawPerimeter();
+  closeModal('settingsModal');
+  toast('Paramètres enregistrés', state.settings.perimeterAlerts?`Périmètre Maison : ${fmtDist(state.settings.perimeterKm*1000)} · Contacts : ${$('#emergencyContacts').value}`:'Contacts d’urgence : '+$('#emergencyContacts').value);
+};
+
+/* Cloche de la carte : arrêter / réactiver les bips (même réglage que Paramètres) */
+function updateBellState(){
+  const b=$('#btnMapBell'); if(!b) return;
+  const muted=!state.settings.sound;
+  b.classList.toggle('muted', muted);
+  b.title=muted?'Bips arrêtés — touchez pour réactiver le son':'Son activé — touchez pour arrêter les bips';
+  const ic=$('#bellIcon'); if(ic) ic.textContent=muted?'🔕':'🔔';
+}
+$('#btnMapBell').onclick=()=>{
+  state.settings.sound=!state.settings.sound;
+  saveSettings(); updateBellState();
+  const chk=$('#setSound'); if(chk) chk.checked=state.settings.sound;
+  toast(state.settings.sound?'🔔 Bips activés':'🔕 Bips arrêtés', state.settings.sound?'Les alertes sonneront à nouveau.':'Plus aucun bip lors des alertes (le SOS reste audible).');
+  if(state.settings.sound) beep(1180);
+};
+
+/* Lieux */
+let pmPlaceId=null;
+function openPlaceMembersModal(p){
+  pmPlaceId=p.id;
+  $('#pmPlaceName').textContent=p.name;
+  $('#pmName').value=p.name;
+  $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
+  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}.`;
+  const wrap=$('#pmList'); wrap.innerHTML='';
+  MEMBERS.filter(inCircle).forEach(m=>{
+    const concerned=!p.memberIds||p.memberIds.includes(m.id);
+    const lab=document.createElement('label'); lab.className='member-check'; lab.dataset.mid=m.id;
+    lab.innerHTML=`<input type="checkbox" ${concerned?'checked':''}><span class="mini" style="--c:${m.color}">${avatarInner(m)}</span>${m.fn}`;
+    const inp=lab.querySelector('input');
+    inp.onchange=()=>{
+      if(!p.memberIds) p.memberIds=MEMBERS.map(x=>x.id);
+      if(inp.checked){ if(!p.memberIds.includes(m.id)) p.memberIds.push(m.id); }
+      else p.memberIds=p.memberIds.filter(x=>x!==m.id);
+      insidePlace[`${m.id}:${p.id}`]=haversine(m.pos,p)<=p.radius;
+      savePlaces(); renderPlaces();
+    };
+    wrap.appendChild(lab);
+  });
+  openModal('placeMembersModal');
+}
+function resetPlaceAlertState(p){
+  Object.keys(insidePlace).forEach(k=>{ if(k.endsWith(':'+p.id)) delete insidePlace[k]; });
+  if(p.name==='Maison'){ for(const k in perimeterInside) delete perimeterInside[k]; drawPerimeter(); }
+}
+$('#btnSavePlaceAddr').onclick=async()=>{
+  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  const addr=$('#pmAddress').value.trim();
+  const newName=$('#pmName').value.trim();
+  if(!newName){ $('#pmAddrStatus').textContent='Le nom du lieu est requis.'; return; }
+  if(!addr){ $('#pmAddrStatus').textContent='Écrivez une adresse avant d’enregistrer.'; return; }
+  const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
+  btn.disabled=true; btn.textContent='Recherche de l’adresse…';
+  try{
+    const g=await geocodeAddress(addr);
+    const wasMaison=p.name==='Maison';
+    p.name=newName; p.address=addr;
+    p.memberIds=[...document.querySelectorAll('#pmList input:checked')].map(i=>i.closest('label')?.dataset.mid).filter(Boolean);
+    if(g){
+      p.lat=g.lat; p.lng=g.lng;
+      resetPlaceAlertState(p); if(wasMaison) drawPerimeter();
+    }
+    savePlaces(); drawPlaces(); renderPlaces();
+    closeModal('placeMembersModal');
+    toast('✎ Lieu modifié', `${p.name} · ${addr.slice(0,60)} · ${p.memberIds.length} membre(s) concerné(s)`);
+  } finally { btn.disabled=false; btn.textContent=old; }
+};
+$('#btnPickPlaceLoc').onclick=()=>{
+  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  closeModal('placeMembersModal');
+  state.pickingPlace=true;
+  toast('📍 Nouvelle localisation',`Touchez la carte pour placer « ${p.name} » ici.`);
+  map.once('click', async e=>{
+    state.pickingPlace=false;
+    p.lat=e.latlng.lat; p.lng=e.latlng.lng;
+    const text=await reverseGeocode(p.lat,p.lng);
+    p.address=text;
+    resetPlaceAlertState(p);
+    savePlaces(); drawPlaces(); renderPlaces();
+    toast('📍 Localisation mise à jour', text.slice(0,70));
+    openPlaceMembersModal(p);
+  });
+};
+$('#btnDetectPlaceLoc').onclick=()=>{
+  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  const st=$('#pmAddrStatus');
+  if(!navigator.geolocation){ st.textContent='Géolocalisation non disponible sur cet appareil. Utilisez « Changer sur la carte ».'; return; }
+  st.textContent='Détection de votre position en cours…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    p.lat=pos.coords.latitude; p.lng=pos.coords.longitude;
+    const text=await reverseGeocode(p.lat,p.lng);
+    p.address=text;
+    resetPlaceAlertState(p);
+    savePlaces(); drawPlaces(); renderPlaces();
+    st.textContent='Position détectée ✓ — '+text;
+    $('#pmAddress').value=text;
+    toast('⌖ Localisation GPS appliquée au lieu', text.slice(0,70));
+  },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou utilisez « Changer sur la carte ».'; },{enableHighAccuracy:true,timeout:10000});
+};
+$('#btnPmFocus').onclick=()=>{
+  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  closeModal('placeMembersModal');
+  map.flyTo([p.lat,p.lng],15);
+  toast('📍 '+p.name, p.address||addrFor(p.lat,p.lng));
+};
+$('#btnPmDelete').onclick=()=>{
+  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  places=places.filter(x=>x.id!==p.id); savePlaces(); drawPlaces(); renderPlaces();
+  closeModal('placeMembersModal'); pmPlaceId=null;
+  toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.');
+};
+function fillPlaceMemberChecks(){
+  const wrap=$('#placeMembers'); if(!wrap) return;
+  wrap.innerHTML='';
+  MEMBERS.filter(inCircle).forEach(m=>{
+    const lab=document.createElement('label'); lab.className='member-check';
+    lab.innerHTML=`<input type="checkbox" value="${m.id}" checked><span class="mini" style="--c:${m.color}">${avatarInner(m)}</span>${m.fn}`;
+    wrap.appendChild(lab);
+  });
+}
+$('#btnAddPlace').onclick=()=>{ fillPlaceMemberChecks(); openModal('placeModal'); };
+$('#placeRadius').oninput=e=>$('#placeRadiusVal').textContent=fmtRadius(+e.target.value);
+async function geocodeAddress(text){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=${encodeURIComponent(text)}`);
+    const j=await r.json();
+    if(Array.isArray(j)&&j.length) return { lat:+j[0].lat, lng:+j[0].lon, text:j[0].display_name };
+  }catch(e){}
+  return null;
+}
+/* Géocodage mondial : la recherche privilégie d'abord la zone où se trouve
+   réellement l'utilisateur (GPS), sinon le Maroc par défaut, puis bascule
+   sur une recherche mondiale sans restriction si aucun résultat. */
+function geoBiasBox(){
+  const you=MEMBERS[0];
+  if(you && you.real && Number.isFinite(you.pos?.lat) && Number.isFinite(you.pos?.lng)){
+    const d=2.5; // ~275 km autour de la position réelle
+    return `${(you.pos.lng-d).toFixed(3)},${(you.pos.lat+d).toFixed(3)},${(you.pos.lng+d).toFixed(3)},${(you.pos.lat-d).toFixed(3)}`;
+  }
+  return '-17.5,36.5,-0.5,20.5'; // Maroc par défaut (Casablanca)
+}
+async function geocodeAddressSmart(text){
+  const base='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr';
+  try{
+    const r=await fetch(`${base}&viewbox=${geoBiasBox()}&bounded=0&q=${encodeURIComponent(text)}`);
+    const j=await r.json();
+    if(Array.isArray(j)&&j.length) return { lat:+j[0].lat, lng:+j[0].lon, text:j[0].display_name };
+  }catch(e){}
+  return geocodeAddress(text);
+}
+$('#btnDetectPlaceAddr').onclick=()=>{
+  const st=$('#placeAddrStatus');
+  if(!navigator.geolocation){ st.textContent='Géolocalisation non disponible sur cet appareil. Écrivez l’adresse ou placez le lieu sur la carte.'; return; }
+  st.textContent='Détection de votre position en cours…';
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const lat=p.coords.latitude, lng=p.coords.longitude;
+    const text=await reverseGeocode(lat,lng);
+    state.placePos={lat,lng}; state.placeGeo={text,lat,lng};
+    $('#placeAddress').value=text;
+    if(pickMarker) map.removeLayer(pickMarker);
+    pickMarker=L.marker([lat,lng]).addTo(map).bindPopup('<b>'+text+'</b>');
+    $('#placePosHint').textContent='Position détectée : '+text;
+    st.textContent='Position détectée ✓ — adresse remplie automatiquement.';
+  },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou écrivez l’adresse / placez le lieu sur la carte.'; },{enableHighAccuracy:true,timeout:10000});
+};
+$('#btnPickPlace').onclick=()=>{
+  closeModal('placeModal'); state.pickingPlace=true;
+  toast('📍 Cliquez sur la carte','Choisissez l’emplacement du lieu.');
+  map.once('click', async e=>{
+    state.placePos={lat:e.latlng.lat,lng:e.latlng.lng}; state.pickingPlace=false;
+    if(pickMarker) map.removeLayer(pickMarker);
+    pickMarker=L.marker([e.latlng.lat,e.latlng.lng]).addTo(map);
+    const text=await reverseGeocode(e.latlng.lat,e.latlng.lng);
+    state.placeGeo={text,lat:e.latlng.lat,lng:e.latlng.lng};
+    $('#placeAddress').value=text;
+    pickMarker.bindPopup('<b>'+text+'</b>').openPopup();
+    $('#placePosHint').textContent='Position choisie : '+text;
+    $('#placeAddrStatus').textContent='Adresse remplie depuis la carte ✓ — modifiable si besoin.';
+    openModal('placeModal');
+  });
+};
+$('#btnSavePlace').onclick=async()=>{
+  const btn=$('#btnSavePlace'); const oldLabel=btn.textContent;
+  btn.disabled=true; btn.textContent='Enregistrement…';
+  try{
+    const name=$('#placeName').value.trim()||'Nouveau lieu';
+    let pos=state.placePos||{lat:map.getCenter().lat,lng:map.getCenter().lng};
+    let address=$('#placeAddress').value.trim()||null;
+    const fromPick=state.placeGeo && state.placePos && Math.abs(state.placeGeo.lat-pos.lat)<1e-9 && Math.abs(state.placeGeo.lng-pos.lng)<1e-9;
+    if(address && !fromPick){
+      const g=await geocodeAddress(address);
+      if(g) pos={lat:g.lat,lng:g.lng};
+    } else if(fromPick){
+      address=address||state.placeGeo.text;
+    }
+    const memberIds=[...document.querySelectorAll('#placeMembers input:checked')].map(i=>i.value);
+    places.push({ id:'p'+Date.now(), name, icon:'◎', lat:pos.lat, lng:pos.lng, address,
+      radius:+$('#placeRadius').value, arrive:$('#placeArrive').checked, leave:$('#placeLeave').checked,
+      noshow:$('#placeNoShow').checked, enabled:true, memberIds: memberIds.length?memberIds:MEMBERS.map(m=>m.id) });
+    savePlaces(); drawPlaces(); renderPlaces(); closeModal('placeModal');
+    if(pickMarker){ map.removeLayer(pickMarker); pickMarker=null; }
+    state.placePos=null; state.placeGeo=null; $('#placeName').value=''; $('#placeAddress').value='';
+    $('#placeAddrStatus').textContent='Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».';
+    toast('Lieu créé',`« ${name} »${address?' · '+address.slice(0,60):''} · alertes activées.`);
+    for(const k in insidePlace) delete insidePlace[k];
+  } finally { btn.disabled=false; btn.textContent=oldLabel; }
+};
+
+/* Bulle */
+$('#qaBubble').onclick=()=>openModal('bubbleModal');
+$('#bubbleRadius').oninput=e=>$('#bubbleRadiusVal').textContent=e.target.value+' km';
+$('#btnActivateBubble').onclick=()=>{
+  const mins=+$('#bubbleDuration').value;
+  state.bubble={ radiusKm:+$('#bubbleRadius').value, expiresAt:Date.now()+mins*60000 };
+  $('#bubbleInfo').textContent=`Position approximative · ${state.bubble.radiusKm} km · expire dans ${mins>=60?(mins/60)+' h':mins+' min'}`;
+  $('#bubbleBanner').classList.remove('hidden'); closeModal('bubbleModal');
+  addAlert('place','Mode Bulle activé',`Zone approximative de ${state.bubble.radiusKm} km pendant ${mins} min.`);
+  toast('◎ Mode Bulle activé','Votre position précise est masquée pour le cercle.');
+};
+$('#btnStopBubble').onclick=()=>{ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle désactivé','Position précise visible à nouveau.'); };
+
+/* Partage temporaire */
+$('#qaShare').onclick=()=>{ $('#shareLink').textContent='zely.live/s/'+Math.random().toString(36).slice(2,10); openModal('shareModal'); };
+$('#btnGenShare').onclick=()=>{ $('#shareLink').textContent='zely.live/s/'+Math.random().toString(36).slice(2,12); toast('Lien temporaire généré','Valide '+$('#shareDuration').value); };
+$('#btnCopyShare').onclick=async()=>{ try{ await navigator.clipboard.writeText('https://'+$('#shareLink').textContent);}catch(e){} toast('Lien copié','Partage de position temporaire prêt à envoyer.'); };
+
+/* Repli SMS : fonctionne sans Internet (réseau GSM uniquement) */
+function mapsLinkOf(lat,lng){ return 'https://maps.google.com/?q='+lat.toFixed(6)+','+lng.toFixed(6); }
+function smsPositionText(kind){
+  const you=MEMBERS[0];
+  const coords=you.pos.lat.toFixed(6)+', '+you.pos.lng.toFixed(6);
+  const head=kind==='sos'?'🚨 SOS Zely Live — j’ai besoin d’aide.':'📍 Zely Live — voici ma position.';
+  return head+' '+coords+' · '+mapsLinkOf(you.pos.lat,you.pos.lng)+' · '+nowLabel()+(you.geoAccuracy?' (précision ±'+you.geoAccuracy+' m)':'');
+}
+function setSmsHref(sel,kind){ const a=$(sel); if(a) a.href='sms:?&body='+encodeURIComponent(smsPositionText(kind)); }
+
+/* SOS */
+let sosTimer=null;
+function startSos(){
+  setSmsHref('#smsFallbackLink','sos');
+  openModal('sosModal'); let n=3; $('#sosCountdown').textContent=n;
+  clearInterval(sosTimer);
+  sosTimer=setInterval(()=>{ n--; if(n<=0){ clearInterval(sosTimer); fireSos(); } else { $('#sosCountdown').textContent=n; beep(1200); } },900);
+}
+function fireSos(){
+  closeModal('sosModal'); beep(1600, true);
+  const you=MEMBERS[0];
+  const online=navigator.onLine;
+  const coords=you.pos.lat.toFixed(6)+', '+you.pos.lng.toFixed(6);
+  addAlert('sos','🚨 SOS envoyé par Vous', (online?'Position précise envoyée au cercle et aux contacts d’urgence · ':'Hors ligne — position enregistrée ; prévenez aussi par SMS · ')+coords);
+  if(online) toast('🚨 SOS ENVOYÉ','Emplacement précis transmis à votre cercle et à vos contacts d’urgence.','sos');
+  else { queueFix(you.pos.lat,you.pos.lng,you.geoAccuracy); updateNetUI(); toast('📵 SOS hors ligne','Position enregistrée. Utilisez « Envoyer ma position par SMS » pour alerter sans Internet.','sos'); }
+  pushChat('Vous','🚨 SOS — j’ai besoin d’aide, voici ma position.',true,null,'all','vous');
+  if(authToken) apiFetch('/api/messages','POST',{text:'🚨 SOS — j’ai besoin d’aide, voici ma position : '+coords,to:'all'}).catch(()=>{});
+  switchView('alertes');
+}
+$('#qaSos').onclick=startSos; $('#btnSosTop').onclick=startSos;
+$('#btnConfirmSos').onclick=()=>{ clearInterval(sosTimer); fireSos(); };
+$('#smsFallbackLink').onclick=()=>setSmsHref('#smsFallbackLink','sos');
+
+/* Chat */
+$('#chatForm').onsubmit=e=>{
+  e.preventDefault(); const inp=$('#chatInput'); const txt=inp.value.trim(); if(!txt) return;
+  const to=state.chatTo||'all';
+  let toServer='all';
+  if(to!=='all'){ const mm=MEMBERS.find(x=>x.id===to); toServer=mm&&mm.serverId?mm.serverId:'all'; }
+  pushChat('Vous',txt,true,null,to,'vous'); inp.value='';
+  if(authToken) apiFetch('/api/messages','POST',{text:txt,to:toServer}).then(r=>{ const c=state.chat[state.chat.length-1]; if(c) c._sid=r.message.id; }).catch(()=>toast('💬 Message non envoyé','Connexion au serveur impossible.'));
+};
+$$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.dataset.react, true, null, state.chatTo||'all','vous'); toast(b.dataset.react+' envoyée'); if(authToken){ const to=state.chatTo||'all'; const mm=to!=='all'?MEMBERS.find(x=>x.id===to):null; apiFetch('/api/messages','POST',{text:b.dataset.react,to:mm&&mm.serverId?mm.serverId:'all'}).catch(()=>{}); } });
+
+/* Fiche membre actions */
+$('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
+$('#sheetDir').onclick=()=>{
+  const m=MEMBERS.find(x=>x.id===state.selected); const you=MEMBERS[0]; if(!m) return;
+  if(routeLine) map.removeLayer(routeLine);
+  routeLine=L.polyline([[you.pos.lat,you.pos.lng],[m.pos.lat,m.pos.lng]],{color:'#2563eb',weight:4,dashArray:'7 7'}).addTo(map);
+  map.flyToBounds(routeLine.getBounds(),{padding:[50,50]});
+  const d=haversine(you.pos,m.pos);
+  toast('🧭 Itinéraire vers '+m.fn, fmtDist(d)+' · ~'+Math.max(1,Math.round(d/8000*60/12))+' min en voiture');
+};
+$('#sheetMsg').onclick=()=>{
+  const m=MEMBERS.find(x=>x.id===state.selected);
+  if(m && m.id!=='vous'){ state.chatTo=m.id; const sel=$('#chatRecipient'); if(sel) sel.value=m.id; updateChatHint(); renderChat(); }
+  switchView('messages'); $('#chatInput').focus();
+};
+$('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); toast('📞 '+(m?m.fn:''), m&&m.phone?('Appelez le '+m.phone):'Numéro non renseigné pour ce membre.'); };
+$('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(m) histSel.value=m.id; switchView('historique'); };
+
+/* Historique contrôles */
+histSel.onchange=()=>renderHistOverlays();
+$('#histRange').oninput=e=>{ state.histIdx=+e.target.value; renderHistOverlays(); };
+$('#btnPlayHist').onclick=()=>{
+  state.histPlaying=!state.histPlaying;
+  $('#btnPlayHist').textContent=state.histPlaying?'⏸ Pause':'▶ Lecture';
+  if(state.histPlaying && state.histIdx>=100) state.histIdx=0;
+};
+$('#qaHistory').onclick=()=>switchView('historique');
+
+/* Carte boutons */
+function fitFamily(){
+  const pts=MEMBERS.filter(inCircle).map(m=>[m.pos.lat,m.pos.lng]);
+  if(pts.length) map.flyToBounds(L.latLngBounds(pts),{padding:[60,60]});
+}
+$('#btnFit').onclick=fitFamily;
+
+/* ---------------- GPS RÉEL (PC / téléphone) ---------------- */
+let geoWatchId=null, geoCircle=null, geoFirstFix=true, geoLastAddr=null, geoLastAddrAt=0;
+const LS_GEO_QUEUE='zely_geo_queue';
+let geoQueue=loadJSON(LS_GEO_QUEUE,[])||[];
+let netHideTimer=null;
+
+/* -------- Mode hors ligne : les positions sont stockées puis envoyées -------- */
+function saveGeoQueue(){ try{ saveJSON(LS_GEO_QUEUE, geoQueue.slice(-500)); }catch(e){} }
+function queueFix(lat,lng,acc){
+  const last=geoQueue[geoQueue.length-1];
+  if(last && haversine({lat,lng},last)<8 && Date.now()-last.t<20000) return; // doublon proche
+  geoQueue.push({lat:+lat.toFixed(6),lng:+lng.toFixed(6),acc:Math.round(acc||30),t:Date.now()});
+  if(geoQueue.length>500) geoQueue.splice(0,geoQueue.length-500);
+  saveGeoQueue();
+}
+function flushGeoQueue(){
+  if(!navigator.onLine || !geoQueue.length) return 0;
+  const n=geoQueue.length; geoQueue=[]; saveGeoQueue(); updateNetUI();
+  toast('📶 Connexion retrouvée', n+' position'+(n>1?'s':'')+' en attente synchronisée'+(n>1?'s':'')+' en temps réel.');
+  return n;
+}
+function updateNetUI(){
+  const b=$('#netBadge'); if(!b) return;
+  const online=navigator.onLine, n=geoQueue.length;
+  b.classList.remove('hidden'); b.classList.toggle('offline', !online);
+  b.textContent = online
+    ? (n ? '📶 En ligne · '+n+' position'+(n>1?'s':'')+' en attente' : '📶 En ligne · position synchronisée')
+    : '📵 Hors ligne · '+n+' position'+(n>1?'s':'')+' en attente';
+  if(netHideTimer){ clearTimeout(netHideTimer); netHideTimer=null; }
+  if(online && !n) netHideTimer=setTimeout(()=>b.classList.add('hidden'),5000);
+}
+window.addEventListener('offline',()=>{
+  updateNetUI();
+  toast('📵 Mode hors ligne','Vos positions sont enregistrées sur le téléphone et seront envoyées dès le retour du réseau.');
+  if(state.selected==='vous') updateSheet();
+});
+window.addEventListener('online',()=>{
+  const you=MEMBERS[0];
+  flushGeoQueue(); updateNetUI();
+  if(you.real) maybeGeoAddress(you.pos.lat,you.pos.lng);
+  if(state.selected==='vous') updateSheet();
+  renderMembers();
+});
+
+function geoSupported(){ return typeof navigator!=='undefined' && !!navigator.geolocation; }
+function geoInsecure(){ return !window.isSecureContext && !['localhost','127.0.0.1'].includes(location.hostname); }
+function geoError(err){
+  const msgs={1:'Autorisation refusée — activez la localisation pour ce site dans le navigateur.',2:'Position indisponible — vérifiez le GPS et la connexion.',3:'Délai dépassé — réessayez.'};
+  toast('⌖ GPS : localisation impossible', (msgs[err&&err.code]||'Localisation indisponible.')+' (HTTPS ou localhost requis.)');
+}
+async function maybeGeoAddress(lat,lng){
+  if(!navigator.onLine) return; // pas de géocodage hors ligne
+  const now=Date.now();
+  if(geoLastAddr && now-geoLastAddrAt<45000 && haversine({lat,lng},geoLastAddr)<120) return;
+  geoLastAddrAt=now; geoLastAddr={lat,lng};
+  const text=await reverseGeocode(lat,lng);
+  const you=MEMBERS[0]; if(!you.real) return;
+  you.realAddr=text; you.addr=text;
+  const el=$('#meSub'); if(el) el.textContent=text+' · '+nowLabel();
+  if(state.selected==='vous') updateSheet();
+}
+function applyRealFix(pos){
+  const lat=pos.coords.latitude, lng=pos.coords.longitude;
+  const acc=Math.max(5,Math.round(pos.coords.accuracy||30));
+  const you=MEMBERS[0];
+  you.real=true; you.geoAccuracy=acc;
+  you.pos={lat,lng};
+  you.speed=pos.coords.speed!=null?Math.max(0,Math.round(pos.coords.speed*3.6)):0;
+  you.paused=you.speed<2; you.mode='GPS réel'; you.updatedAt=Date.now();
+  you.history.push({lat,lng,t:new Date()});
+  if(you.history.length>600) you.history.splice(0,50);
+  lastSelfFixAt=Date.now();
+  if(devBattery!=null) you.battery=devBattery;
+  sendPositionToServer(lat,lng,acc,you.speed);
+  if(!geoCircle){
+    geoCircle=L.circle([lat,lng],{radius:acc,color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
+  } else { geoCircle.setLatLng([lat,lng]).setRadius(acc); }
+  if(geoFirstFix){
+    geoFirstFix=false;
+    map.flyTo([lat,lng],16,{duration:.8});
+    toast('⌖ GPS activé', `Position réelle détectée · précision ±${acc} m`);
+  }
+  syncMarkers(); renderMembers(); renderRail();
+  if(navigator.onLine){ flushGeoQueue(); maybeGeoAddress(lat,lng); }
+  else { queueFix(lat,lng,acc); updateNetUI(); if(state.selected==='vous') updateSheet(); }
+}
+function startRealGeo(){
+  if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
+  if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
+  if(geoWatchId!=null){ locateRealNow(true); return; }
+  toast('⌖ Activation du GPS','Autorisez la localisation pour afficher votre vraie position.');
+  geoWatchId=navigator.geolocation.watchPosition(applyRealFix, geoError, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+}
+function locateRealNow(silent){
+  if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
+  if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
+  if(!silent) toast('⌖ Localisation…','Demande de votre position réelle au GPS.');
+  navigator.geolocation.getCurrentPosition(p=>{
+    applyRealFix(p);
+    map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8});
+  }, geoError, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
+}
+$('#btnLocateMe').onclick=()=>{
+  const you=MEMBERS[0];
+  if(you.real){ map.flyTo([you.pos.lat,you.pos.lng],16); selectMember('vous',false); }
+  else startRealGeo();
+};
+$('#btnGeo').onclick=()=>locateRealNow(false);
+map.on('click',()=>{ if(state.pickingPlace) return; });
+
+/* ---------------- Boucle temps réel ---------------- */
+let lastMeCardMinute=-1;
+function tick(){
+  const dt=ACCEL; // secondes simulées par tick (1/s réelle)
+  MEMBERS.forEach(m=>{
+    if(m.real){ m.updatedAt=Date.now(); return; } // position GPS réelle : pas de simulation
+    if(m.offline){ m.speed=0; m.offlineSec=(m.offlineSec||0)+dt; return; }
+    stepAgent(m,dt); checkDrivingEvents(m);
+    // batterie
+    if(m.chargingAtHome && m.paused && nearestPlaceName(m.pos.lat,m.pos.lng)?.name==='Maison') m.battery=Math.min(100,m.battery+ (Math.random()<.3?1:0));
+    else if(Math.random()<0.02) m.battery=Math.max(0,m.battery-1);
+    if(m.battery<=0){ setOffline(m,true,'batterie vide (0%)'); return; }
+    m.updatedAt=Date.now();
+    m.history.push({lat:m.pos.lat,lng:m.pos.lng,t:new Date()});
+    if(m.history.length>600) m.history.splice(0,50);
+  });
+  OBJECTS.forEach(o=>stepAgent(o,dt*0.7));
+  checkPlaces(); checkPerimeter(); checkBattery(); updatePendingCountdowns();
+  if(!state.histMode) syncMarkers(); else { syncMarkers(); renderHistOverlays(); }
+  renderMembers(); renderRail(); renderMembersView();
+  if(state.selected) updateSheet();
+  const you=MEMBERS[0];
+  const np=nearestPlaceName(you.pos.lat,you.pos.lng);
+  const key=dur=>dur;
+  if(new Date().getMinutes()!==lastMeCardMinute){
+    lastMeCardMinute=new Date().getMinutes();
+    // vérifie le rendu conducteur à la minute
+    renderDrivers();
+  }
+  $('#meBattery').textContent='▰ '+you.battery+'%';
+  const meStrong=$('#meCard strong');
+  if(meStrong) meStrong.textContent = you.real ? 'Position GPS en direct' : (np?`Vous êtes à ${np.name}`:'Vous êtes en déplacement');
+  const meSub=$('#meSub'); if(meSub) meSub.textContent=addrOf(you)+' · '+nowLabel();
+  // expiration bulle
+  if(state.bubble && Date.now()>state.bubble.expiresAt){ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle expiré','Position précise visible à nouveau.'); }
+  // lecture historique
+  if(state.histPlaying && state.histMode){
+    state.histIdx=Math.min(100,state.histIdx+0.6);
+    $('#histRange').value=state.histIdx;
+    if(state.histIdx>=100){ state.histPlaying=false; $('#btnPlayHist').textContent='▶ Lecture'; }
+  }
+}
+
+/* ============================================================
+   AUTH & INVITATIONS
+   Parent : inscription/connexion par téléphone + OTP (SMS simulé en démo).
+   Parent ajoute un membre (formulaire, téléphone obligatoire) ->
+   code provisoire valable 2 h. Le membre télécharge l'app, choisit
+   "Membre", entre son numéro + ce code -> il rejoint le cercle.
+   Stockage local (démo sans backend) : zely_accounts, zely_session,
+   zely_pending_otp, zely_invitations. En production : backend + SMS réel.
+   ============================================================ */
+const LS_ACCOUNTS='zely_accounts', LS_SESSION='zely_session', LS_OTP='zely_pending_otp', LS_INV='zely_invitations', LS_ACCOUNT_DRAFT='zely_account_draft';
+const OTP_TTL_MS = 5*60*1000, PROV_TTL_MS = 2*60*60*1000;
+function loadJSON(k,def){ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?def:v; }catch(e){ return def; } }
+function saveJSON(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
+function phoneDigits(p){ return String(p||'').replace(/\D/g,''); }
+function phoneValid(p){ const d=phoneDigits(p); return d.length>=8 && d.length<=15; }
+function phoneMatch(a,b){ const da=phoneDigits(a), db=phoneDigits(b); return da && db && (da===db || da.endsWith(db) || db.endsWith(da)); }
+function genOTP(){ return String(Math.floor(100000+Math.random()*900000)); }
+function genProvCode(){ const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=chars[Math.floor(Math.random()*chars.length)]; return 'ZL-'+s; }
+function fmtRemaining(ms){
+  if(ms<=0) return 'expiré';
+  const m=Math.floor(ms/60000), h=Math.floor(m/60);
+  return h>=1 ? `${h} h ${String(m%60).padStart(2,'0')}` : `${m} min`;
+}
+function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+
+/* ---------------- API serveur (mode réel) ---------------- */
+const LS_TOKEN='zely_token';
+let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
+let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null;
+if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
+function getToken(){ return authToken; }
+function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} }
+async function apiFetch(path,method,body){
+  const r=await fetch(path,{method:method||'GET',headers:{'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{})},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||('Erreur serveur '+r.status));
+  return j;
+}
+function stopRealSync(){ realTimers.forEach(clearInterval); realTimers=[]; }
+function pushHist(m,pos){
+  const t=pos.t?new Date(pos.t):new Date();
+  const last=m.history[m.history.length-1];
+  if(last && Math.abs(new Date(last.t)-t)<2000) return;
+  m.history.push({lat:pos.lat,lng:pos.lng,t});
+  if(m.history.length>600) m.history.splice(0,50);
+}
+function applyServerAccountToYou(a){
+  if(!a) return;
+  state.myAccountId=a.id;
+  Object.assign(MEMBERS[0],{ serverId:a.id, fn:a.prenom||a.nom||'Vous', name:'Vous', rel:'Vous',
+    photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe });
+  if(a.address&&a.address.text) MEMBERS[0].addr=a.address.text;
+  updateMeIdentity();
+}
+async function loadFamily(){
+  if(!authToken) return;
+  try{
+    const {members,circle}=await apiFetch('/api/family');
+    if(circle&&circle.name){ circleNames.famille=circle.name; }
+    const self=members.find(a=>a.id===state.myAccountId)||members.find(a=>phoneDigits(a.phone)===phoneDigits(state.session&&state.session.phone));
+    const you=MEMBERS[0];
+    if(self){
+      state.myAccountId=self.id;
+      Object.assign(you,{serverId:self.id, fn:self.prenom||self.nom||you.fn, name:'Vous', rel:'Vous',
+        photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe});
+      if(self.address&&self.address.text) you.addr=self.address.text;
+      if(self.position && Date.now()-lastSelfFixAt>10000){
+        you.pos={lat:self.position.lat,lng:self.position.lng}; you.real=true;
+        you.geoAccuracy=self.position.accuracy;
+        if(self.position.battery!=null) you.battery=self.position.battery;
+        pushHist(you,self.position);
+      }
+    }
+    const keep=new Set();
+    members.forEach(a=>{
+      if(self&&a.id===self.id) return; keep.add(a.id);
+      const fullName=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
+      const pos=a.position?{lat:a.position.lat,lng:a.position.lng}:(a.address&&a.address.lat!=null?{lat:a.address.lat,lng:a.address.lng}:POIS.maison);
+      let m=MEMBERS.find(x=>x.serverId===a.id);
+      if(!m){
+        const idx=Math.abs([...a.id].reduce((s,c)=>s+c.charCodeAt(0),0));
+        m={ id:'m_'+a.id, serverId:a.id, name:fullName, fn:a.prenom||a.nom||'Membre',
+          rel:a.relation||(a.role==='parent'?'Parent':'Membre'),
+          color:DYN_COLORS[idx%DYN_COLORS.length],
+          battery:(a.position&&a.position.battery!=null)?a.position.battery:70,
+          circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
+          addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
+          photo:a.photo||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, paused:true, speed:0, mode:'arrêté' };
+        MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position;
+        if(a.position) pushHist(m,a.position);
+      } else {
+        Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
+          photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18});
+        m.pos=pos; m.real=!!a.position;
+        if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
+          if(a.position.battery!=null) m.battery=a.position.battery; pushHist(m,a.position); }
+      }
+      m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
+      if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
+    });
+    for(let i=MEMBERS.length-1;i>=1;i--){
+      const m=MEMBERS[i];
+      if(m.serverId&&!keep.has(m.serverId)){
+        if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; }
+        if(state.selected===m.id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
+        MEMBERS.splice(i,1);
+      }
+    }
+    applyCircleNames(); syncMarkers(); renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
+    if(state.selected) updateSheet();
+  }catch(e){ /* serveur injoignable : on garde l'état actuel */ }
+}
+async function loadPlacesServer(){
+  if(!authToken) return;
+  try{
+    const {places:pl}=await apiFetch('/api/places');
+    if(Array.isArray(pl)){ places=pl; try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
+      drawPlaces(); drawPerimeter(); renderPlaces(); }
+  }catch(e){}
+}
+async function loadInvitesServer(){
+  if(!authToken||!isParentLike()) return;
+  try{
+    const {invites}=await apiFetch('/api/invites');
+    invitations=invites; saveJSON(LS_INV,invitations); renderPending();
+  }catch(e){}
+}
+async function loadMessagesServer(after){
+  if(!authToken) return;
+  try{
+    const {messages}=await apiFetch('/api/messages?after='+(after||0));
+    messages.forEach(msg=>{
+      lastMsgT=Math.max(lastMsgT,msg.t);
+      if(state.chat.some(c=>c._sid===msg.id)) return;
+      const mine=msg.accountId===state.myAccountId;
+      let to='all';
+      if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
+      pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
+      const c=state.chat[state.chat.length-1]; if(c) c._sid=msg.id;
+    });
+    saveChat();
+  }catch(e){}
+}
+function startRealSync(){
+  stopRealSync();
+  state.chat=[]; lastMsgT=0; saveChat();
+  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0);
+  realTimers.push(setInterval(loadFamily,5000));
+  realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT),8000));
+  realTimers.push(setInterval(loadInvitesServer,30000));
+}
+function enterRealApp(message){
+  $('#authGate').classList.add('hidden');
+  updateAccountInfo(); updateMeIdentity();
+  startRealSync();
+  setTimeout(()=>{ map.invalidateSize(); },80);
+  setTimeout(()=>fitFamily(),900);
+  setTimeout(()=>startRealGeo(),500);
+  if(message) setTimeout(()=>toast(message[0],message[1]||''),350);
+}
+async function sendPositionToServer(lat,lng,acc,speed){
+  if(!authToken) return;
+  const now=Date.now();
+  if(lastPosSent&&now-lastPosSentAt<8000&&haversine({lat,lng},lastPosSent)<25) return;
+  lastPosSentAt=now; lastPosSent={lat,lng};
+  try{ await apiFetch('/api/positions','POST',{lat,lng,accuracy:acc,speed,battery:devBattery}); }catch(e){}
+}
+
+state.session = loadJSON(LS_SESSION, null);          // {role:'parent'|'member', phone}
+let pendingOtp = loadJSON(LS_OTP, null);             // {phone, code, expiresAt, attempts, lastSentAt}
+let invitations = loadJSON(LS_INV, []);              // membres ajoutés par le parent
+const DEFAULT_YOU = { fn:'Alex', name:'Vous', rel:'Vous', photo:null, phone:null };
+let amPhotoData = null;
+
+function showAuthStep(name){
+  ['Role','ParentPhone','ParentOtp','Member'].forEach(s=>$('#authStep'+s).classList.toggle('hidden', s.toLowerCase()!==name.toLowerCase() && s!==name));
+  const mapStep={role:'authStepRole',parentPhone:'authStepParentPhone',parentOtp:'authStepParentOtp',member:'authStepMember'};
+  Object.values(mapStep).forEach(id=>$('#'+id).classList.add('hidden'));
+  $('#'+mapStep[name]).classList.remove('hidden');
+}
+function authError(id,msg){ const el=$(id); if(!msg){ el.classList.add('hidden'); return; } el.textContent=msg; el.classList.remove('hidden'); }
+function updateAccountInfo(){
+  const s=state.session, el=$('#accountInfo'); if(!el) return;
+  if(!s){ el.textContent='Non connecté'; return; }
+  if(s.role==='parent'){ const a=parentAccountOf(s.phone); const nm=a?[a.prenom,a.nom].filter(Boolean).join(' '):''; el.textContent=`Connecté comme Parent · ${nm?nm+' · ':''}${s.phone||''}`; }
+  else if(s.role==='member') el.textContent=`Connecté comme Membre · ${s.phone||''} (rejoint avec un code provisoire)`;
+  else el.textContent='Mode démo (sans compte)';
+}
+function enterApp(message){
+  $('#authGate').classList.add('hidden');
+  updateAccountInfo(); updateMeIdentity();
+  if(authToken) startRealSync();
+  setTimeout(()=>{ map.invalidateSize(); fitFamily(); },80);
+  setTimeout(()=>startRealGeo(),500); // active le GPS réel (PC / téléphone)
+  if(message) toast(message[0], message[1]||'');
+}
+function logout(){
+  stopRealSync(); setToken(null);
+  state.session=null; saveJSON(LS_SESSION,null);
+  try{ localStorage.removeItem(LS_CHAT); }catch(e){}
+  location.reload();
+}
+function applyDefaultYou(){
+  Object.assign(MEMBERS[0], { fn:DEFAULT_YOU.fn, name:DEFAULT_YOU.name, rel:DEFAULT_YOU.rel, photo:null, phone:null, age:null, sexe:null });
+}
+function applyParentProfile(acct){
+  if(!acct){ applyDefaultYou(); return; }
+  Object.assign(MEMBERS[0], { fn:acct.prenom||'Alex', name:'Vous', rel:'Vous', photo:acct.photo||null, phone:acct.phone||null, age:acct.age!=null?acct.age:null, adult18:!!acct.confirmed18, sexe:null });
+}
+function parentAccountOf(phone){
+  return loadJSON(LS_ACCOUNTS,[]).find(a=>phoneMatch(a.phone,phone))||null;
+}
+function applyMemberIdentity(inv){
+  const fn = inv.prenom || inv.nom || 'Membre';
+  Object.assign(MEMBERS[0], { fn, name:[inv.prenom,inv.nom].filter(Boolean).join(' ')||'Vous (membre)', rel:'Vous',
+    photo:inv.photo||null, phone:inv.phone, age:inv.age, adult18:!!inv.adult18, sexe:inv.sexe });
+}
+function updateMeIdentity(){
+  const you=MEMBERS[0];
+  const av=$('#meCard .me-avatar');
+  if(av){ av.innerHTML=avatarInner(you); av.style.setProperty('--c',you.color); }
+}
+
+/* ----- Parent : OTP ----- */
+let acctPhotoData=null, acctAddrMarker=null;
+function acctAddrMode(){ const r=document.querySelector('input[name="acctAddrMode"]:checked'); return r?r.value:'manuelle'; }
+function resolvedAccountAddress(){
+  const mode=acctAddrMode();
+  if(mode==='manuelle'){ const t=$('#acctAddressText').value.trim(); return t?{text:t,source:'manuelle'}:null; }
+  return state.accountAddr;
+}
+function updateAcctAddrSelected(){
+  const el=$('#acctAddrSelected');
+  if(state.accountAddr){ el.textContent='📍 Adresse choisie : '+state.accountAddr.text; el.classList.remove('hidden'); }
+  else el.classList.add('hidden');
+}
+async function reverseGeocode(lat,lng){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=fr`);
+    const j=await r.json();
+    if(j && j.display_name) return j.display_name;
+  }catch(e){}
+  const nearCasa = lat>33.2 && lat<33.9 && lng>-8.0 && lng<-7.2;
+  return nearCasa ? addrFor(lat,lng) : `Coordonnées ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+$$('input[name="acctAddrMode"]').forEach(r=>r.addEventListener('change',()=>{
+  const m=acctAddrMode();
+  $('#acctAddrManualWrap').classList.toggle('hidden', m!=='manuelle');
+  $('#acctAddrGpsWrap').classList.toggle('hidden', m!=='gps');
+  $('#acctAddrMapWrap').classList.toggle('hidden', m!=='carte');
+  updateAcctAddrSelected();
+}));
+$('#acctPhoto').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ acctPhotoData=await fileToSmallDataURL(f);
+    $('#acctPhotoPreview').innerHTML=`<img src="${acctPhotoData}" alt="">`;
+    $('#acctPhotoName').textContent='Photo : '+f.name;
+  }catch(err){ authError('#parentError','Photo illisible, réessayez avec une autre image.'); }
+});
+$('#btnDetectAddr').onclick=()=>{
+  const st=$('#acctAddrStatus');
+  if(!navigator.geolocation){ st.textContent='Géolocalisation non disponible sur cet appareil. Choisissez la saisie manuelle ou la carte.'; return; }
+  st.textContent='Détection de votre position en cours…';
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const lat=p.coords.latitude, lng=p.coords.longitude;
+    const text=await reverseGeocode(lat,lng);
+    state.accountAddr={text,lat,lng,source:'gps'};
+    st.textContent='Position détectée ✓'; updateAcctAddrSelected();
+  },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou choisissez la carte / la saisie manuelle.'; },{enableHighAccuracy:true,timeout:10000});
+};
+$('#btnPickAddrMap').onclick=()=>{
+  state.pickingAddr=true;
+  $('#authGate').classList.add('hidden');
+  setTimeout(()=>map.invalidateSize(),60);
+  toast('📍 Choisissez votre adresse','Touchez l’emplacement de votre domicile sur la carte.');
+  map.once('click', async e=>{
+    state.pickingAddr=false;
+    const text=await reverseGeocode(e.latlng.lat,e.latlng.lng);
+    state.accountAddr={text,lat:e.latlng.lat,lng:e.latlng.lng,source:'carte'};
+    if(acctAddrMarker) map.removeLayer(acctAddrMarker);
+    acctAddrMarker=L.marker([e.latlng.lat,e.latlng.lng]).addTo(map).bindPopup('<b>Mon adresse</b><br>'+text).openPopup();
+    updateAcctAddrSelected();
+    $('#authGate').classList.remove('hidden');
+    showAuthStep('parentPhone');
+    setTimeout(()=>map.invalidateSize(),60);
+    toast('📍 Adresse choisie sur la carte', text.slice(0,80));
+  });
+};
+let parentAuthMode='signup';
+function setParentAuthMode(mode){
+  parentAuthMode=mode;
+  const login=mode==='login';
+  ['acctPhotoRow','acctNameRow','acctAddrBox','acct18Row'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
+  $('#btnParentSendOtp').textContent=login?'Se connecter':'Créer mon compte';
+  $('#toggleParentLogin').textContent=login?'Pas encore de compte ? Créer un compte Parent':'J’ai déjà un compte — Se connecter';
+  const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
+  const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion Parent':'Créer mon compte Parent';
+}
+async function submitParentAuth(){
+  const phone=$('#parentPhone').value.trim();
+  const password=$('#acctPassword').value;
+  authError('#parentError','');
+  if(!phoneValid(phone)){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return; }
+  if(password.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return; }
+  try{
+    let r;
+    if(parentAuthMode==='login'){
+      r=await apiFetch('/api/auth/login','POST',{phone,password});
+    } else {
+      const prenom=$('#acctPrenom').value.trim(), nom=$('#acctNom').value.trim();
+      if(!prenom){ authError('#parentError','Le prénom est requis.'); $('#acctPrenom').focus(); return; }
+      if(!nom){ authError('#parentError','Le nom est requis.'); $('#acctNom').focus(); return; }
+      const address=resolvedAccountAddress();
+      if(!address){ authError('#parentError', acctAddrMode()==='manuelle' ? 'Votre adresse est requise : saisissez-la.' : 'Votre adresse est requise : détectez votre position ou choisissez-la sur la carte.'); return; }
+      if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
+      let addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
+      if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
+      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true});
+      try{ localStorage.removeItem(LS_ACCOUNT_DRAFT); }catch(e){}
+      try{ localStorage.removeItem(LS_OTP); }catch(e){}
+    }
+    setToken(r.token);
+    state.session={ role:'parent', phone }; saveJSON(LS_SESSION,state.session);
+    applyServerAccountToYou(r.account);
+    enterRealApp(parentAuthMode==='login'?['👨‍👩‍👧 Bon retour']:['🎉 Compte Parent créé','Votre cercle est prêt : ajoutez vos membres dans l’onglet Membres.']);
+  }catch(e){ authError('#parentError', e.message||'Connexion au serveur impossible. Vérifiez que le serveur Zely Live est démarré.'); }
+}
+function sendParentOtp(){ return submitParentAuth(); }
+function verifyParentOtp(){ return submitParentAuth(); } // l'étape OTP n'est plus utilisée (mot de passe)
+function updateOtpCountdowns(){
+  const btn=$('#btnResendOtp'); if(!btn) return;
+  if(!pendingOtp){ $('#otpCountdown').textContent='—'; return; }
+  const left=pendingOtp.expiresAt-Date.now();
+  const s=Math.max(0,Math.ceil(left/1000));
+  $('#otpCountdown').textContent = left<=0 ? 'expiré' : `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  const cool=Math.max(0,Math.ceil((pendingOtp.lastSentAt+30000-Date.now())/1000));
+  btn.disabled = cool>0; btn.textContent = cool>0 ? `Renvoyer le code (${cool} s)` : 'Renvoyer le code';
+}
+$('#roleParent').onclick=()=>showAuthStep('parentPhone');
+$('#roleMember').onclick=()=>showAuthStep('member');
+$$('[data-auth-back]').forEach(b=>b.onclick=()=>showAuthStep(b.dataset.authBack));
+$('#btnParentSendOtp').onclick=sendParentOtp;
+$('#btnVerifyOtp').onclick=verifyParentOtp;
+$('#otpInput').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
+$('#otpInput').addEventListener('keydown',e=>{ if(e.key==='Enter') verifyParentOtp(); });
+$('#btnResendOtp').onclick=()=>submitParentAuth();
+$('#toggleParentLogin').onclick=()=>setParentAuthMode(parentAuthMode==='login'?'signup':'login');
+$('#btnLogout').onclick=logout;
+$('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
+$('#btnSwitchTest').onclick=()=>{ logout(); toast('Changer de rôle','Choisissez Parent ou Membre sur l’écran de connexion.'); };
+
+/* ----- Membre : numéro + code provisoire (2 h) ----- */
+let memberAuthMode='join';
+function setMemberAuthMode(mode){
+  memberAuthMode=mode;
+  const login=mode==='login';
+  const row=$('#memberCodeRow'); if(row) row.classList.toggle('hidden',login);
+  $('#btnMemberJoin').textContent=login?'Se connecter':'Rejoindre ma famille';
+  $('#toggleMemberLogin').textContent=login?'Première connexion ? Rejoindre avec un code provisoire':'Déjà membre ? Se connecter avec mon mot de passe';
+}
+async function joinAsMember(){
+  const phone=$('#memberPhone').value.trim();
+  const password=$('#memberPassword').value;
+  authError('#memberError','');
+  if(!phoneValid(phone)){ authError('#memberError','Numéro de téléphone invalide. Entrez le numéro que votre parent a inscrit pour vous.'); return; }
+  if(password.length<6){ authError('#memberError','Mot de passe trop court (6 caractères minimum). Choisissez-en un pour protéger votre compte.'); return; }
+  try{
+    if(memberAuthMode==='login'){
+      const r=await apiFetch('/api/auth/login','POST',{phone,password});
+      setToken(r.token);
+      state.session={ role:r.account.role||'member', phone }; saveJSON(LS_SESSION,state.session);
+      applyServerAccountToYou(r.account);
+      enterRealApp(['🎉 Bon retour !','Votre famille Zely Live est à jour.']);
+      return;
+    }
+    const code=$('#memberCode').value.trim().toUpperCase();
+    if(!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
+    const r=await apiFetch('/api/auth/join','POST',{phone,code,password});
+    setToken(r.token);
+    state.session={ role:'member', phone }; saveJSON(LS_SESSION,state.session);
+    applyServerAccountToYou(r.account);
+    enterRealApp(['🎉 Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
+  }catch(e){ authError('#memberError', e.message||'Connexion au serveur impossible.'); }
+}
+$('#toggleMemberLogin').onclick=()=>setMemberAuthMode(memberAuthMode==='login'?'join':'login');
+$('#btnMemberJoin').onclick=joinAsMember;
+
+/* ----- Parent : ajouter un membre -> code provisoire 2 h ----- */
+const DYN_PRESETS=[
+  { itinerary:route('maison','ecole','parc','maison'), startKey:'maison', speedKmh:34 },
+  { itinerary:route('maison','parc','ecole','maison'), startKey:'parc', speedKmh:42 },
+  { itinerary:route('maison','travail','parc','maison'), startKey:'maison', speedKmh:50 },
+  { itinerary:route('maison','ecole','maison'), startKey:'ecole', speedKmh:28 },
+];
+const DYN_COLORS=['#0891b2','#65a30d','#c026d3','#0284c7','#db2777','#059669'];
+function inviteDisplayName(inv){ return [inv.prenom,inv.nom].filter(Boolean).join(' ') || 'Membre'; }
+function inviteToMember(inv){
+  const idx=Math.abs([...inv.id].reduce((a,c)=>a+c.charCodeAt(0),0))%DYN_PRESETS.length;
+  const preset=DYN_PRESETS[idx];
+  const isAdult = !!inv.adult18 || (inv.age!=null && inv.age>=18);
+  return { id:'dyn_'+inv.id, dyn:true, inviteId:inv.id,
+    name:inviteDisplayName(inv), fn:inv.prenom||inv.nom||'Membre', rel:inv.relation||'Membre',
+    color:DYN_COLORS[idx%DYN_COLORS.length], battery:60+Math.round(Math.random()*35),
+    circle:['famille'], itinerary:preset.itinerary, speedKmh:preset.speedKmh, startKey:preset.startKey,
+    addr:'12 Rue des Lilas, Casablanca', phone:inv.phone, age:inv.age, adult18:!!inv.adult18, sexe:inv.sexe, photo:inv.photo||null,
+    driver:isAdult, _replies:['👌','Bien reçu !','Je suis en route 🚗','Parfait, merci !'] };
+}
+function backfillFor(m){
+  let idx=m.itinerary.findIndex(p=>p.lat===POIS[m.startKey].lat); if(idx<0) idx=0;
+  let t=Math.random()*.8; const h=96;
+  for(let i=0;i<h;i++){
+    const from=m.itinerary[idx%m.itinerary.length], to=m.itinerary[(idx+1)%m.itinerary.length];
+    t+=.03+Math.random()*.04; if(t>=1){ t=0; idx++; }
+    const cur=interpolate(from,to,Math.min(t,1));
+    m.history.push({lat:cur.lat,lng:cur.lng,t:new Date(Date.now()-(h-i)*15*60*1000)});
+  }
+}
+function rebuildDynamics(){
+  if(authToken) return; // mode réel : la famille vient du serveur (loadFamily)
+  for(let i=MEMBERS.length-1;i>=0;i--){
+    if(MEMBERS[i].dyn){ const id=MEMBERS[i].id; if(markers[id]){ map.removeLayer(markers[id]); delete markers[id]; } MEMBERS.splice(i,1); }
+  }
+  invitations.filter(inv=>inv.status==='joined').forEach(inv=>{
+    if(state.session && state.session.role==='member' && state.session.inviteId===inv.id) return; // c'est "Vous"
+    const m=inviteToMember(inv); MEMBERS.push(m); initAgent(m,m.startKey); backfillFor(m);
+    if(m.driver) driverStats[m.id]={ dist:Math.round(80+Math.random()*300), top:55+Math.round(Math.random()*35), brakes:Math.round(Math.random()*3), accel:Math.round(Math.random()*2), phone:Math.round(Math.random()*2) };
+  });
+  applyMemberLabels();
+  fillHistMembers(); fillChatRecipients();
+}
+function showProvCode(inv){
+  $('#amStepForm').classList.add('hidden'); $('#amStepCode').classList.remove('hidden');
+  $('#provCodeValue').textContent=inv.code;
+  $('#provCodeMeta').textContent=`Pour ${inviteDisplayName(inv)} · ${inv.phone} · valide jusqu’à ${fmtClock(inv.expiresAt)} (2 h)`;
+  const msg=`Rejoins notre famille sur Zely Live : installe l'app, choisis "Je suis un membre", entre ton numéro ${inv.phone} et le code provisoire ${inv.code} (valide 2 h, jusqu'à ${fmtClock(inv.expiresAt)}).`;
+  $('#btnCopyProvMsg').dataset.msg=msg;
+  $('#provSmsLink').href='sms:'+encodeURIComponent(phoneDigits(inv.phone))+'?&body='+encodeURIComponent(msg);
+  state._lastProvInv=inv;
+}
+function resetAddMemberForm(){
+  ['amPrenom','amNom','amAge','amPhone'].forEach(id=>$('#'+id).value='');
+  $('#am18').checked=false;
+  $('#amSexe').value=''; $('#amRelation').value='Fils';
+  amPhotoData=null; $('#amPhoto').value='';
+  $('#memberPhotoPreview').textContent='?'; $('#memberPhotoPreview').innerHTML='?';
+  $('#amPhotoName').textContent='Aucune photo — initiale affichée sur la carte.';
+  authError('#amError','');
+  $('#amStepForm').classList.remove('hidden'); $('#amStepCode').classList.add('hidden');
+}
+function syncAdultFromAge(ageEl, chkEl){
+  if(!ageEl||!chkEl) return;
+  ageEl.addEventListener('input',()=>{ const v=parseInt(ageEl.value,10); if(!isNaN(v)) chkEl.checked=v>=18; });
+}
+syncAdultFromAge($('#amAge'), $('#am18'));
+syncAdultFromAge($('#meAge'), $('#me18'));
+/* « + Ajouter un membre » : affiché uniquement dans la vue Membres (#btnAddMemberFromView) */
+$('#amPhoto').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ amPhotoData=await fileToSmallDataURL(f);
+    $('#memberPhotoPreview').innerHTML=`<img src="${amPhotoData}" alt="">`;
+    $('#amPhotoName').textContent='Photo : '+f.name;
+  }catch(err){ authError('#amError','Photo illisible, réessayez avec une autre image.'); }
+});
+function fileToSmallDataURL(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{ const c=document.createElement('canvas'); const s=Math.min(1,200/Math.max(img.width,img.height)||1);
+      c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',.82)); };
+    img.onerror=rej; img.src=url;
+  });
+}
+$('#btnCreateMember').onclick=async()=>{
+  const phone=$('#amPhone').value.trim();
+  if(!phone){ authError('#amError','Le numéro de téléphone est obligatoire (seul champ requis).'); $('#amPhone').focus(); return; }
+  if(!phoneValid(phone)){ authError('#amError','Numéro invalide (8 à 15 chiffres).'); return; }
+  const ageRaw=$('#amAge').value.trim();
+  const age=ageRaw===''?null:+ageRaw;
+  if(age!=null && (isNaN(age)||age<0||age>120)){ authError('#amError','Âge invalide (0 à 120 ans).'); return; }
+  const adult18=$('#am18').checked || (age!=null&&age>=18);
+  if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='joined')){ authError('#amError','Ce numéro est déjà membre du cercle.'); return; }
+  if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='pending'&&Date.now()<=i.expiresAt)){ authError('#amError','Une invitation est déjà en cours pour ce numéro. Voir « En attente de connexion » ci-dessous (vous pouvez y renvoyer un code).'); return; }
+  try{
+    const r=await apiFetch('/api/invite','POST',{phone, prenom:$('#amPrenom').value.trim()||null, nom:$('#amNom').value.trim()||null,
+      age, adult18, sexe:$('#amSexe').value||null, relation:$('#amRelation').value||null, photo:amPhotoData});
+    invitations.push(r.invite); saveJSON(LS_INV,invitations);
+    showProvCode(r.invite); renderPending(); renderMembersView();
+    addAlert('place',`Invitation créée pour ${inviteDisplayName(r.invite)}`,`Code provisoire valable 2 h · ${phone}`);
+    toast('Code provisoire créé',`À donner au membre · expire à ${fmtClock(r.invite.expiresAt)}`);
+  }catch(e){ authError('#amError', e.message||'Création impossible (serveur injoignable).'); }
+};
+$('#btnCopyProvCode').onclick=async()=>{ const inv=state._lastProvInv; if(!inv) return; try{ await navigator.clipboard.writeText(inv.code);}catch(e){} toast('Code copié',inv.code); };
+$('#btnCopyProvMsg').onclick=async()=>{ try{ await navigator.clipboard.writeText($('#btnCopyProvMsg').dataset.msg||'');}catch(e){} toast('Message copié','Collez-le dans SMS / WhatsApp pour le membre.'); };
+
+/* ----- Parent : nommer son réseau / sa famille, renommer un membre ----- */
+const LS_CIRCLES='zely_circle_names', LS_LABELS='zely_member_labels';
+let circleNames = loadJSON(LS_CIRCLES, { famille:'Famille Moreau', amis:'Amis proches', travail:'Travail' });
+let memberLabels = loadJSON(LS_LABELS, {});
+const CIRCLE_ICONS = { famille:'🏠 ', amis:'👥 ', travail:'💼 ' };
+function isParentLike(){ return !state.session || state.session.role==='parent'; }
+function applyCircleNames(){
+  const sel=$('#circleSelect'); if(!sel) return;
+  [...sel.options].forEach(o=>{ o.textContent=(CIRCLE_ICONS[o.value]||'')+(circleNames[o.value]||o.value); });
+  if(circleNames[state.circle]) sel.value=state.circle;
+  const cur=circleNames[state.circle]||sel.value;
+  const h=$('#chatFamilyName'); if(h) h.textContent=cur;
+  const mh=$('#membersNetworkName'); if(mh) mh.textContent=cur;
+  document.title=cur+' · Zely Live';
+}
+function applyMemberLabels(){
+  if(authToken) return; // mode réel : identités gérées par le serveur
+  if(typeof memberLabels==='undefined') return;
+  MEMBERS.forEach(m=>{ const lab=memberLabels[m.id]; if(!lab) return;
+    if(m.id==='vous' && state.session && state.session.role!=='demo') return; // Parent/Membre : identité = compte/invitation
+    Object.assign(m, lab); });
+  updateMeIdentity();
+}
+$('#btnRenameCircle').onclick=()=>{
+  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent',`Seul le parent peut renommer le réseau « ${circleNames[state.circle]||''} ».`); return; }
+  $('#renameCircleFor').textContent=circleNames[state.circle]||'';
+  $('#renameCircleInput').value=circleNames[state.circle]||'';
+  authError('#renameCircleError','');
+  openModal('renameModal');
+  setTimeout(()=>{ $('#renameCircleInput').focus(); $('#renameCircleInput').select(); },60);
+};
+$('#btnSaveCircleName').onclick=()=>{
+  const name=$('#renameCircleInput').value.trim();
+  if(!name){ authError('#renameCircleError','Le nom du réseau est obligatoire.'); return; }
+  circleNames[state.circle]=name; saveJSON(LS_CIRCLES,circleNames);
+  applyCircleNames(); closeModal('renameModal');
+  addAlert('place',`Réseau renommé : ${name}`,`Renommé par le Parent`);
+  toast('✎ Réseau renommé',`« ${name} » s’affiche partout dans l’application.`);
+};
+let renamingMemberId=null;
+$('#sheetRename').onclick=()=>{
+  const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
+  if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut renommer un membre (vous pouvez renommer votre propre profil).'); return; }
+  renamingMemberId=m.id;
+  $('#renameMemberFor').textContent=m.name;
+  const parts=String(m.name).trim().split(/\s+/);
+  $('#rmPrenom').value=m.fn||parts[0]||'';
+  $('#rmNom').value=parts.length>1?parts.slice(1).join(' '):'';
+  openModal('renameMemberModal');
+};
+$('#btnSaveMemberName').onclick=()=>{
+  const m=MEMBERS.find(x=>x.id===renamingMemberId); if(!m) return;
+  const prenom=$('#rmPrenom').value.trim(), nom=$('#rmNom').value.trim();
+  const fn=prenom||nom||m.fn, name=[prenom,nom].filter(Boolean).join(' ')||fn;
+  memberLabels[m.id]={ fn, name }; saveJSON(LS_LABELS,memberLabels);
+  Object.assign(m,{fn,name});
+  closeModal('renameMemberModal'); renderMembers(); renderRail(); fillHistMembers(); selectMember(m.id,false);
+  toast('✎ Membre renommé',`${name} sur la carte et dans la liste.`);
+};
+
+/* ----- Membres en attente (vue Parent) ----- */
+function renderPending(){
+  const sec=$('#pendingSection'), list=$('#pendingList'); if(!sec) return;
+  const pend=invitations.filter(i=>i.status==='pending');
+  sec.classList.toggle('hidden', pend.length===0);
+  $('#pendingCount').textContent=pend.length;
+  list.innerHTML='';
+  pend.forEach(inv=>{
+    const name=inviteDisplayName(inv);
+    const d=document.createElement('div'); d.className='pending-card';
+    d.innerHTML=`
+      <div class="m-avatar" style="--c:#b45309">${inv.photo?`<img src="${inv.photo}" alt="">`:(inv.prenom||inv.nom||'?')[0].toUpperCase()}</div>
+      <div class="m-main"><div class="m-name" style="font-size:15px">${name}</div>
+        <div class="m-status">${inv.phone} · ${inv.relation||'Membre'}${adultLabel(inv)?' · '+adultLabel(inv):''}</div>
+        <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="ghost-btn" data-act="resend" style="padding:7px 10px;font-size:12px">Nouveau code</button>
+        <button class="ghost-btn" data-act="cancel" style="padding:7px 10px;font-size:12px;color:#dc2626">Annuler</button>
+      </div>`;
+    d.querySelector('[data-act=resend]').onclick=async()=>{
+      if(authToken){ try{ const r=await apiFetch('/api/invites/'+inv.id+'/resend','POST',{}); Object.assign(inv,r.invite); }catch(e){ toast('Erreur',e.message); return; } }
+      else { inv.code=genProvCode(); inv.expiresAt=Date.now()+PROV_TTL_MS; }
+      saveJSON(LS_INV,invitations);
+      renderPending(); openModal('addMemberModal'); showProvCode(inv);
+      toast('Nouveau code provisoire',`Valable 2 h · jusqu’à ${fmtClock(inv.expiresAt)}`);
+    };
+    d.querySelector('[data-act=cancel]').onclick=async()=>{
+      if(authToken){ try{ await apiFetch('/api/invites/'+inv.id,'DELETE'); }catch(e){ toast('Erreur',e.message); return; } }
+      invitations=invitations.filter(x=>x.id!==inv.id); saveJSON(LS_INV,invitations); renderPending();
+      toast('Invitation annulée',`${name} · ${inv.phone}`);
+    };
+    list.appendChild(d);
+  });
+  updatePendingCountdowns();
+}
+function resetAddMemberFormKeepCode(inv){ /* le formulaire sera rouvert vierge à la prochaine ouverture */ }
+function updatePendingCountdowns(){
+  $$('[data-pending-exp]').forEach(el=>{
+    const left=+el.dataset.pendingExp-Date.now();
+    el.textContent = left<=0 ? 'expiré — cliquez « Nouveau code »' : `expire dans ${fmtRemaining(left)} (à ${fmtClock(+el.dataset.pendingExp)})`;
+  });
+}
+
+/* ----- Onglet Membres : voir, modifier, supprimer (Parent) ----- */
+const LS_DELETED='zely_deleted_members';
+let editingTarget=null, editPhotoData=null, editAddr=null;
+function ensureRelationOption(sel, val){
+  if(!val) return;
+  if(![...sel.options].some(o=>o.value===val)){ const o=document.createElement('option'); o.textContent=val; o.value=val; sel.appendChild(o); }
+  sel.value=val;
+}
+function renderMembersView(){
+  const wrap=$('#membersViewList'); if(!wrap) return;
+  const q=($('#searchInput').value||'').toLowerCase().trim();
+  const parent=isParentLike();
+  wrap.innerHTML='';
+  let visible=0;
+  MEMBERS.filter(inCircle).forEach(m=>{
+    if(q && !m.name.toLowerCase().includes(q)) return;
+    visible++;
+    const isYou = m.id==='vous';
+    const isDriving = !m.paused && m.speed>=40;
+    const sub=[adultLabel(m), m.sexe||null, m.phone||null].filter(Boolean).join(' · ') || 'Pas de numéro renseigné';
+    const row=document.createElement('div'); row.className='member-card'; row.dataset.memberId=m.id;
+    row.innerHTML=`
+      <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${m.offline?'off':(m.paused?'still':(m.speed>=40?'driving':''))}"></span></div>
+      <div class="m-main">
+        <div class="m-name">${m.name} <span class="m-rel">${isYou?'Vous':m.rel}</span></div>
+        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+addrOf(m)}</div>
+        <div class="m-status">${sub}</div>
+      </div>
+      <div class="m-meta">
+        <span>${fmtDist(haversine(m.pos, MEMBERS[0].pos))} de vous</span>
+        <span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>
+        <span>${m.battery}%</span>
+      </div>
+      ${(parent||isYou)?`<div class="row-actions">
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
+      </div>`:''}`;
+    row.onclick=e=>{ if(e.target.closest('[data-act]')) return; selectMember(m.id,true); };
+    const editBtn=row.querySelector('[data-act=edit]');
+    if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openMemberEditForMember(m); };
+    wrap.appendChild(row);
+  });
+  $('#membersViewCount').textContent=visible;
+  renderMembersPending();
+}
+function renderMembersPending(){
+  const sec=$('#membersPendingSection'), list=$('#membersPendingList'); if(!sec) return;
+  const pend=invitations.filter(i=>i.status==='pending');
+  sec.classList.toggle('hidden', pend.length===0);
+  $('#membersPendingCount').textContent=pend.length;
+  list.innerHTML='';
+  pend.forEach(inv=>{
+    const name=inviteDisplayName(inv);
+    const d=document.createElement('div'); d.className='pending-card';
+    d.innerHTML=`
+      <div class="m-avatar" style="--c:#b45309">${inv.photo?`<img src="${inv.photo}" alt="">`:(inv.prenom||inv.nom||'?')[0].toUpperCase()}</div>
+      <div class="m-main"><div class="m-name" style="font-size:15px">${name}</div>
+        <div class="m-status">${inv.phone} · ${inv.relation||'Membre'}${adultLabel(inv)?' · '+adultLabel(inv):''}</div>
+        <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
+      </div>
+      <div class="row-actions">
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
+        <button class="ghost-btn small-btn" data-act="resend">Nouveau code</button>
+        <button class="ghost-btn small-btn danger-ghost" data-act="cancel">Supprimer</button>
+      </div>`;
+    d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
+    d.querySelector('[data-act=resend]').onclick=async()=>{
+      if(authToken){ try{ const r=await apiFetch('/api/invites/'+inv.id+'/resend','POST',{}); Object.assign(inv,r.invite); }catch(e){ toast('Erreur',e.message); return; } }
+      else { inv.code=genProvCode(); inv.expiresAt=Date.now()+PROV_TTL_MS; }
+      saveJSON(LS_INV,invitations);
+      renderPending(); renderMembersView(); openModal('addMemberModal'); showProvCode(inv);
+      toast('Nouveau code provisoire',`Valable 2 h · jusqu’à ${fmtClock(inv.expiresAt)}`);
+    };
+    d.querySelector('[data-act=cancel]').onclick=async()=>{
+      if(authToken){ try{ await apiFetch('/api/invites/'+inv.id,'DELETE'); }catch(e){ toast('Erreur',e.message); return; } }
+      invitations=invitations.filter(x=>x.id!==inv.id); saveJSON(LS_INV,invitations);
+      renderPending(); renderMembersView();
+      toast('Invitation supprimée',`${name} · ${inv.phone}`);
+    };
+    list.appendChild(d);
+  });
+  updatePendingCountdowns();
+}
+function setEditPhotoUI(photo){
+  editPhotoData=photo||null;
+  const prev=$('#mePhotoPreview');
+  prev.innerHTML = photo ? `<img src="${photo}" alt="">` : '?';
+}
+function fillEditForm(f){
+  $('#meTitleFor').textContent=f.title;
+  setEditPhotoUI(f.photo);
+  $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
+  $('#meAge').value=f.age!=null?f.age:''; $('#me18').checked=!!(f.adult18||(f.age!=null&&f.age>=18)); $('#meSexe').value=f.sexe||'';
+  ensureRelationOption($('#meRelation'), f.relation||'Membre');
+  $('#mePhone').value=f.phone||'';
+  $('#meAddress').value=f.address||'';
+  $('#meAgeBlock').classList.remove('hidden');
+  editAddr=(f.addressLat!=null)?{text:f.address||'',lat:f.addressLat,lng:f.addressLng}:null;
+  $('#meAddrStatus').textContent='Saisissez une adresse (monde entier) ou choisissez sur la carte — Maroc par défaut.';
+  authError('#meError','');
+  const delBtn=$('#btnDeleteMemberEdit');
+  if(delBtn){
+    const isInvite=editingTarget&&editingTarget.kind==='invite';
+    const canDel=isParentLike()&&!(editingTarget&&editingTarget.kind==='member'&&editingTarget.id==='vous');
+    delBtn.classList.toggle('hidden',!canDel);
+    delBtn.textContent=isInvite?'🗑 Supprimer cette invitation':'🗑 Supprimer ce membre';
+  }
+}
+function openMemberEditForMember(m){
+  if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
+  editingTarget={kind:'member', id:m.id};
+  if(m.dyn){
+    const inv=invitations.find(i=>i.id===m.inviteId);
+    if(inv){ fillEditForm({title:inviteDisplayName(inv), prenom:inv.prenom, nom:inv.nom, age:inv.age, adult18:inv.adult18, sexe:inv.sexe, relation:inv.relation, phone:inv.phone, photo:inv.photo, address:inv.address, addressLat:inv.addrLat, addressLng:inv.addrLng}); openModal('memberEditModal'); return; }
+  }
+  if(m.id==='vous'){
+    const acct=(state.session&&state.session.role==='parent')?parentAccountOf(state.session.phone):null;
+    const invOwn=(state.session&&state.session.role==='member')?invitations.find(i=>i.id===state.session.inviteId):null;
+    const lab=memberLabels['vous']||{};
+    const addrObj=(acct&&acct.address)?acct.address:(invOwn?{text:invOwn.address,lat:invOwn.addrLat,lng:invOwn.addrLng}:(lab.address?{text:lab.address,lat:lab.addrLat,lng:lab.addrLng}:null));
+    fillEditForm({ title:'Vous', prenom:(acct&&acct.prenom)||lab.prenom||m.fn, nom:(acct&&acct.nom)||lab.nom||'',
+      age:m.age, adult18:m.adult18, sexe:m.sexe, relation:'Vous', phone:m.phone||(acct&&acct.phone)||'', photo:acct?acct.photo:(m.photo||lab.photo),
+      address:addrObj?addrObj.text:'', addressLat:addrObj?addrObj.lat:null, addressLng:addrObj?addrObj.lng:null });
+    if(isParentLike()) $('#meAgeBlock').classList.add('hidden'); // Père / admin : pas de champ Âge sur son propre profil
+    openModal('memberEditModal'); return;
+  }
+  const lab=memberLabels[m.id]||{};
+  const parts=String(m.name).trim().split(/\s+/);
+  fillEditForm({ title:m.name, prenom:lab.prenom||m.fn||parts[0], nom:lab.nom||(parts.length>1?parts.slice(1).join(' '):''),
+    age:m.age, adult18:m.adult18, sexe:m.sexe, relation:m.rel, phone:m.phone, photo:m.photo,
+    address:lab.address||m.address||'', addressLat:(lab.addrLat!=null?lab.addrLat:m.addrLat), addressLng:(lab.addrLng!=null?lab.addrLng:m.addrLng) });
+  openModal('memberEditModal');
+}
+function openMemberEditForInvite(inv){
+  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre.'); return; }
+  editingTarget={kind:'invite', id:inv.id};
+  fillEditForm({ title:inviteDisplayName(inv), prenom:inv.prenom, nom:inv.nom, age:inv.age, adult18:inv.adult18, sexe:inv.sexe, relation:inv.relation, phone:inv.phone, photo:inv.photo, address:inv.address, addressLat:inv.addrLat, addressLng:inv.addrLng });
+  openModal('memberEditModal');
+}
+$('#mePhoto').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ setEditPhotoUI(await fileToSmallDataURL(f)); }catch(err){ authError('#meError','Photo illisible, réessayez avec une autre image.'); }
+});
+$('#meRemovePhoto').onclick=()=>setEditPhotoUI(null);
+$('#btnDeleteMemberEdit').onclick=async()=>{
+  if(!editingTarget) return;
+  if(authToken){
+    try{
+      if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'DELETE'); }
+      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'DELETE'); }
+      closeModal('memberEditModal');
+      await loadFamily(); await loadInvitesServer();
+      toast('🗑 Supprimé sur le serveur','La liste de la famille est à jour.');
+      return;
+    }catch(e){ toast('Erreur',e.message); return; }
+  }
+  if(editingTarget.kind==='invite'){
+    const inv=invitations.find(i=>i.id===editingTarget.id);
+    const name=inv?inviteDisplayName(inv):'Membre';
+    invitations=invitations.filter(i=>i.id!==editingTarget.id); saveJSON(LS_INV,invitations);
+    closeModal('memberEditModal'); renderPending(); renderMembersView();
+    toast('🗑 Invitation supprimée', name+' a été retirée.');
+    return;
+  }
+  const id=editingTarget.id;
+  closeModal('memberEditModal');
+  deleteMemberById(id);
+};
+const MOROCCO_DEFAULT=[33.5731,-7.5898]; // Casablanca, Maroc (par défaut)
+$('#btnMePickAddr').onclick=()=>{
+  closeModal('memberEditModal');
+  switchView('accueil');
+  setTimeout(()=>map.invalidateSize(),80);
+  const you=MEMBERS[0];
+  if(you.real) map.flyTo([you.pos.lat,you.pos.lng],14);
+  else if(Number.isFinite(editAddr?.lat)) map.flyTo([editAddr.lat,editAddr.lng],14);
+  else map.flyTo(MOROCCO_DEFAULT,12);
+  toast('📍 Adresse du membre','Touchez la carte pour choisir l’emplacement (monde entier).');
+  map.once('click', async e=>{
+    const lat=e.latlng.lat, lng=e.latlng.lng;
+    const text=await reverseGeocode(lat,lng);
+    editAddr={text,lat,lng};
+    openModal('memberEditModal');
+    $('#meAddress').value=text;
+    $('#meAddrStatus').textContent='Adresse choisie sur la carte ✓ — '+text.slice(0,90);
+    toast('📍 Adresse choisie', text.slice(0,80));
+  });
+};
+$('#btnMeGpsAddr').onclick=()=>{
+  const st=$('#meAddrStatus');
+  if(!navigator.geolocation){ st.textContent='Géolocalisation non disponible. Saisissez l’adresse ou choisissez sur la carte.'; return; }
+  st.textContent='Détection de votre position en cours…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=pos.coords.latitude, lng=pos.coords.longitude;
+    const text=await reverseGeocode(lat,lng);
+    editAddr={text,lat,lng};
+    $('#meAddress').value=text;
+    st.textContent='Position détectée ✓ — '+text.slice(0,90);
+    toast('⌖ Position appliquée', text.slice(0,80));
+  },()=>{ st.textContent='Localisation refusée. Autorisez-la, ou choisissez sur la carte / saisissez l’adresse.'; },{enableHighAccuracy:true,timeout:10000});
+};
+$('#btnSaveMemberEdit').onclick=async()=>{
+  if(!editingTarget) return;
+  const prenom=$('#mePrenom').value.trim()||null, nom=$('#meNom').value.trim()||null;
+  const ageRaw=$('#meAge').value.trim(), age=ageRaw===''?null:+ageRaw;
+  if(age!=null && (isNaN(age)||age<0||age>120)){ authError('#meError','Âge invalide (0 à 120 ans).'); return; }
+  const adult18=$('#me18').checked || (age!=null&&age>=18);
+  const sexe=$('#meSexe').value||null, relation=$('#meRelation').value||null;
+  const phone=$('#mePhone').value.trim();
+  const isInvite = editingTarget.kind==='invite';
+  if(isInvite && !phone){ authError('#meError','Le numéro de téléphone est obligatoire pour un membre invité.'); return; }
+  if(phone && !phoneValid(phone)){ authError('#meError','Numéro invalide (8 à 15 chiffres).'); return; }
+  if(phone){
+    const dupInv=invitations.some(i=>i.id!==editingTarget.id && phoneMatch(i.phone,phone));
+    if(dupInv){ authError('#meError','Ce numéro est déjà utilisé par un autre membre invité.'); return; }
+  }
+  // Adresse : Maroc par défaut (géocodage limité au Maroc si saisie à la main)
+  const address=$('#meAddress').value.trim()||null;
+  let addrLat=(editAddr&&editAddr.text===address)?editAddr.lat:null;
+  let addrLng=(editAddr&&editAddr.text===address)?editAddr.lng:null;
+  if(address && addrLat==null){
+    const g=await geocodeAddressSmart(address);
+    if(g){ addrLat=g.lat; addrLng=g.lng; }
+  }
+  const fn=prenom||nom||'Membre', name=[prenom,nom].filter(Boolean).join(' ')||fn;
+  if(authToken){
+    try{
+      const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
+      if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
+      else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
+      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); }
+      closeModal('memberEditModal');
+      await loadFamily(); await loadInvitesServer();
+      renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();
+      if(state.selected) selectMember(state.selected,false);
+      toast('✎ Modifié sur le serveur', name);
+      return;
+    }catch(e){ authError('#meError', e.message||'Enregistrement impossible.'); return; }
+  }
+  if(editingTarget.kind==='invite'){
+    const inv=invitations.find(i=>i.id===editingTarget.id); if(!inv) return;
+    Object.assign(inv,{prenom,nom,age,adult18,sexe,relation,phone,photo:editPhotoData,address,addrLat,addrLng});
+    saveJSON(LS_INV,invitations);
+    toast('✎ Membre modifié',`${inviteDisplayName(inv)} · ${phone}`);
+  } else {
+    const m=MEMBERS.find(x=>x.id===editingTarget.id); if(!m) return;
+    if(m.id==='vous'){
+      Object.assign(m,{fn,name,age,adult18,sexe,rel:'Vous',phone:phone||m.phone,photo:editPhotoData,address});
+      if(state.session && state.session.role==='parent'){
+        const accts=loadJSON(LS_ACCOUNTS,[]); const acct=accts.find(a=>phoneMatch(a.phone,state.session.phone));
+        if(acct){ Object.assign(acct,{prenom,nom,photo:editPhotoData,confirmed18:adult18,age}); if(phone) acct.phone=phone; if(address) acct.address={text:address,lat:addrLat,lng:addrLng,source:'manuelle'}; saveJSON(LS_ACCOUNTS,accts);
+          if(phone){ state.session.phone=phone; saveJSON(LS_SESSION,state.session); } }
+      } else if(state.session && state.session.role==='member'){
+        const inv=invitations.find(i=>i.id===state.session.inviteId);
+        if(inv){ Object.assign(inv,{prenom,nom,age,adult18,sexe,photo:editPhotoData,address,addrLat,addrLng}); if(phone){ inv.phone=phone; state.session.phone=phone; saveJSON(LS_SESSION,state.session); } saveJSON(LS_INV,invitations); }
+      } else {
+        memberLabels['vous']={fn,name,prenom,nom,age,adult18,sexe,rel:'Vous',phone:phone||null,photo:editPhotoData,address,addrLat,addrLng}; saveJSON(LS_LABELS,memberLabels);
+      }
+      toast('✎ Votre profil modifié', name);
+      if(markers[m.id]) markers[m.id].setIcon(pinIcon(m));
+    } else if(m.dyn){
+      const inv=invitations.find(i=>i.id===m.inviteId);
+      if(inv){ Object.assign(inv,{prenom,nom,age,adult18,sexe,relation,phone:phone||inv.phone,photo:editPhotoData,address,addrLat,addrLng}); saveJSON(LS_INV,invitations); }
+      delete memberLabels[m.id]; saveJSON(LS_LABELS,memberLabels);
+      rebuildDynamics();
+      toast('✎ Membre modifié',name);
+    } else {
+      const fields={fn,name,age,adult18,sexe,rel:relation,phone:phone||null,photo:editPhotoData,address,addrLat,addrLng};
+      Object.assign(m,fields);
+      memberLabels[m.id]=Object.assign({},fields,{prenom,nom}); saveJSON(LS_LABELS,memberLabels);
+      toast('✎ Membre modifié',name);
+    }
+    if(markers[m.id]) markers[m.id].setIcon(pinIcon(m));
+  }
+  closeModal('memberEditModal');
+  renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();
+  if(state.selected) selectMember(state.selected,false);
+};
+function deleteMemberById(id){
+  if(authToken){ const mm=MEMBERS.find(x=>x.id===id); if(mm&&mm.serverId){ apiFetch('/api/members/'+mm.serverId,'DELETE').then(()=>loadFamily()).catch(e=>toast('Erreur',e.message)); return; } }
+  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut supprimer un membre.'); return; }
+  const idx=MEMBERS.findIndex(m=>m.id===id); if(idx<0) return;
+  const m=MEMBERS[idx], display=m.name;
+  if(markers[id]){ map.removeLayer(markers[id]); delete markers[id]; }
+  MEMBERS.splice(idx,1);
+  delete driverStats[id]; delete lowBattSent[id]; delete memberLabels[id]; saveJSON(LS_LABELS,memberLabels);
+  Object.keys(insidePlace).forEach(k=>{ if(k.startsWith(id+':')) delete insidePlace[k]; });
+  Object.keys(perimeterInside).forEach(k=>{ if(k===id) delete perimeterInside[k]; });
+  if(m.dyn){
+    invitations=invitations.filter(inv=>inv.id!==m.inviteId); saveJSON(LS_INV,invitations);
+  } else if(id!=='vous'){
+    const del=loadJSON(LS_DELETED,[]); if(!del.includes(id)) del.push(id); saveJSON(LS_DELETED,del);
+  }
+  if(state.selected===id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
+  if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
+  renderMembers(); renderRail(); renderMembersView(); renderDrivers(); fillHistMembers(); syncMarkers();
+  addAlert('place',`Membre supprimé : ${display}`,'Retiré du cercle par le Parent');
+  toast('🗑 Membre supprimé',`${display} a été retiré de la famille.`);
+}
+$('#btnAddMemberFromView').onclick=()=>{ resetAddMemberForm(); openModal('addMemberModal'); };
+
+/* ---------------- Démarrage ---------------- */
+drawPlaces(); drawPerimeter(); syncSettingsUI(); updateSysNotifStatus(); renderPlaces(); renderDrivers(); renderAlerts(); renderPending(); updateNetUI();
+if(navigator.onLine && geoQueue.length){ setTimeout(()=>flushGeoQueue(),1200); }
+// Session serveur : restaurer l'identité si un jeton valide existe
+if(authToken){
+  apiFetch('/api/me').then(r=>{
+    state.myAccountId=r.account.id;
+    state.session={ role:r.account.role, phone:r.account.phone }; saveJSON(LS_SESSION,state.session);
+    if(r.circle&&r.circle.name) circleNames.famille=r.circle.name;
+    applyServerAccountToYou(r.account);
+  }).catch(()=>{ setToken(null); state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); });
+}
+// Brouillon de création de compte (après rechargement pendant l'OTP)
+(function(){
+  const d=loadJSON(LS_ACCOUNT_DRAFT,null); if(!d) return;
+  $('#acctPrenom').value=d.prenom||''; $('#acctNom').value=d.nom||''; $('#parentPhone').value=d.phone||'';
+  if(d.photo){ acctPhotoData=d.photo; $('#acctPhotoPreview').innerHTML=`<img src="${d.photo}" alt="">`; $('#acctPhotoName').textContent='Photo enregistrée'; }
+  if(d.address && d.address.source==='manuelle'){ $('#acctAddressText').value=d.address.text||''; }
+  else if(d.address){ state.accountAddr=d.address; const r=document.querySelector(`input[name="acctAddrMode"][value="${d.address.source}"]`); if(r){ r.checked=true; r.dispatchEvent(new Event('change')); } updateAcctAddrSelected(); }
+  $('#acct18').checked=!!d.confirmed18;
+})();
+rebuildDynamics();
+applyCircleNames(); applyMemberLabels();
+renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
+syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
+if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); showAuthStep('role'); }
+else { $('#authGate').classList.add('hidden'); setTimeout(()=>toast('Bienvenue sur Zely Live','Votre famille en temps réel.'),600); setTimeout(()=>startRealGeo(),700); startRealSync(); }
+setInterval(tick,1000);
+setInterval(updateOtpCountdowns,500);
+window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
