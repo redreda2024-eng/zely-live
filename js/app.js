@@ -79,7 +79,7 @@ const map = L.map('map',{zoomControl:false}).setView([POIS.maison.lat,POIS.maiso
 L.control.zoom({position:'bottomright'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
 
-const markers = {}, placeLayers = {}, objMarkers = {};
+const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m){
@@ -355,6 +355,7 @@ function renderRail(){
     b.onclick=()=>selectMember(m.id,true); rail.appendChild(b);
   });
 }
+function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* Icônes minimalistes des lieux (maison / éducation / business), style « Menu de navigation minimaliste » */
 const PLACE_SVGS={
   '⌂':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/></svg>',
@@ -383,6 +384,7 @@ function renderPlaces(){
     card.onclick=e=>{
       if(e.target.closest('button,input,label')) return;
       map.flyTo([p.lat,p.lng],15);
+      setTimeout(()=>{ const mk=placeMarkers[p.id]; if(mk) mk.openPopup(); },700);
     };
     wrap.appendChild(card);
   });
@@ -390,12 +392,13 @@ function renderPlaces(){
 function savePlaces(){ try{ localStorage.setItem('zely_places', JSON.stringify(places)); }catch(e){} if(authToken) apiFetch('/api/places','POST',{places}).catch(()=>{}); }
 function drawPlaces(){
   Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
+  for(const k in placeMarkers) delete placeMarkers[k];
   places.forEach(p=>{
     const c=L.circle([p.lat,p.lng],{radius:p.radius,color:'#0aa877',weight:2,fillColor:'#2ee6a8',fillOpacity:.10}).addTo(map);
     const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
-      html:`<div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div>`})}).addTo(map)
-      .bindPopup(`<b>${p.name}</b><br>${p.address||addrFor(p.lat,p.lng)}<br>Rayon ${fmtRadius(p.radius)}`);
-    placeLayers[p.id]=L.layerGroup([c,mk]);
+      html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})}).addTo(map)
+      .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(p.radius)}`);
+    placeLayers[p.id]=L.layerGroup([c,mk]); placeMarkers[p.id]=mk;
   });
 }
 function renderAlerts(){
