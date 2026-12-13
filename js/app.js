@@ -102,19 +102,25 @@ function messageBeep(){
 /* ---------------- Carte ---------------- */
 const map = L.map('map',{zoomControl:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-/* Tuiles cartographiques : CARTO (gratuit sans clé) — repli automatique Esri si blocage */
-let tileErrCount=0, tileSwitched=false;
-const cartoLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:20}).addTo(map);
-cartoLayer.on('tileerror',()=>{
-  tileErrCount++;
-  if(tileErrCount>3&&!tileSwitched){
-    tileSwitched=true;
-    try{
-      map.removeLayer(cartoLayer);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri, HERE, Garmin, OpenStreetMap contributors',maxZoom:19}).addTo(map);
-    }catch(e){}
-  }
-});
+/* Tuiles cartographiques : Esri (gratuit sans clé) — replis CARTO puis OSM si blocage */
+let tileErrCount=0, tileStage=0;
+const tileLayers=[
+  {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',opts:{attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors',maxZoom:19}},
+  {url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',opts:{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:20}},
+  {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:19}}
+];
+let curTileLayer=null;
+function addTileLayer(stage){
+  curTileLayer=L.tileLayer(tileLayers[stage].url,tileLayers[stage].opts).addTo(map);
+  curTileLayer.on('tileerror',()=>{
+    tileErrCount++;
+    if(tileErrCount>3&&stage<tileLayers.length-1){
+      tileErrCount=0;
+      try{ map.removeLayer(curTileLayer); addTileLayer(stage+1); }catch(e){}
+    }
+  });
+}
+addTileLayer(0);
 
 const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;

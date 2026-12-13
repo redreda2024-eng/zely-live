@@ -52,7 +52,7 @@ passe automatiquement en HTTPS.
 
 | Fonction | État réel |
 |---|---|
-| Carte temps réel | Leaflet/OpenStreetMap mondiale, marqueurs photo des membres, étiquette batterie, rail d'avatars vertical |
+| Carte temps réel | Leaflet + tuiles Esri World Street Map (gratuit sans clé ; replis CARTO/OSM automatiques), marqueurs photo des membres, étiquette batterie, rail d'avatars vertical |
 | GPS réel | `watchPosition` haute précision, cercle de précision, adresse géocodée (Nominatim, biais position puis Maroc par défaut), envoi au serveur ~10 s |
 | Hors ligne | Positions mises en file sur l'appareil, envoyées au retour du réseau (badge + compteur) |
 | Zones sécurisées | Création/modification/suppression, rayon 100 m → 5 km **modifiable au clavier**, visualisation sur la carte, membres concernés, détection entrée/sortie **côté client et côté serveur** (hystérésis anti-clignotement, précision GPS prise en compte), alertes avec **distance du lieu** + push |
