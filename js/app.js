@@ -597,6 +597,8 @@ function switchView(name){
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
   $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
+  const mp=$('#mapPlusMenu'); if(mp&&name==='accueil') mp.classList.remove('open');
+  const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
   if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
@@ -606,7 +608,10 @@ function switchView(name){
   setTimeout(()=>map.invalidateSize(),80);
 }
 $$('#bottomNav button').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
-$$('#mapNav button').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.toggle('open'); };
+document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
+$('#btnCloseWindow').onclick=()=>switchView('accueil');
 $('#searchInput').addEventListener('input', renderMembers);
 $('#circleSelect').addEventListener('change', e=>{
   state.circle=e.target.value;
