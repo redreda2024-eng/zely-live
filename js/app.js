@@ -108,8 +108,11 @@ const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m){
-  if(m.photo) return `<img src="${m.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-  return (m.fn||m.name||'?').trim()[0].toUpperCase();
+  // Silhouette minimaliste uniforme pour une interface cohérente et professionnelle.
+  return `<svg class="avatar-illustration" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <circle cx="24" cy="17" r="8.2" fill="currentColor" opacity=".92"/>
+    <path d="M8.5 42c.8-8.1 6.9-13.1 15.5-13.1S38.7 33.9 39.5 42" fill="currentColor" opacity=".92"/>
+  </svg>`;
 }
 function pinIcon(m, opts={}){
   const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();

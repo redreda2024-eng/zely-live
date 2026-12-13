@@ -370,3 +370,16 @@ a.prov-sms{text-decoration:none;display:grid;place-items:center;color:var(--ink)
 .alert-item.phoneoff .alert-ic{background:#e5e7eb}
 .alert-item.phoneon .alert-ic{background:#dcfce7}
 .circle-select{min-width:0}
+
+
+/* Avatars professionnels uniformes */
+.avatar-illustration{display:block;width:72%;height:72%;color:#527568}
+.me-avatar,.sheet-avatar,.m-avatar,.pin-avatar,.rail-btn,.place-avatars .mini,.member-check .mini{background:#e8f0ec!important;color:#527568!important;overflow:hidden}
+.me-avatar,.sheet-avatar{border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(20,55,40,.08)}
+.m-avatar{border:1px solid #dce8e1;box-shadow:0 2px 7px rgba(20,55,40,.07)}
+.pin-avatar{border:3px solid #fff;box-shadow:0 4px 12px rgba(18,48,35,.22)}
+.pin-avatar.me{border-color:#36c99a}
+.rail-btn{border:2px solid #fff!important;box-shadow:0 4px 12px rgba(18,48,35,.2)}
+.place-avatars .mini,.member-check .mini{border:2px solid #fff}
+.sheet-avatar .avatar-illustration{width:74%;height:74%}
+.m-avatar .dot{z-index:2}
