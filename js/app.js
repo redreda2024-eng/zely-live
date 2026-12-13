@@ -629,7 +629,7 @@ $$('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
-$('#btnSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); };
+$('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); };
 $('#btnChoosePlan').onclick=()=>{ closeModal('premiumModal'); toast('◆ Zely Famille activé (démo)','Historique 30 jours · lieux illimités · SOS dispatch'); beep(1180); };
 /* Bouton "Ajouter un membre" et formulaire : voir le module Auth / Invitations ci-dessous. */
 function syncSettingsUI(){
