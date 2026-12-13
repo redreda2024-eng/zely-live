@@ -83,7 +83,7 @@ const markers = {}, placeLayers = {}, objMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m){
-  if(m.photo) return `<img src="${m.photo}" alt="">`;
+  if(m.photo) return `<img src="${m.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
   return (m.fn||m.name||'?').trim()[0].toUpperCase();
 }
 function pinIcon(m, opts={}){
