@@ -105,7 +105,7 @@ L.control.zoom({position:'bottomright'}).addTo(map);
 /* Tuiles cartographiques : OpenStreetMap en principal (chargement pendant repos, zoom max 18 — conforme à leur politique) ;
    replis automatiques Esri puis CARTO en cas de blocage. */
 let tileErrCount=0, tileSwitched=false;
-const cartoLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18,updateWhenIdle:true}).addTo(map);
+const cartoLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18,updateWhenIdle:true,keepBuffer:1}).addTo(map);
 cartoLayer.on('tileerror',()=>{
   tileErrCount++;
   if(tileErrCount>3&&!tileSwitched){
