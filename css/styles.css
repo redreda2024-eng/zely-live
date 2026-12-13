@@ -221,6 +221,8 @@ button{font:inherit;cursor:pointer}
 .net-badge{position:absolute;left:14px;bottom:52px;z-index:1100;background:#047857;color:#fff;font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:99px;box-shadow:0 4px 14px #0003}
 .net-badge.offline{background:#b45309}
 .net-badge.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fde68a;margin-right:6px;vertical-align:1px;animation:netpulse 1.4s infinite}
+.gps-banner{position:absolute;left:14px;bottom:126px;z-index:1150;display:flex;align-items:center;gap:10px;background:#7c2d12;color:#fff;font-size:12.5px;font-weight:700;padding:9px 12px;border-radius:99px;box-shadow:0 8px 22px rgba(0,0,0,.28);max-width:min(420px,88vw)}
+.gps-banner button{border:none;background:#fff;color:#7c2d12;font-weight:800;font-size:12px;padding:6px 12px;border-radius:99px;cursor:pointer}
 @keyframes netpulse{0%,100%{opacity:1}50%{opacity:.35}}
 .sms-fallback{display:block;text-align:center;text-decoration:none;margin-top:10px}
 .leaflet-container{font:inherit}
@@ -357,6 +359,8 @@ a.prov-sms{text-decoration:none;display:grid;place-items:center;color:var(--ink)
 .pin-avatar{overflow:hidden}
 .sheet-avatar{overflow:hidden}
 .rail-btn{overflow:hidden;padding:0}
+.rail-btn.unknown{opacity:.55;filter:grayscale(.75)}
+.rail-btn.unknown::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed #fff9}
 .rail-btn img{border-radius:50%}
 #btnRenameCircle{align-self:center;flex:0 0 auto}
 .m-avatar .dot.off{background:#111827}

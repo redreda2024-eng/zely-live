@@ -323,10 +323,12 @@ function checkDrivingEvents(m){
 
 /* ---------------- Rendu : membres ---------------- */
 function addrOf(m){
+  if(m.posUnknown) return 'Position inconnue';
   if(m.real) return m.realAddr || `GPS ${m.pos.lat.toFixed(5)}, ${m.pos.lng.toFixed(5)}`;
   return addrFor(m.pos.lat,m.pos.lng);
 }
 function statusText(m){
+  if(m.posUnknown) return '📍 Position inconnue — pas encore de signal';
   if(m.real) return `GPS réel${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
   if(m.offline) return `Téléphone éteint · dernière position : ${addrFor(m.pos.lat,m.pos.lng)}`;
   if(m.paused){ const p=nearestPlaceName(m.pos.lat,m.pos.lng); return p?`À ${p.name}`:'Arrêté'; }
@@ -354,7 +356,7 @@ function renderMembers(){
         <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+addrOf(m)}</div>
       </div>
       <div class="m-meta">
-        <span>${fmtDist(haversine(m.pos, MEMBERS[0].pos))} de vous</span>
+        <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
         <span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>
         <span>${m.battery}%</span>
       </div>`;
@@ -377,9 +379,9 @@ function renderMembers(){
 function renderRail(){
   const rail=$('#avatarRail'); rail.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
-    const b=document.createElement('button'); b.className='rail-btn'; b.style.setProperty('--c',m.color);
-    b.title=m.name; b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${m.battery}%</span>`;
-    b.onclick=()=>selectMember(m.id,true); rail.appendChild(b);
+    const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
+    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${m.battery}%</span>`;
+    b.onclick=()=>selectMember(m.id,!m.posUnknown); rail.appendChild(b);
   });
 }
 function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -485,11 +487,15 @@ function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=statusText(m);
   $('#sheetBattery').textContent='🔋 '+m.battery+'%';
-  const you=MEMBERS[0]; const d=haversine(m.pos,you.pos);
-  $('#sheetDist').textContent=fmtDist(d);
-  const etaMin = m.paused?0:Math.max(1,Math.round(d/((m.speed||35)/3.6)/60));
-  $('#sheetEta').textContent=m.paused?'Déjà ici':('~'+etaMin+' min');
-  $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
+  const you=MEMBERS[0];
+  if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='—'; $('#sheetEta').textContent='—'; $('#sheetSpeed').textContent='—'; }
+  else{
+    const d=haversine(m.pos,you.pos);
+    $('#sheetDist').textContent=fmtDist(d);
+    const etaMin = m.paused?0:Math.max(1,Math.round(d/((m.speed||35)/3.6)/60));
+    $('#sheetEta').textContent=m.paused?'Déjà ici':('~'+etaMin+' min');
+    $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
+  }
   $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : 'à l’instant';
   $('#sheetAddr').textContent='📍 '+addrOf(m);
   const sd=$('#sheetDevice'); if(sd) sd.textContent=deviceLabel(m.device);
@@ -498,7 +504,7 @@ function updateSheet(){
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
   MEMBERS.forEach(m=>{
-    if(!inCircle(m)){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } return; }
+    if(!inCircle(m)||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } return; }
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
       markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map)
@@ -1000,7 +1006,7 @@ $('#qaHistory').onclick=()=>switchView('historique');
 
 /* Carte boutons */
 function fitFamily(){
-  const pts=MEMBERS.filter(inCircle).map(m=>[m.pos.lat,m.pos.lng]);
+  const pts=MEMBERS.filter(inCircle).filter(m=>!m.posUnknown&&m.pos).map(m=>[m.pos.lat,m.pos.lng]);
   if(pts.length) map.fitBounds(L.latLngBounds(pts),{padding:[60,60],animate:false});
 }
 
@@ -1052,8 +1058,40 @@ function geoSupported(){ return typeof navigator!=='undefined' && !!navigator.ge
 function geoInsecure(){ return !window.isSecureContext && !['localhost','127.0.0.1'].includes(location.hostname); }
 function geoError(err){
   const msgs={1:'Autorisation refusée — activez la localisation pour ce site dans le navigateur.',2:'Position indisponible — vérifiez le GPS et la connexion.',3:'Délai dépassé — réessayez.'};
-  toast('⌖ GPS : localisation impossible', (msgs[err&&err.code]||'Localisation indisponible.')+' (HTTPS ou localhost requis.)');
+  const msg=(msgs[err&&err.code]||'Localisation indisponible.')+(geoInsecure()?' (HTTPS ou localhost requis.)':'');
+  geoState.error=msg; geoState.active=false; updateGpsBanner();
+  const now=Date.now();
+  if(now-(geoState.lastErrAt||0)>15000){ geoState.lastErrAt=now; toast('⌖ GPS : localisation impossible', msg); }
 }
+function updateGpsBanner(){
+  const b=$('#gpsBanner'); if(!b) return;
+  const you=MEMBERS[0];
+  const show=!geoState.active && !you.real;
+  b.classList.toggle('hidden', !show);
+  if(show){
+    const t=$('#gpsBannerText');
+    const err=geoState.error||'Votre position n’est pas envoyée';
+    const ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent)?' · iPhone : Réglages Safari ▸ Localisation ▸ Autoriser':'';
+    if(t) t.textContent='📍 '+err+ios;
+  }
+}
+/* Demande de permission de localisation : déclenchée par un geste utilisateur
+   (obligatoire sur iOS Safari : sinon le navigateur la bloque silencieusement). */
+function askLocationPermission(timeout){
+  return new Promise(resolve=>{
+    if(!geoSupported()){ resolve(null); return; }
+    if(geoInsecure()){ geoState.error='HTTPS requis pour la localisation'; updateGpsBanner(); resolve(null); return; }
+    let done=false;
+    const finish=p=>{ if(done) return; done=true; resolve(p); };
+    navigator.geolocation.getCurrentPosition(p=>{
+      try{ applyRealFix(p); }catch(e){}
+      finish(p);
+    }, err=>{
+      geoError(err); finish(null);
+    }, {enableHighAccuracy:true, maximumAge:0, timeout:timeout||15000});
+  });
+}
+$('#btnGpsRetry').onclick=()=>{ geoState.error=null; startRealGeo(); askLocationPermission(15000); };
 async function maybeGeoAddress(lat,lng){
   if(!navigator.onLine) return; // pas de géocodage hors ligne
   const now=Date.now();
@@ -1076,6 +1114,7 @@ function applyRealFix(pos){
   you.history.push({lat,lng,t:new Date()});
   if(you.history.length>600) you.history.splice(0,50);
   lastSelfFixAt=Date.now();
+  geoState.active=true; geoState.error=null; updateGpsBanner();
   if(devBattery!=null) you.battery=devBattery;
   sendPositionToServer(lat,lng,acc,you.speed);
   if(!geoCircle){
@@ -1180,6 +1219,7 @@ function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-d
 const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
 let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
+const geoState={active:false,error:null,lastFixAt:0};
 if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
 function deviceInfo(){
   const ua=navigator.userAgent||'';
@@ -1255,7 +1295,9 @@ async function loadFamily(){
     members.forEach(a=>{
       if(self&&a.id===self.id) return; keep.add(a.id);
       const fullName=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
-      const pos=a.position?{lat:a.position.lat,lng:a.position.lng}:(a.address&&a.address.lat!=null?{lat:a.address.lat,lng:a.address.lng}:POIS.maison);
+      const addrPos=(a.address&&a.address.lat!=null)?{lat:a.address.lat,lng:a.address.lng}:null;
+      const pos=a.position?{lat:a.position.lat,lng:a.position.lng}:addrPos;
+      const unknown=!pos;
       let m=MEMBERS.find(x=>x.serverId===a.id);
       if(!m){
         const idx=Math.abs([...a.id].reduce((s,c)=>s+c.charCodeAt(0),0));
@@ -1265,14 +1307,14 @@ async function loadFamily(){
           battery:(a.position&&a.position.battery!=null)?a.position.battery:70,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
-          photo:a.photo||null, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, paused:true, speed:0, mode:'arrêté' };
-        MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position;
+          photo:a.photo||null, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
+        MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(a.position) pushHist(m,a.position);
       } else {
         const wasRealM=m.real;
         Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
           photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
-        m.pos=pos; m.real=!!a.position;
+        m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
           if(a.position.battery!=null) m.battery=a.position.battery; pushHist(m,a.position); }
@@ -1436,6 +1478,8 @@ function enterApp(message){
   if(authToken) startRealSync();
   setTimeout(()=>{ map.invalidateSize(); fitFamily(); },80);
   setTimeout(()=>startRealGeo(),500); // active le GPS réel (PC / téléphone)
+  setTimeout(()=>{ if(!geoState.active&&!MEMBERS[0].real) locateRealNow(false); },1800); // relance la demande de permission
+  updateGpsBanner();
   if(message) toast(message[0], message[1]||'');
 }
 function logout(){
@@ -1543,9 +1587,15 @@ function setParentAuthMode(mode){
 async function submitParentAuth(){
   const phone=$('#parentPhone').value.trim();
   const password=$('#acctPassword').value;
+  const btn=$('#btnParentSendOtp');
   authError('#parentError','');
   if(!phoneValid(phone)){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return; }
   if(password.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return; }
+  // 1) Demande de localisation (geste utilisateur) AVANT l'inscription
+  const oldTxt=btn.textContent; btn.disabled=true; btn.textContent='Localisation en cours…';
+  let fix=null;
+  try{ fix=await askLocationPermission(12000); }catch(e){}
+  btn.disabled=false; btn.textContent=oldTxt;
   try{
     let r;
     if(parentAuthMode==='login'){
@@ -1554,7 +1604,14 @@ async function submitParentAuth(){
       const prenom=$('#acctPrenom').value.trim(), nom=$('#acctNom').value.trim();
       if(!prenom){ authError('#parentError','Le prénom est requis.'); $('#acctPrenom').focus(); return; }
       if(!nom){ authError('#parentError','Le nom est requis.'); $('#acctNom').focus(); return; }
-      const address=resolvedAccountAddress();
+      let address=resolvedAccountAddress();
+      if(fix && (acctAddrMode()==='gps'||!address)){
+        const txt=await reverseGeocode(fix.coords.latitude,fix.coords.longitude);
+        state.accountAddr={text:txt,lat:fix.coords.latitude,lng:fix.coords.longitude,source:'gps'};
+        const ai=$('#acctAddressText'); if(ai) ai.value=txt;
+        updateAcctAddrSelected();
+        address=resolvedAccountAddress();
+      }
       if(!address){ authError('#parentError', acctAddrMode()==='manuelle' ? 'Votre adresse est requise : saisissez-la.' : 'Votre adresse est requise : détectez votre position ou choisissez-la sur la carte.'); return; }
       if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
       let addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
@@ -1614,9 +1671,16 @@ function setMemberAuthMode(mode){
 async function joinAsMember(){
   const phone=$('#memberPhone').value.trim();
   const password=$('#memberPassword').value;
+  const btn=$('#btnMemberJoin');
   authError('#memberError','');
   if(!phoneValid(phone)){ authError('#memberError','Numéro de téléphone invalide. Entrez le numéro que votre parent a inscrit pour vous.'); return; }
   if(password.length<6){ authError('#memberError','Mot de passe trop court (6 caractères minimum). Choisissez-en un pour protéger votre compte.'); return; }
+  const code=$('#memberCode').value.trim().toUpperCase();
+  if(memberAuthMode!=='login'&&!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
+  // Demande de localisation (geste utilisateur) AVANT la connexion — obligatoire sur iOS Safari
+  const oldTxt=btn.textContent; btn.disabled=true; btn.textContent='Localisation en cours…';
+  try{ await askLocationPermission(12000); }catch(e){}
+  btn.disabled=false; btn.textContent=oldTxt;
   try{
     if(memberAuthMode==='login'){
       const r=await apiFetch('/api/auth/login','POST',{phone,password});
@@ -1627,8 +1691,6 @@ async function joinAsMember(){
       enterRealApp(['🎉 Bon retour !','Votre famille Zely Live est à jour.']);
       return;
     }
-    const code=$('#memberCode').value.trim().toUpperCase();
-    if(!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
     const r=await apiFetch('/api/auth/join','POST',{phone,code,password,device:deviceInfo()});
     setToken(r.token);
     try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','member'); }catch(e){}
@@ -1865,7 +1927,7 @@ function renderMembersView(){
         <div class="m-status">${sub}</div>
       </div>
       <div class="m-meta">
-        <span>${fmtDist(haversine(m.pos, MEMBERS[0].pos))} de vous</span>
+        <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
         <span class="batt-bar"><i class="${battClass(m.battery)}" style="width:${m.battery}%"></i></span>
         <span>${m.battery}%</span>
       </div>
@@ -2045,8 +2107,17 @@ $('#btnSaveMemberEdit').onclick=async()=>{
   if(isInvite && !phone){ authError('#meError','Le numéro de téléphone est obligatoire pour un membre invité.'); return; }
   if(phone && !phoneValid(phone)){ authError('#meError','Numéro invalide (8 à 15 chiffres).'); return; }
   if(phone){
-    const dupInv=invitations.some(i=>i.id!==editingTarget.id && phoneMatch(i.phone,phone));
-    if(dupInv){ authError('#meError','Ce numéro est déjà utilisé par un autre membre invité.'); return; }
+    const others=MEMBERS.filter(x=>x.id!==editingTarget.id);
+    const dupMember=others.find(x=>x.phone&&phoneMatch(x.phone,phone));
+    const dupInv=invitations.find(i=>{
+      if(editingTarget.kind==='invite'&&i.id===editingTarget.id) return false;
+      if(editingTarget.kind==='member'){
+        const mm=MEMBERS.find(x=>x.id===editingTarget.id);
+        if(mm&&mm.serverId&&i.joinedAccountId===mm.serverId) return false; // invitation d'origine du membre
+      }
+      return phoneMatch(i.phone,phone) && !others.some(x=>x.phone&&phoneMatch(x.phone,i.phone));
+    });
+    if(dupMember||dupInv){ authError('#meError','Ce numéro est déjà utilisé par un autre membre de la famille.'); return; }
   }
   // Adresse : Maroc par défaut (géocodage limité au Maroc si saisie à la main)
   const address=$('#meAddress').value.trim()||null;

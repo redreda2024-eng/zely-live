@@ -191,7 +191,14 @@ async function handleApi(req,res,url){
       }
       if(req.method==='PATCH'){
         const b=await readBody(req);
-        for(const k of ['prenom','nom','relation','age','adult18','sexe','photo','address','addrLat','addrLng','phone']) if(k in b) inv[k]=b[k];
+        if('phone' in b){
+          const d=digits(b.phone);
+          const dup=DB.accounts.find(a=>a.circleId===me.circleId&&a.id!==inv.joinedAccountId&&digits(a.phone)===d);
+          const dupInv=DB.invites.find(i=>i.id!==inv.id&&i.circleId===me.circleId&&i.status==='pending'&&digits(i.phone)===d);
+          if(dup||dupInv) return json(res,409,{error:'Ce numéro est déjà utilisé par un autre membre de la famille.'});
+          inv.phone=d;
+        }
+        for(const k of ['prenom','nom','relation','age','adult18','sexe','photo','address','addrLat','addrLng']) if(k in b) inv[k]=b[k];
         saveDB(); return json(res,200,{invite:inv});
       }
       if(req.method==='DELETE'){
@@ -268,6 +275,12 @@ async function handleApi(req,res,url){
       if(!target) return json(res,404,{error:'Membre introuvable.'});
       if(req.method==='PATCH'){
         const b=await readBody(req);
+        if('phone' in b){
+          const d=digits(b.phone);
+          const dup=DB.accounts.find(a=>a.circleId===me.circleId&&a.id!==target.id&&digits(a.phone)===d);
+          if(dup) return json(res,409,{error:'Ce numéro est déjà utilisé par un autre membre de la famille.'});
+          target.phone=d;
+        }
         for(const k of ['prenom','nom','photo','age','adult18','sexe','relation','address']) if(k in b) target[k]=b[k];
         saveDB(); return json(res,200,{account:publicAccount(target)});
       }
