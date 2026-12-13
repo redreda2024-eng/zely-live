@@ -1674,21 +1674,9 @@ function renderPending(){
         <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <button class="ghost-btn" data-act="resend" style="padding:7px 10px;font-size:12px">Nouveau code</button>
-        <button class="ghost-btn" data-act="cancel" style="padding:7px 10px;font-size:12px;color:#dc2626">Annuler</button>
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
       </div>`;
-    d.querySelector('[data-act=resend]').onclick=async()=>{
-      if(authToken){ try{ const r=await apiFetch('/api/invites/'+inv.id+'/resend','POST',{}); Object.assign(inv,r.invite); }catch(e){ toast('Erreur',e.message); return; } }
-      else { inv.code=genProvCode(); inv.expiresAt=Date.now()+PROV_TTL_MS; }
-      saveJSON(LS_INV,invitations);
-      renderPending(); openModal('addMemberModal'); showProvCode(inv);
-      toast('Nouveau code provisoire',`Valable 2 h · jusqu’à ${fmtClock(inv.expiresAt)}`);
-    };
-    d.querySelector('[data-act=cancel]').onclick=async()=>{
-      if(authToken){ try{ await apiFetch('/api/invites/'+inv.id,'DELETE'); }catch(e){ toast('Erreur',e.message); return; } }
-      invitations=invitations.filter(x=>x.id!==inv.id); saveJSON(LS_INV,invitations); renderPending();
-      toast('Invitation annulée',`${name} · ${inv.phone}`);
-    };
+    d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
     list.appendChild(d);
   });
   updatePendingCountdowns();
@@ -1762,23 +1750,8 @@ function renderMembersPending(){
       </div>
       <div class="row-actions">
         <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
-        <button class="ghost-btn small-btn" data-act="resend">Nouveau code</button>
-        <button class="ghost-btn small-btn danger-ghost" data-act="cancel">Supprimer</button>
       </div>`;
     d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
-    d.querySelector('[data-act=resend]').onclick=async()=>{
-      if(authToken){ try{ const r=await apiFetch('/api/invites/'+inv.id+'/resend','POST',{}); Object.assign(inv,r.invite); }catch(e){ toast('Erreur',e.message); return; } }
-      else { inv.code=genProvCode(); inv.expiresAt=Date.now()+PROV_TTL_MS; }
-      saveJSON(LS_INV,invitations);
-      renderPending(); renderMembersView(); openModal('addMemberModal'); showProvCode(inv);
-      toast('Nouveau code provisoire',`Valable 2 h · jusqu’à ${fmtClock(inv.expiresAt)}`);
-    };
-    d.querySelector('[data-act=cancel]').onclick=async()=>{
-      if(authToken){ try{ await apiFetch('/api/invites/'+inv.id,'DELETE'); }catch(e){ toast('Erreur',e.message); return; } }
-      invitations=invitations.filter(x=>x.id!==inv.id); saveJSON(LS_INV,invitations);
-      renderPending(); renderMembersView();
-      toast('Invitation supprimée',`${name} · ${inv.phone}`);
-    };
     list.appendChild(d);
   });
   updatePendingCountdowns();
@@ -1807,6 +1780,8 @@ function fillEditForm(f){
     delBtn.classList.toggle('hidden',!canDel);
     delBtn.textContent=isInvite?'🗑 Supprimer cette invitation':'🗑 Supprimer ce membre';
   }
+  const resendBtn=$('#btnResendCodeEdit');
+  if(resendBtn) resendBtn.classList.toggle('hidden', !(editingTarget&&editingTarget.kind==='invite'));
 }
 function openMemberEditForMember(m){
   if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
@@ -1844,6 +1819,16 @@ $('#mePhoto').addEventListener('change',async e=>{
   try{ setEditPhotoUI(await fileToSmallDataURL(f)); }catch(err){ authError('#meError','Photo illisible, réessayez avec une autre image.'); }
 });
 $('#meRemovePhoto').onclick=()=>setEditPhotoUI(null);
+$('#btnResendCodeEdit').onclick=async()=>{
+  if(!editingTarget||editingTarget.kind!=='invite') return;
+  const inv=invitations.find(i=>i.id===editingTarget.id); if(!inv) return;
+  if(authToken){ try{ const r=await apiFetch('/api/invites/'+inv.id+'/resend','POST',{}); Object.assign(inv,r.invite); }catch(e){ toast('Erreur',e.message); return; } }
+  else { inv.code=genProvCode(); inv.expiresAt=Date.now()+PROV_TTL_MS; }
+  saveJSON(LS_INV,invitations);
+  try{ await navigator.clipboard.writeText(inv.code); }catch(e){}
+  toast('🔑 Nouveau code provisoire', inv.code+' · valable jusqu’à '+fmtClock(inv.expiresAt)+' (copié dans le presse-papiers)');
+  renderPending(); renderMembersView();
+};
 $('#btnDeleteMemberEdit').onclick=async()=>{
   if(!editingTarget) return;
   if(authToken){
