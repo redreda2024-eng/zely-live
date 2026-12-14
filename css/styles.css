@@ -171,6 +171,8 @@ button{font:inherit;cursor:pointer}
 #chatView{display:flex;flex-direction:column;flex:1;min-height:0}
 #chatView.hidden{display:none}
 .conv-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:9px;cursor:pointer}
+.chat-list-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.chat-list-head h3{margin:0;font-size:17px}
 .conv-row:hover{border-color:#9fd8c0}
 .conv-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .conv-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

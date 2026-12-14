@@ -731,7 +731,7 @@ function renderConvList(){
   const wrap=$('#chatConvList'); if(!wrap) return;
   let grpName='Toute la famille';
   try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
-  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=47'}];
+  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=48'}];
   MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,color:m.color}));
   wrap.innerHTML='';
   items.forEach(f=>{
@@ -748,6 +748,24 @@ function renderConvList(){
   const on=$('#chatOnline'); if(on){ const n=MEMBERS.filter(m=>!m.offline).length; on.textContent='● '+n+' en ligne'; }
 }
 function fillChatRecipients(){ renderConvList(); }
+function renderNewChatList(){
+  const wrap=$('#newChatList'); if(!wrap) return; wrap.innerHTML='';
+  let grpName='Toute la famille';
+  try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
+  const rows=[{key:'all',name:grpName,photo:'/family-avatar.png?v=48',color:'#0aa877'}];
+  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>rows.push({key:m.id,name:m.name,photo:m.photo,color:m.color}));
+  rows.forEach(r=>{
+    const b=document.createElement('button'); b.className='conv-row';
+    const has=convEntries(r.key).length>0;
+    b.innerHTML=`<span class="m-avatar" style="--c:${r.color};width:46px;height:46px;flex:0 0 auto">${r.photo?`<img src="${r.photo}" alt="">`:escHtml((r.name||'?')[0].toUpperCase())}</span>
+      <span class="conv-main"><span class="conv-name">${escHtml(r.name)}</span><span class="conv-preview">${has?'Conversation existante':'Nouvelle conversation'}</span></span>
+      <span class="conv-meta">＋</span>`;
+    b.onclick=()=>{ closeModal('newChatModal'); openChatWith(r.key); };
+    wrap.appendChild(b);
+  });
+  if(rows.length<=1) wrap.insertAdjacentHTML('beforeend','<p class="hint">Aucun autre membre dans votre cercle pour le moment.</p>');
+}
+$('#btnNewChat').onclick=()=>{ renderNewChatList(); openModal('newChatModal'); };
 function openChatWith(key){
   state.chatTo=key||'all';
   const m=key==='all'?null:MEMBERS.find(x=>x.id===key);
@@ -755,7 +773,7 @@ function openChatWith(key){
   $('#chatView').classList.remove('hidden');
   const av=$('#chatHeadAvatar');
   if(m){ av.style.setProperty('--c',m.color); av.innerHTML=avatarInner(m); }
-  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=47" alt="">'; }
+  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=48" alt="">'; }
   $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
   $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
   const inp=$('#chatInput');
