@@ -545,7 +545,8 @@ function renderAlerts(){
   state.alerts.slice(0,40).forEach((a,i)=>{
     const ic = a.type==='msg'?'💬':a.type==='sos'?'🚨':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
     const d=document.createElement('div'); d.className='alert-item '+(a.type==='sos'?'sos':a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
-    d.innerHTML=`<div class="alert-ic">${ic}</div><div style="flex:1"><strong>${a.title}</strong><p>${a.body}</p><time>${a.time.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
+    const when=(a.time instanceof Date)?a.time:new Date(a.time||Date.now());
+    d.innerHTML=`<div class="alert-ic">${ic}</div><div style="flex:1"><strong>${a.title}</strong><p>${a.body}</p><time>${when.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
       <br><button class="react-btn ${a.reacted?'on':''}">${a.reacted?'❤️ Réagi':'🤍 Réagir'}</button></div>`;
     d.querySelector('.react-btn').onclick=()=>{ a.reacted=!a.reacted; renderAlerts(); };
     wrap.appendChild(d);
@@ -955,7 +956,7 @@ function switchView(name){
   if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique'){ exitHist(); }
-  if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); }
+  if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); loadAlertsServer(); }
   if(name==='messages'){ state.unreadMsg=0; updateBadge(); closeChatToList(); }
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
@@ -972,7 +973,7 @@ $('#circleSelect').addEventListener('change', e=>{
   fillHistMembers(); renderMembers(); renderRail(); renderDrivers(); syncMarkers(); fitFamily(); applyCircleNames();
   toast('Cercle : '+e.target.selectedOptions[0].textContent.replace(/^[^\w]+/,''));
 });
-$('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(); renderAlerts(); };
+$('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(); renderAlerts(); if(authToken) apiFetch('/api/alerts','DELETE').catch(()=>{}); };
 
 /* ---------------- Modals ---------------- */
 function openModal(id){ $('#'+id).classList.remove('hidden'); }
@@ -1827,8 +1828,29 @@ async function loadInvitesServer(){
     invitations=invites; saveJSON(LS_INV,invitations); renderPending();
   }catch(e){}
 }
-async function loadMessagesServer(after){
+let lastAlertT=0;
+async function loadAlertsServer(){
   if(!authToken) return;
+  try{
+    const firstLoad=!lastAlertT;
+    const {alerts}=await apiFetch('/api/alerts?after='+(lastAlertT||0));
+    if(!Array.isArray(alerts)||!alerts.length) return;
+    let added=0;
+    alerts.forEach(a=>{
+      lastAlertT=Math.max(lastAlertT,a.t||0);
+      if(state.alerts.some(x=>x._sid===a.id)) return;
+      state.alerts.push({ type:a.type, title:a.title, body:a.body, time:new Date(a.t), reacted:false, _sid:a.id });
+      added++;
+    });
+    if(added){
+      state.alerts.sort((x,y)=>new Date(y.time)-new Date(x.time));
+      if(state.alerts.length>200) state.alerts.length=200;
+      if(!firstLoad){ state.unread+=added; }
+      updateBadge(); renderAlerts();
+    }
+  }catch(e){}
+}
+async function loadMessagesServer(after){  if(!authToken) return;
   try{
     const {messages}=await apiFetch('/api/messages?after='+(after||0));
     let incoming=0,lastIncoming=null,updated=false;
@@ -1846,7 +1868,7 @@ async function loadMessagesServer(after){
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1];
       if(c){ c._sid=msg.id; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; }
-      if(!mine){ incoming++; lastIncoming=msg; if(_msgBaselineDone) state.alerts.unshift({type:'msg',title:'💬 Message de '+msg.name,body:msg.text,time:new Date(msg.t),reacted:false}); }
+      if(!mine){ incoming++; lastIncoming=msg; }
     });
     saveChat();
     if(incoming>0) renderAlerts();
@@ -1872,10 +1894,11 @@ async function loadMessagesServer(after){
 }
 function startRealSync(){
   stopRealSync();
-  state.chat=[]; lastMsgT=0; saveChat();
-  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0);
+  state.chat=[]; lastMsgT=0; lastAlertT=0; saveChat();
+  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0); loadAlertsServer();
   realTimers.push(setInterval(loadFamily,5000));
   realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT),5000));
+  realTimers.push(setInterval(loadAlertsServer,5000));
   realTimers.push(setInterval(loadInvitesServer,30000));
 }
 function urlBase64ToUint8Array(base64String){

@@ -166,6 +166,21 @@ test('partage temporaire : creation, acces public, revocation, expiration', asyn
   assert.equal(afterDel.status, 404);
 });
 
+test('alertes serveur : messages et batterie faible visibles par la famille, effaçables', async () => {
+  await api('POST', '/api/messages', { text: 'Alerte test', to: 'all' }, S.tokMembre);
+  await api('POST', '/api/positions', { lat: 33.57, lng: -7.58, accuracy: 8, speed: 0, battery: 12 }, S.tokMembre);
+  const r = await api('GET', '/api/alerts', null, S.tokParent);
+  assert.equal(r.status, 200);
+  const msg = r.body.alerts.find(a => a.type === 'msg' && /Alerte test/.test(a.body));
+  const batt = r.body.alerts.find(a => a.type === 'battery');
+  assert.ok(msg, 'alerte message attendue');
+  assert.ok(batt, 'alerte batterie faible attendue');
+  const del = await api('DELETE', '/api/alerts', null, S.tokParent);
+  assert.equal(del.status, 200);
+  const after = await api('GET', '/api/alerts', null, S.tokParent);
+  assert.equal(after.body.alerts.length, 0);
+});
+
 test('demande de position fraiche : parent uniquement, horodatage visible du membre', async () => {
   const r = await api('POST', '/api/members/' + S.membre.id + '/request-position', {}, S.tokParent);
   assert.equal(r.status, 200);

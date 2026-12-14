@@ -8,7 +8,7 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
-let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{}};
+let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[]};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 let saveTimer=null;
 function saveDB(){
@@ -42,6 +42,14 @@ try{
   if(changed) saveDB();
 }catch(e){ console.error('Migration tokens:',e.message); }
 const uid=p=>p+'_'+crypto.randomBytes(8).toString('hex');
+/* ---------------- Alertes serveur (partagées par la famille) ---------------- */
+function pushAlert(circleId, type, title, body, extra){
+  DB.alerts=DB.alerts||[];
+  const a=Object.assign({ id:uid('al'), circleId, type, title, body, t:Date.now() }, extra||{});
+  DB.alerts.push(a);
+  if(DB.alerts.length>1500) DB.alerts.splice(0,DB.alerts.length-1500);
+  return a;
+}
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
 function haversineSrv(a,b){
   const R=6371000, rad=d=>d*Math.PI/180;
@@ -214,6 +222,27 @@ async function handleApi(req,res,url){
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
+    if(req.method==='GET' && route==='/api/alerts'){
+      // Remplissage initial : reprend les derniers messages du cercle une seule fois
+      DB.alertSeeded=DB.alertSeeded||{};
+      if(!DB.alertSeeded[me.circleId]){
+        DB.alertSeeded[me.circleId]=true;
+        DB.messages.filter(m=>m.circleId===me.circleId).slice(-20).forEach(m=>{
+          if(/^\s*🚨\s*SOS/i.test(String(m.text||''))) return;
+          pushAlert(me.circleId,'msg','💬 '+m.name,m.text,{accountId:m.accountId,messageId:m.id,t:m.t});
+        });
+        saveDB();
+      }
+      const after=+url.searchParams.get('after')||0;
+      let list=(DB.alerts||[]).filter(a=>a.circleId===me.circleId);
+      list = after? list.filter(a=>a.t>after) : list.slice(-120);
+      list.sort((a,b)=>b.t-a.t);
+      return json(res,200,{alerts:list});
+    }
+    if(req.method==='DELETE' && route==='/api/alerts'){
+      DB.alerts=(DB.alerts||[]).filter(a=>a.circleId!==me.circleId); saveDB();
+      return json(res,200,{ok:true});
+    }
     if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),circle:circleOf(me)});
     if(req.method==='POST' && route==='/api/auth/logout'){
       const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
@@ -319,6 +348,12 @@ async function handleApi(req,res,url){
         battery:(b.battery!=null&&Number.isFinite(+b.battery))?Math.max(0,Math.min(100,Math.round(+b.battery))):null, t:Date.now() };
       if(b.device&&typeof b.device==='object') me.device=b.device;
       else { const d=parseUA(req.headers['user-agent']); if(d) me.device=d; }
+      const fullNamePos=[me.prenom,me.nom].filter(Boolean).join(' ')||'Membre';
+      // Alerte batterie faible (une fois par 30 min maximum)
+      if(pos.battery!=null && pos.battery<=20 && Date.now()-(me.lastBattAlertAt||0)>30*60000){
+        me.lastBattAlertAt=Date.now();
+        pushAlert(me.circleId,'battery','🔋 Batterie faible',fullNamePos+' est à '+pos.battery+'%.',{accountId:me.id});
+      }
       DB.positions[me.id]=pos;
       (DB.history[me.id]=DB.history[me.id]||[]).push(pos);
       if(DB.history[me.id].length>1000) DB.history[me.id].splice(0,DB.history[me.id].length-1000);
@@ -342,10 +377,13 @@ async function handleApi(req,res,url){
           DB.geoState[key]=inside;
           if(inside&&p.arrive===false) return;
           if(!inside&&p.leave===false) return;
+          const geoTitle=inside?fullName+' est arrivé à '+p.name:fullName+' a quitté '+p.name;
+          const geoBody=(inside?'Entrée dans le rayon':'Sortie du rayon')+' · à '+fmtDistSrv(dist)+' du lieu · rayon '+fmtRadiusSrv(radius);
+          pushAlert(me.circleId, inside?'place':'leave', (inside?'📍 ':'🚪 ')+geoTitle, geoBody, {accountId:me.id,placeId:p.id});
           if(webpush){
             const payload=JSON.stringify({
-              title:'📍 '+(inside?fullName+' est arrivé à '+p.name:fullName+' a quitté '+p.name),
-              body:(inside?'Entrée dans le rayon':'Sortie du rayon')+' · à '+fmtDistSrv(dist)+' du lieu · rayon '+fmtRadiusSrv(radius),
+              title:'📍 '+geoTitle,
+              body:geoBody,
               url:'/?view=alertes', tag:'geo-'+p.id+'-'+me.id
             });
             DB.accounts.filter(a=>a.circleId===me.circleId&&a.id!==me.id).forEach(a=>{
@@ -458,6 +496,7 @@ async function handleApi(req,res,url){
         if(rt) msg.reply={who:rw,text:rt};
       }
       DB.messages.push(msg); if(DB.messages.length>2000) DB.messages.splice(0,DB.messages.length-2000);
+      pushAlert(me.circleId,'msg','💬 '+msg.name,msg.text,{accountId:me.id,messageId:msg.id});
       saveDB();
       if(webpush){
         const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages',tag:'zely-'+msg.id});
