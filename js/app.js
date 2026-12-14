@@ -1451,7 +1451,7 @@ window.addEventListener('online',()=>{
 function geoSupported(){ return typeof navigator!=='undefined' && !!navigator.geolocation; }
 function geoInsecure(){ return !window.isSecureContext && !['localhost','127.0.0.1'].includes(location.hostname); }
 function geoError(err){
-  const msgs={1:'Autorisation refusée — activez la localisation pour ce site dans le navigateur.',2:'Position indisponible — vérifiez le GPS et la connexion.',3:'Délai dépassé — réessayez.'};
+  const msgs={1:'Localisation en attente : touchez « Réessayer » pour l’autoriser.',2:'Position indisponible — vérifiez le GPS et la connexion.',3:'Délai dépassé — nouvelle tentative en cours.'};
   const msg=(msgs[err&&err.code]||'Localisation indisponible.')+(geoInsecure()?' (HTTPS ou localhost requis.)':'');
   geoState.error=msg; geoState.active=false; updateGpsBanner();
   // Aucune notification d'erreur GPS à l'écran : le suivi se relance en silence.
@@ -1475,8 +1475,7 @@ function updateGpsBanner(){
   if(show){
     const t=$('#gpsBannerText');
     const err=geoState.error||'Votre position n’est pas envoyée';
-    const ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent)?' · iPhone : Réglages Safari ▸ Localisation ▸ Autoriser':'';
-    if(t) t.textContent='📍 '+err+ios;
+    if(t) t.textContent='📍 '+err;
   }
 }
 /* Demande de permission de localisation : déclenchée par un geste utilisateur
@@ -1495,7 +1494,17 @@ function askLocationPermission(timeout){
     }, {enableHighAccuracy:true, maximumAge:0, timeout:timeout||15000});
   });
 }
-$('#btnGpsRetry').onclick=()=>{ geoState.error=null; startRealGeo(); askLocationPermission(15000); };
+// iPhone/iPad : Safari refuse geolocation sans geste utilisateur. Au premier toucher sur l'app,
+// on demande la permission (une seule fois) puis on relance le suivi.
+document.addEventListener('pointerdown',function firstGestureGeo(){
+  if(!authToken || !navigator.geolocation || geoInsecure()) { document.removeEventListener('pointerdown',firstGestureGeo); return; }
+  const you=MEMBERS[0];
+  if(you && you.real){ document.removeEventListener('pointerdown',firstGestureGeo); return; }
+  document.removeEventListener('pointerdown',firstGestureGeo);
+  askLocationPermission(15000).then(()=>{ if(geoWatchId==null) startRealGeo(); });
+}, {passive:true});
+// Réessayer : geste explicite → demande la permission puis redémarre le suivi
+$('#btnGpsRetry').onclick=()=>{ geoState.error=null; askLocationPermission(15000).then(()=>startRealGeo()); };
 async function maybeGeoAddress(lat,lng){
   if(!navigator.onLine) return; // pas de géocodage hors ligne
   const now=Date.now();
