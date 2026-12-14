@@ -109,6 +109,25 @@ test('protection entre deux familles (positions, historique, messages)', async (
   assert.ok((msgsParent.body.messages || []).some(m => String(m.text).includes('SECRET-DM-123')));
 });
 
+test('renommage du reseau et des membres memorise cote serveur', async () => {
+  const r = await api('PATCH', '/api/circle', { name: '  Famille Test Renommée  ' }, S.tokParent);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.circle.name, 'Famille Test Renommée');
+  const fam = await api('GET', '/api/family', null, S.tokMembre);
+  assert.equal(fam.body.circle.name, 'Famille Test Renommée', 'le nouveau nom doit etre visible par les autres membres');
+  const denied = await api('PATCH', '/api/circle', { name: 'Pirate' }, S.tokMembre);
+  assert.equal(denied.status, 403);
+  const empty = await api('PATCH', '/api/circle', { name: '   ' }, S.tokParent);
+  assert.equal(empty.status, 400);
+  const mr = await api('PATCH', '/api/members/' + S.membre.id, { prenom: 'MembreRenomme', nom: 'Test' }, S.tokParent);
+  assert.equal(mr.status, 200);
+  const fam2 = await api('GET', '/api/family', null, S.tokParent);
+  const m = fam2.body.members.find(x => x.id === S.membre.id);
+  assert.equal(m.prenom, 'MembreRenomme');
+  const me = await api('GET', '/api/me', null, S.tokMembre);
+  assert.equal(me.body.account.prenom, 'MembreRenomme', 'le membre voit son nouveau nom');
+});
+
 test('positions GPS + geofencing serveur (geoState)', async () => {
   const places = await api('POST', '/api/places', { places: [{ id: 'p1', name: 'Maison', icon: '⌂', lat: 33.5731, lng: -7.5898, radius: 1000, enabled: true, arrive: true, leave: true, memberIds: ['vous', 'm_' + S.membre.id] }] }, S.tokParent);
   assert.equal(places.status, 200);
@@ -170,6 +189,21 @@ test('persistance apres redemarrage du serveur', async () => {
   const fam = await api('GET', '/api/family', null, S.tokParent);
   assert.equal(fam.status, 200);
   assert.equal(fam.body.members.length, 2);
+  assert.equal(fam.body.circle.name, 'Famille Test Renommée', 'le nom du reseau survit au redemarrage');
+  const m = fam.body.members.find(x => x.id === S.membre.id);
+  assert.equal(m.prenom, 'MembreRenomme', 'le nom du membre survit au redemarrage');
+});
+
+test('batterie manuelle (iPhone/Opera) publiee et visible par la famille', async () => {
+  const set = await api('PATCH', '/api/me', { battery: 37, manual: true }, S.tokMembre);
+  assert.equal(set.status, 200);
+  assert.equal(set.body.account.battery.level, 37);
+  const fam = await api('GET', '/api/family', null, S.tokParent);
+  const m = fam.body.members.find(x => x.id === S.membre.id);
+  assert.equal(m.battery.level, 37);
+  assert.equal(m.batterySource, 'manuel');
+  const bad = await api('PATCH', '/api/me', { battery: 120 }, S.tokMembre);
+  assert.equal(bad.status, 400);
 });
 
 test('proxy de tuiles : seules les coordonnees valides sont acceptees', async () => {

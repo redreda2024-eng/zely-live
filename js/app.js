@@ -148,6 +148,8 @@ const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m){
+  // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon silhouette uniforme.
+  if(m && m.photo) return `<img class="avatar-photo" src="${m.photo}" alt="">`;
   // Silhouette minimaliste uniforme pour une interface cohérente et professionnelle.
   return `<svg class="avatar-illustration" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
     <circle cx="24" cy="17" r="8.2" fill="currentColor" opacity=".92"/>
@@ -553,7 +555,14 @@ function selectMember(id, fly=false){
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=statusText(m);
-  $('#sheetBattery').textContent = (m.battery==null||m.battery===undefined) ? '🔋 n.d.' : '🔋 '+m.battery+'%';
+  const battAge = m.batteryAt ? Math.max(0, Math.round((Date.now()-m.batteryAt)/60000)) : null;
+  const battSrc = m.batterySource==='manuel' ? 'manuel' : (m.batterySource==='gps' ? 'GPS' : '');
+  $('#sheetBattery').textContent = (m.battery==null||m.battery===undefined)
+    ? '🔋 n.d.'
+    : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'')+(battAge!=null&&battAge>=60?' · '+Math.round(battAge/60)+' h':'');
+  $('#sheetBattery').title = (m.battery==null||m.battery===undefined)
+    ? 'Aucun niveau reçu. Sur iPhone, le niveau se saisit dans Paramètres → Batterie de mon téléphone.'
+    : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue')+(m.batterySource==='manuel'?' (saisie manuelle sur iPhone)':'');
   const you=MEMBERS[0];
   if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='—'; $('#sheetEta').textContent='—'; $('#sheetSpeed').textContent='—'; }
   else{
@@ -1342,6 +1351,18 @@ const geoState={active:false,error:null,lastFixAt:0};
 if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
 try{ const mb=parseInt(localStorage.getItem('zely_manual_battery')||'',10); if(!isNaN(mb)) devBattery=Math.max(0,Math.min(100,mb)); }catch(e){}
 const myBattEl=$('#myBatteryInput');
+let battPubTimer=null;
+async function publishBattery(level){
+  if(!authToken||level==null) return;
+  try{
+    await apiFetch('/api/me','PATCH',{battery:level,manual:true});
+    MEMBERS[0].battery=level; MEMBERS[0].batterySource='manuel'; MEMBERS[0].batteryAt=Date.now();
+    renderMembers(); renderRail(); if(state.selected==='vous') updateSheet();
+    const st=$('#myBatteryStatus'); if(st) st.textContent='Batterie '+level+'% partagée avec la famille à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
+  }catch(e){
+    const st=$('#myBatteryStatus'); if(st) st.textContent='Batterie '+level+'% enregistrée sur cet appareil — elle sera transmise dès que le serveur répond.';
+  }
+}
 if(myBattEl){
   try{ const mb=localStorage.getItem('zely_manual_battery'); if(mb!=null) myBattEl.value=mb; }catch(e){}
   myBattEl.addEventListener('input',()=>{
@@ -1349,9 +1370,15 @@ if(myBattEl){
     if(isNaN(v)){ devBattery='getBattery'in navigator?devBattery:null; try{localStorage.removeItem('zely_manual_battery');}catch(e){} }
     else{ devBattery=Math.max(0,Math.min(100,v)); try{localStorage.setItem('zely_manual_battery',String(devBattery));}catch(e){} }
     MEMBERS[0].battery=devBattery;
+    if(devBattery!=null){ clearTimeout(battPubTimer); battPubTimer=setTimeout(()=>publishBattery(devBattery),700); }
     if(MEMBERS[0].pos&&MEMBERS[0].pos.lat!=null){ lastPosSentAt=0; sendPositionToServer(MEMBERS[0].pos.lat,MEMBERS[0].pos.lng,MEMBERS[0].geoAccuracy||30,MEMBERS[0].speed||0); }
     const st=$('#myBatteryStatus'); if(st&&devBattery!=null) st.textContent='Batterie réglée : '+devBattery+'% — envoyée à la famille avec vos positions.';
   });
+  // iPhone (Safari, Opera, Chrome iOS) : WebKit ne fournit jamais le niveau de batterie.
+  if(!('getBattery' in navigator)){
+    const st=$('#myBatteryStatus');
+    if(st) st.textContent='iPhone / iPad (Safari, Opera, Chrome) : le niveau de batterie ne peut pas être lu automatiquement par le navigateur. Saisissez le pourcentage affiché dans iOS : votre famille le verra, avec l’heure de mise à jour.';
+  }
 }
 function deviceInfo(){
   const ua=navigator.userAgent||'';
@@ -1404,7 +1431,7 @@ async function loadFamily(){
   if(!authToken) return;
   try{
     const {members,circle}=await apiFetch('/api/family');
-    if(circle&&circle.name){ circleNames.famille=circle.name; }
+    if(circle&&circle.name){ circleNames.famille=circle.name; try{ saveJSON('zely_circle_names',circleNames); }catch(e){} }
     const self=members.find(a=>a.id===state.myAccountId)||members.find(a=>phoneDigits(a.phone)===phoneDigits(state.session&&state.session.phone));
     const you=MEMBERS[0];
     if(self){
@@ -1412,6 +1439,8 @@ async function loadFamily(){
       Object.assign(you,{serverId:self.id, fn:self.prenom||self.nom||you.fn, name:'Vous', rel:'Vous',
         photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe, device:self.device||you.device||null});
       if(self.address&&self.address.text) you.addr=self.address.text;
+      if(self.battery&&self.battery.level!=null){ you.battery=self.battery.level; you.batterySource=self.battery.source; you.batteryAt=self.battery.t; }
+      if(self.position&&self.position.battery!=null){ you.battery=self.position.battery; you.batterySource='gps'; you.batteryAt=self.position.t; }
       if(self.position && Date.now()-lastSelfFixAt>10000){
         const selfWasReal=you.real;
         you.pos={lat:self.position.lat,lng:self.position.lng}; you.real=true;
@@ -1436,7 +1465,8 @@ async function loadFamily(){
         m={ id:'m_'+a.id, serverId:a.id, name:fullName, fn:a.prenom||a.nom||'Membre',
           rel:a.relation||(a.role==='parent'?'Parent':'Membre'),
           color:DYN_COLORS[idx%DYN_COLORS.length],
-          battery:(a.position&&a.position.battery!=null)?a.position.battery:null,
+          battery:(a.battery&&a.battery.level!=null)?a.battery.level:((a.position&&a.position.battery!=null)?a.position.battery:null),
+          batterySource:a.batterySource||null, batteryAt:a.batteryAt||null,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
           photo:a.photo||null, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
@@ -1449,7 +1479,10 @@ async function loadFamily(){
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
-          if(a.position.battery!=null) m.battery=a.position.battery; else if(m.battery==null) m.battery=null; pushHist(m,a.position); }
+          if(a.position.battery!=null) m.battery=a.position.battery; pushHist(m,a.position); }
+        if(a.battery&&a.battery.level!=null&&(!a.position||a.battery.t>a.position.t)){
+          m.battery=a.battery.level; m.batterySource=a.battery.source; m.batteryAt=a.battery.t;
+        } else if(a.battery&&a.battery.level!=null){ m.batterySource=a.battery.source; m.batteryAt=a.battery.t; }
         if(a.position) checkDrivingEvents(m);
       }
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
@@ -1976,13 +2009,20 @@ $('#btnRenameCircle').onclick=()=>{
   openModal('renameModal');
   setTimeout(()=>{ $('#renameCircleInput').focus(); $('#renameCircleInput').select(); },60);
 };
-$('#btnSaveCircleName').onclick=()=>{
+$('#btnSaveCircleName').onclick=async()=>{
   const name=$('#renameCircleInput').value.trim();
   if(!name){ authError('#renameCircleError','Le nom du réseau est obligatoire.'); return; }
+  const btn=$('#btnSaveCircleName');
+  if(authToken){
+    btn.disabled=true;
+    try{ await apiFetch('/api/circle','PATCH',{name}); }
+    catch(e){ btn.disabled=false; authError('#renameCircleError', e.message||'Enregistrement impossible sur le serveur.'); return; }
+    btn.disabled=false;
+  }
   circleNames[state.circle]=name; saveJSON(LS_CIRCLES,circleNames);
   applyCircleNames(); closeModal('renameModal');
   addAlert('place',`Réseau renommé : ${name}`,`Renommé par le Parent`);
-  toast('✎ Réseau renommé',`« ${name} » s’affiche partout dans l’application.`);
+  toast('✎ Réseau renommé',`« ${name} » est enregistré pour tous les membres.`);
 };
 let renamingMemberId=null;
 $('#sheetDevice').onclick=()=>{
@@ -2371,7 +2411,16 @@ applyCircleNames(); applyMemberLabels();
 renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
-else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); startRealSync(); }
+else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); startRealSync();
+  /* iPhone/iPad (Safari, Opera, Chrome iOS) : le navigateur ne peut pas lire la batterie.
+     Rappel unique pour inviter à saisir le niveau, sinon la famille verrait « n.d. ». */
+  if(!('getBattery' in navigator)){
+    setTimeout(()=>{
+      let has=false; try{ has=localStorage.getItem('zely_manual_battery')!=null; }catch(e){}
+      if(!has) toast('🔋 Batterie de votre iPhone','Paramètres → Batterie de mon téléphone : saisissez le niveau pour que votre famille le voie.');
+    },6000);
+  }
+}
 setTimeout(()=>hideSplash(),7000); // sécurité : le splash ne reste jamais bloqué
 setInterval(tick,1000);
 setInterval(updateOtpCountdowns,500);

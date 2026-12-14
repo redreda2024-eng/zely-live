@@ -244,6 +244,11 @@ async function handleApi(req,res,url){
     if(req.method==='PATCH' && route==='/api/me'){
       const b=await readBody(req);
       for(const k of ['prenom','nom','photo','age','adult18','sexe','address','relation']) if(k in b) me[k]=b[k];
+      if(b.battery!=null){
+        const lvl=+b.battery;
+        if(!Number.isFinite(lvl)||lvl<0||lvl>100) return json(res,400,{error:'Niveau de batterie invalide (0 à 100).'});
+        me.battery={ level:Math.round(lvl), t:Date.now(), manual:b.manual!==false };
+      }
       saveDB(); return json(res,200,{account:publicAccount(me)});
     }
     if(req.method==='POST' && route==='/api/invite'){
@@ -342,9 +347,25 @@ async function handleApi(req,res,url){
     if(req.method==='GET' && route==='/api/family'){
       const members=DB.accounts.filter(a=>a.circleId===me.circleId).map(a=>{
         const pos=DB.positions[a.id]||null;
-        return { ...publicAccount(a), position:pos, online:!!(pos&&Date.now()-pos.t<5*60*1000) };
+        const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;
+        const man=(a.battery&&a.battery.level!=null&&Date.now()-a.battery.t<48*3600*1000)
+          ?{level:a.battery.level,t:a.battery.t,source:'manuel'}:null;
+        let battery=fromPos;
+        if(man&&(!battery||man.t>battery.t)) battery=man;
+        return { ...publicAccount(a), position:pos, battery, batterySource:battery?battery.source:null,
+          batteryAt:battery?battery.t:null, online:!!(pos&&Date.now()-pos.t<5*60*1000) };
       });
       return json(res,200,{circle:circleOf(me),members});
+    }
+    if(req.method==='PATCH' && route==='/api/circle'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
+      const b=await readBody(req);
+      const name=String(b.name||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,60);
+      if(!name) return json(res,400,{error:'Le nom du réseau est obligatoire.'});
+      const c=DB.circles[me.circleId];
+      if(!c) return json(res,404,{error:'Cercle introuvable.'});
+      c.name=name; c.nameUpdatedAt=Date.now(); c.nameUpdatedBy=me.id; saveDB();
+      return json(res,200,{circle:circleOf(me)});
     }
     const histMatch=route.match(/^\/api\/history\/([\w-]+)$/);
     if(req.method==='GET' && histMatch){
