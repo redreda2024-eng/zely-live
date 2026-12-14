@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=70">
+<link rel="stylesheet" href="css/styles.css?v=71">
 </head>
 <body>
 <div id="splash">
@@ -527,6 +527,11 @@
     <label class="field-label">Lien avec vous
       <select id="meRelation" class="field"><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option><option>Membre</option></select>
     </label>
+    <div id="meVisibilityBlock" class="hidden" style="background:#f6faf7;border:1px solid #dcebe2;border-radius:14px;padding:12px;margin:10px 0">
+      <h4 style="margin:0 0 4px">👁 Visibilité pour ce membre</h4>
+      <p class="hint" style="margin-top:0">Réservé au Parent. Cochez ce que ce membre <strong>ne doit pas voir</strong> : « Tout masquer » cache complètement la personne (photo + position) ; « Photo seule » affiche son emoji à la place de sa photo.</p>
+      <div id="meVisibilityList"></div>
+    </div>
     <label class="field-label">Numéro de téléphone<input id="mePhone" class="field" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label>
     <label class="field-label">Adresse<input id="meAddress" class="field" placeholder="Ex. 12 Rue des Lilas, Casablanca, Maroc"></label>
     <div class="row-btns" style="margin-top:6px">
@@ -663,6 +668,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=67"></script>
+<script src="js/app.js?v=71"></script>
 </body>
 </html>

@@ -415,14 +415,18 @@ async function handleApi(req,res,url){
       return json(res,200,{ok:true,position:pos});
     }
     if(req.method==='GET' && route==='/api/family'){
-      const members=DB.accounts.filter(a=>a.circleId===me.circleId).map(a=>{
+      // Visibilité définie par le Parent : me.hiddenMembers = membres totalement invisibles pour moi ;
+      // me.hidePhotosOf = membres dont je vois l'emoji à la place de la photo.
+      const hidden=new Set(Array.isArray(me.hiddenMembers)?me.hiddenMembers:[]);
+      const hidePhotos=new Set(Array.isArray(me.hidePhotosOf)?me.hidePhotosOf:[]);
+      const members=DB.accounts.filter(a=>a.circleId===me.circleId&&a.id===me.id||(a.circleId===me.circleId&&!hidden.has(a.id))).map(a=>{
         const pos=DB.positions[a.id]||null;
         const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;
         const man=(a.battery&&a.battery.level!=null&&Date.now()-a.battery.t<48*3600*1000)
           ?{level:a.battery.level,t:a.battery.t,source:(a.battery.via==='raccourci'?'raccourci':'manuel')}:null;
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
-        return { ...publicAccount(a), position:pos, battery, batterySource:battery?battery.source:null,
+        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, position:pos, battery, batterySource:battery?battery.source:null,
           batteryAt:battery?battery.t:null, online:!!(pos&&Date.now()-pos.t<5*60*1000) };
       });
       return json(res,200,{circle:circleOf(me),members});
@@ -469,6 +473,10 @@ async function handleApi(req,res,url){
           target.phone=d;
         }
         for(const k of ['prenom','nom','photo','age','adult18','sexe','relation','address']) if(k in b) target[k]=b[k];
+        // Visibilité (Parent uniquement) : listes d'ids du même cercle, hors soi-même
+        const cleanIds=(v)=>Array.isArray(v)?[...new Set(v.map(String).filter(id=>id!==target.id&&DB.accounts.some(a=>a.id===id&&a.circleId===me.circleId)))].slice(0,50):null;
+        const hList=cleanIds(b.hiddenMembers); if(hList) target.hiddenMembers=hList;
+        const pList=cleanIds(b.hidePhotosOf); if(pList) target.hidePhotosOf=pList;
         saveDB(); return json(res,200,{account:publicAccount(target)});
       }
       if(req.method==='DELETE'){

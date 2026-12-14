@@ -286,6 +286,25 @@ test('programme de partage invalide refuse', async () => {
 });
 
 // Dernier test : remplace la base du serveur de test (ne pas déplacer plus haut)
+test('visibilite : le Parent masque un membre a un autre (photo puis complet), applique cote serveur', async () => {
+  await api('PATCH', '/api/me', { photo: 'data:image/jpeg;base64,/9j/abc' }, S.tokParent);
+  const fam0 = await api('GET', '/api/family', null, S.tokMembre);
+  assert.ok(fam0.body.members.find(a => a.id === S.parent.id).photo, 'photo visible avant masquage');
+  const p1 = await api('PATCH', '/api/members/' + S.membre.id, { hidePhotosOf: [S.parent.id] }, S.tokParent);
+  assert.equal(p1.status, 200);
+  const fam1 = await api('GET', '/api/family', null, S.tokMembre);
+  const par1 = fam1.body.members.find(a => a.id === S.parent.id);
+  assert.ok(par1 && par1.photo === null, 'photo du parent masquee pour le membre');
+  const p2 = await api('PATCH', '/api/members/' + S.membre.id, { hiddenMembers: [S.parent.id], hidePhotosOf: [] }, S.tokParent);
+  assert.equal(p2.status, 200);
+  const fam2 = await api('GET', '/api/family', null, S.tokMembre);
+  assert.ok(!fam2.body.members.some(a => a.id === S.parent.id), 'parent totalement invisible pour le membre');
+  const famP = await api('GET', '/api/family', null, S.tokParent);
+  assert.ok(famP.body.members.some(a => a.id === S.membre.id), 'le Parent voit toujours le membre');
+  const denied = await api('PATCH', '/api/members/' + S.parent.id, { hiddenMembers: [S.membre.id] }, S.tokMembre);
+  assert.equal(denied.status, 403);
+});
+
 test('import admin : jeton requis puis base importee', async () => {
   const noTok = await api('POST', '/api/admin/import', { accounts: [{}] });
   assert.equal(noTok.status, 401);

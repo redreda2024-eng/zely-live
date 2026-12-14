@@ -1788,13 +1788,13 @@ async function loadFamily(){
           batterySource:a.batterySource||null, batteryAt:a.batteryAt||null,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
-          photo:a.photo||null, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
         MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(a.position) pushHist(m,a.position);
       } else {
         const wasRealM=m.real;
         Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
-          photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
@@ -2518,6 +2518,41 @@ function fillEditForm(f){
   }
   const resendBtn=$('#btnResendCodeEdit');
   if(resendBtn) resendBtn.classList.toggle('hidden', !(editingTarget&&editingTarget.kind==='invite'));
+  // Visibilité (Parent uniquement, membre réel du serveur)
+  const vb=$('#meVisibilityBlock'), vl=$('#meVisibilityList');
+  if(vb&&vl){
+    const tgt=MEMBERS.find(x=>editingTarget&&editingTarget.kind==='member'&&x.id===editingTarget.id);
+    const showVis=!!(tgt&&tgt.id!=='vous'&&!tgt.dyn&&tgt.serverId&&typeof isParentLike==='function'&&isParentLike());
+    vb.classList.toggle('hidden',!showVis);
+    if(showVis){
+      const hid=new Set((f.hiddenMembers||tgt.hiddenMembers||[]).map(String));
+      const hph=new Set((f.hidePhotosOf||tgt.hidePhotosOf||[]).map(String));
+      vl.innerHTML='';
+      MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
+        const row=document.createElement('div'); row.className='vis-row';
+        row.innerHTML=`<span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span>
+          <label><input type="checkbox" data-vis="hide" data-sid="${x.serverId}" ${hid.has(x.serverId)?'checked':''}> Tout masquer</label>
+          <label><input type="checkbox" data-vis="photo" data-sid="${x.serverId}" ${hph.has(x.serverId)?'checked':''}> Photo seule</label>`;
+        vl.appendChild(row);
+      });
+      vl.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
+        if(cb.checked&&cb.dataset.vis==='hide'){
+          const p=vl.querySelector(`input[data-vis="photo"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
+        }
+        if(cb.checked&&cb.dataset.vis==='photo'){
+          const p=vl.querySelector(`input[data-vis="hide"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
+        }
+      });
+    }
+  }
+}
+function collectVisibility(){
+  const hiddenMembers=[], hidePhotosOf=[];
+  $$('#meVisibilityList input[type=checkbox]:checked').forEach(cb=>{
+    if(cb.dataset.vis==='hide') hiddenMembers.push(cb.dataset.sid);
+    else if(cb.dataset.vis==='photo') hidePhotosOf.push(cb.dataset.sid);
+  });
+  return {hiddenMembers, hidePhotosOf};
 }
 function openMemberEditForMember(m){
   if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
@@ -2541,6 +2576,7 @@ function openMemberEditForMember(m){
   const parts=String(m.name).trim().split(/\s+/);
   fillEditForm({ title:m.name, prenom:lab.prenom||m.fn||parts[0], nom:lab.nom||(parts.length>1?parts.slice(1).join(' '):''),
     age:m.age, adult18:m.adult18, sexe:m.sexe, relation:m.rel, phone:m.phone, photo:m.photo,
+    hiddenMembers:m.hiddenMembers||[], hidePhotosOf:m.hidePhotosOf||[],
     address:lab.address||m.address||'', addressLat:(lab.addrLat!=null?lab.addrLat:m.addrLat), addressLng:(lab.addrLng!=null?lab.addrLng:m.addrLng) });
   openModal('memberEditModal');
 }
@@ -2660,7 +2696,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
       if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
       else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
-      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); }
+      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation,...collectVisibility()}); }
       closeModal('memberEditModal');
       await loadFamily(); await loadInvitesServer();
       renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();
