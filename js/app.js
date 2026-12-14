@@ -1643,13 +1643,7 @@ function applyRealFix(pos){
   }catch(e){ try{ console.error('applyRealFix:',e); }catch(_){} }
 }
 function updateGpsChip(){
-  const c=$('#gpsChip'); if(!c) return;
-  const you=MEMBERS[0];
-  if(!you||!you.real){ c.classList.add('hidden'); return; }
-  const age=Math.max(0,Math.round((Date.now()-(you.updatedAt||0))/1000));
-  c.classList.remove('hidden');
-  c.classList.toggle('off', age>60);
-  c.textContent='⌖ '+(age<60?'envoyée il y a '+age+' s':(Math.round(age/60)+' min sans envoi'))+(you.geoAccuracy?' · ±'+you.geoAccuracy+' m':'');
+  const c=$('#gpsChip'); if(c) c.classList.add('hidden');
 }
 function startRealGeo(){
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
