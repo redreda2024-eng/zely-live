@@ -2383,12 +2383,7 @@ function renderMembersPending(){
 function setEditPhotoUI(photo){
   editPhotoData=photo||null;
   const prev=$('#mePhotoPreview');
-  if(photo) prev.innerHTML=`<img src="${photo}" alt="">`;
-  else{
-    let fb=null;
-    try{ const m=MEMBERS.find(x=>editingTarget&&x.id===editingTarget.id); if(m) fb=fallbackPhoto(Object.assign({},m,{photo:null})); }catch(e){}
-    prev.innerHTML=fb?`<img src="${fb}" alt="">`:'?';
-  }
+  prev.innerHTML = photo ? `<img src="${photo}" alt="">` : '?';
 }
 function fillEditForm(f){
   $('#meTitleFor').textContent=f.title;
@@ -2447,21 +2442,7 @@ $('#mePhoto').addEventListener('change',async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{ setEditPhotoUI(await fileToSmallDataURL(f)); }catch(err){ authError('#meError','Photo illisible, réessayez avec une autre image.'); }
 });
-$('#meRemovePhoto').onclick=async()=>{
-  setEditPhotoUI(null);
-  if(!editingTarget){ return; }
-  const m=MEMBERS.find(x=>x.id===editingTarget.id);
-  if(m){ m.photo=null; syncMarkers(); renderMembers(); renderRail(); renderMembersView(); }
-  if(!authToken){ toast('🖼️ Photo retirée','Sur cet appareil uniquement (mode démo).'); return; }
-  try{
-    if(editingTarget.kind==='invite') await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{photo:null});
-    else if(editingTarget.id==='vous') await apiFetch('/api/me','PATCH',{photo:null});
-    else if(m&&m.serverId) await apiFetch('/api/members/'+m.serverId,'PATCH',{photo:null});
-    await loadFamily(); await loadInvitesServer();
-    renderMembers(); renderRail(); renderMembersView(); renderPending(); syncMarkers();
-    toast('🖼️ Photo retirée','Le portrait par défaut remplace l’ancienne photo, pour toute la famille.');
-  }catch(e){ toast('Photo retirée ici','Le serveur n’a pas répondu : réessayez l’enregistrement.'); }
-};
+$('#meRemovePhoto').onclick=()=>setEditPhotoUI(null);
 $('#btnResendCodeEdit').onclick=async()=>{
   if(!editingTarget||editingTarget.kind!=='invite') return;
   const inv=invitations.find(i=>i.id===editingTarget.id); if(!inv) return;
