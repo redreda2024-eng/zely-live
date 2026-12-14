@@ -702,7 +702,7 @@ function renderChat(){
   const box=$('#chatBox'); if(!box) return;
   box.innerHTML='';
   const to=state.chatTo||'all';
-  const msgs=state.chat.filter(c=>(c.to||'all')===to);
+  const msgs=state.chat.filter(c=>(c.to||'all')===to && !isSosText(c.text));
   if(!msgs.length){
     box.innerHTML='<p class="hint">Aucun message dans cette conversation pour le moment. Écrivez le premier message ci-dessous.</p>';
     return;
@@ -724,13 +724,14 @@ function renderChat(){
   }
   box.scrollTop=box.scrollHeight;
 }
-function convEntries(key){ return state.chat.filter(c=>(c.to||'all')===key); }
+function isSosText(t){ return /^\s*🚨\s*SOS/i.test(String(t||'')); }
+function convEntries(key){ return state.chat.filter(c=>(c.to||'all')===key && !isSosText(c.text)); }
 function convUnread(key){ return convEntries(key).filter(c=>!c.me&&!c._read).length; }
 function renderConvList(){
   const wrap=$('#chatConvList'); if(!wrap) return;
   let grpName='Toute la famille';
   try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
-  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=46'}];
+  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=47'}];
   MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,color:m.color}));
   wrap.innerHTML='';
   items.forEach(f=>{
@@ -754,7 +755,7 @@ function openChatWith(key){
   $('#chatView').classList.remove('hidden');
   const av=$('#chatHeadAvatar');
   if(m){ av.style.setProperty('--c',m.color); av.innerHTML=avatarInner(m); }
-  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=46" alt="">'; }
+  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=47" alt="">'; }
   $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
   $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
   const inp=$('#chatInput');
@@ -1134,8 +1135,6 @@ function fireSos(){
   addAlert('sos','🚨 SOS envoyé par Vous', (online?'Position précise envoyée au cercle et aux contacts d’urgence · ':'Hors ligne — position enregistrée ; prévenez aussi par SMS · ')+coords);
   if(online) toast('🚨 SOS ENVOYÉ','Emplacement précis transmis à votre cercle et à vos contacts d’urgence.','sos');
   else { queueFix(you.pos.lat,you.pos.lng,you.geoAccuracy); updateNetUI(); toast('📵 SOS hors ligne','Position enregistrée. Utilisez « Envoyer ma position par SMS » pour alerter sans Internet.','sos'); }
-  pushChat('Vous','🚨 SOS — j’ai besoin d’aide, voici ma position.',true,null,'all','vous');
-  if(authToken) apiFetch('/api/messages','POST',{text:'🚨 SOS — j’ai besoin d’aide, voici ma position : '+coords,to:'all'}).catch(()=>{});
   switchView('alertes');
 }
 $('#qaSos').onclick=startSos; $('#btnMenuSos').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); startSos(); };
