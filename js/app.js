@@ -370,7 +370,7 @@ function drawPerimeter(){
   if(perimeterCircle){ map.removeLayer(perimeterCircle); perimeterCircle=null; }
   if(!state.settings.perimeterAlerts) return;
   const c=homeCenter(), lim=state.settings.perimeterKm*1000;
-  perimeterCircle=L.circle([c.lat,c.lng],{radius:lim,color:'#f59e0b',weight:2,dashArray:'8 6',fillColor:'#f59e0b',fillOpacity:.05})
+  perimeterCircle=L.circle([c.lat,c.lng],{radius:lim,color:'#f59e0b',weight:1,dashArray:'5 7',fillColor:'#f59e0b',fillOpacity:.03})
     .addTo(map).bindPopup(`<b>Périmètre ${c.name}</b><br>${fmtDist(lim)} maximum<br>Alerte si un membre sort de cette zone`);
 }
 function checkPerimeter(){
@@ -543,7 +543,7 @@ function drawPlaces(){
   Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
   for(const k in placeMarkers) delete placeMarkers[k];
   places.forEach(p=>{
-    const c=L.circle([p.lat,p.lng],{radius:p.radius,color:'#0aa877',weight:2,fillColor:'#2ee6a8',fillOpacity:.10}).addTo(map);
+    const c=L.circle([p.lat,p.lng],{radius:p.radius,color:'#0aa877',weight:1,fillColor:'#2ee6a8',fillOpacity:.035,interactive:false}).addTo(map);
     const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
       html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})}).addTo(map)
       .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(p.radius)}`);
@@ -1160,7 +1160,7 @@ if(placeRadiusNumEl){
   const applyRadiusNum=()=>{
     let v=parseInt(placeRadiusNumEl.value,10);
     if(isNaN(v)) return;
-    v=Math.max(100,Math.min(5000,v));
+    v=Math.max(50,Math.min(5000,v));
     placeRadiusNumEl.value=v;
     $('#placeRadius').value=v;
     $('#placeRadiusVal').textContent=fmtRadius(v);

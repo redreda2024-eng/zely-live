@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=119">
+<link rel="stylesheet" href="css/styles.css?v=120">
 </head>
 <body>
 <div id="splash">
@@ -279,8 +279,8 @@
     <p class="hint" id="placeAddrStatus">Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».</p>
     <label class="field-label">Rayon du lieu — périmètre <span id="placeRadiusVal">300 m</span>
       <div style="display:flex;gap:10px;align-items:center;margin-top:4px">
-        <input type="range" id="placeRadius" min="100" max="5000" step="10" value="300" style="flex:1">
-        <input type="number" id="placeRadiusNum" min="100" max="5000" step="100" value="300" class="field" style="width:110px" inputmode="numeric" aria-label="Rayon en mètres">
+        <input type="range" id="placeRadius" min="50" max="5000" step="10" value="300" style="flex:1">
+        <input type="number" id="placeRadiusNum" min="50" max="5000" step="10" value="300" class="field" style="width:110px" inputmode="numeric" aria-label="Rayon en mètres">
         <span>m</span>
       </div>
     </label>
@@ -687,6 +687,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=119"></script>
+<script src="js/app.js?v=120"></script>
 </body>
 </html>
