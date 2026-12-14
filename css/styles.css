@@ -215,14 +215,16 @@ button{font:inherit;cursor:pointer}
 #msgMenu.hidden{display:none}
 .msg-sheet{background:#fff;width:min(440px,100%);border-radius:22px 22px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 44px rgba(0,0,0,.28);animation:msgSheet .2s ease}
 @keyframes msgSheet{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
-.msg-emoji{display:flex;justify-content:space-between;background:#f1f5f3;border-radius:99px;padding:5px 6px;margin-bottom:8px}
-.msg-emoji button{border:none;background:none;font-size:22px;width:44px;height:40px;border-radius:50%;cursor:pointer;transition:.12s}
+.msg-emoji{display:flex;justify-content:space-between;background:#e2f3e8;border-radius:99px;padding:7px 10px;margin-bottom:10px}
+.msg-emoji button{border:none;background:none;font-size:27px;width:48px;height:44px;border-radius:50%;cursor:pointer;transition:.12s;line-height:1}
 .msg-emoji button:hover{background:#e2efe8;transform:scale(1.12)}
 .msg-emoji button.active{background:#d3ecdd;box-shadow:inset 0 0 0 2px #0aa877}
-.msg-act{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;padding:12px 10px;font-size:15px;font-weight:600;border-radius:12px;text-align:left;cursor:pointer;color:#1f2937}
+.msg-act{display:flex;align-items:center;gap:14px;width:100%;border:none;background:none;padding:9px 10px;font-size:16.5px;font-weight:600;border-radius:14px;text-align:left;cursor:pointer;color:#17251f}
 .msg-act:hover{background:#f1f5f3}
-.msg-act span{font-size:17px;width:24px;text-align:center}
+.msg-act .msg-ic{width:38px;height:38px;flex:0 0 auto;border-radius:50%;background:#e2f3e8;color:#0d5c38;display:grid;place-items:center;font-size:19px;font-weight:800;line-height:1}
+.msg-act .msg-ic.dark{color:#17251f;font-size:17px}
 .msg-act.danger{color:#dc2626}
+.msg-act.danger .msg-ic{background:#fde7e7;font-size:17px}
 @media (min-width:901px){#msgMenu{align-items:center}.msg-sheet{border-radius:20px;width:min(380px,92vw)}}
 
 /* nav bas */
