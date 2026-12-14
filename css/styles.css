@@ -622,7 +622,8 @@ html,body{background:#f4f8f5;color:var(--ink)}
 #mapPlusMenu{width:min(270px,calc(100vw - 24px));left:0;transform:none;padding:10px;gap:6px;border-radius:20px;background:#fff;box-shadow:0 18px 48px rgba(8,45,25,.28);border:1px solid #e6f0e9;max-height:calc(100dvh - 100px);overflow-y:auto;overflow-x:hidden}
 .mp-head{display:flex;align-items:center;gap:8px;padding:0 2px 4px}
 .mp-head img{height:32px;width:auto;max-width:70%;object-fit:contain}
-#mapNav #mapPlusMenu #mpClose{margin-left:auto;width:28px;height:28px;min-width:0;flex:0 0 28px;border-radius:50%;border:1.5px solid #b9e9c6;background:#eefaf1;color:#0c7a3c;font-size:13px;font-weight:900;display:grid;place-items:center;padding:0;line-height:1;box-shadow:none}
+#mapNav #mapPlusMenu #mpClose{margin-left:auto;width:28px;height:28px;min-width:0;flex:0 0 28px;border-radius:50%;border:1.5px solid #b9e9c6;background:#eefaf1;color:#0c7a3c;display:flex;align-items:center;justify-content:center;padding:0;line-height:0;box-shadow:none}
+#mapNav #mapPlusMenu #mpClose svg{width:13px;height:13px;display:block;margin:0}
 #mapNav #mapPlusMenu button{display:flex;flex-direction:row;align-items:center;gap:9px;width:100%;min-width:0;padding:5px 8px;border:1px solid #e6efe9;border-left:1px solid #e6efe9;border-radius:13px;background:#fff;color:#16241d;font-size:13.5px;font-weight:700;text-align:left;box-shadow:0 1px 5px rgba(15,60,35,.05);white-space:nowrap}
 #mapNav #mapPlusMenu button:hover{background:#f4fbf6}
 .mp-ic{width:32px;height:32px;border-radius:50%;background:#d9f6e2;color:#0f7a3f;display:grid;place-items:center;flex:0 0 auto;font-size:10px;font-weight:900;letter-spacing:.2px}
