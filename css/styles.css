@@ -638,6 +638,20 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #mapPlusMenu{left:50%;transform:translateX(-50%)}
 }
 
+/* ---------- Barre Carte / Plus (maquette Bouton Carte et Plus) ---------- */
+#app.map-full #mapNav{border-radius:26px;padding:8px;gap:4px;background:#fff;border:1px solid #eef3ef;box-shadow:0 10px 30px rgba(18,65,42,.18)}
+#app.map-full #mapNav button{min-width:86px;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:800;gap:6px;color:#3b4a44;border-left:none!important}
+#app.map-full #mapNav button span{font-size:22px}
+#app.map-full #mapNav button span svg{width:26px;height:26px}
+#app.map-full #mapNav button.active{background:#e1f4e8;color:#0b5a38}
+#app.map-full #mapNav #btnMapPlus span{font-size:26px;font-weight:700;line-height:1;color:#3b4a44}
+#app.map-full #mapNav #btnMapPlus.active span{color:#0b5a38}
+#app.map-full #mapNav #btnMapPlus.active{background:#e1f4e8}
+@media (max-width:600px){
+  #app.map-full #mapNav button{min-width:74px;padding:8px 12px;border-radius:17px;font-size:12px}
+  #app.map-full #mapNav button span svg{width:23px;height:23px}
+}
+
 @media (max-width:380px){
   .role-img{width:52px;height:52px}
   .role-card strong{font-size:16px}
