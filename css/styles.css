@@ -673,8 +673,8 @@ html,body{background:#f4f8f5;color:var(--ink)}
   .brand-logo{max-width:40vw!important}
 }
 /* Priorite finale : textes du menu Plus (ne doivent pas heriter des styles de la barre Carte/Plus) */
-#app.map-full #mapNav #mapPlusMenu button{font-size:4.5px!important;font-family:Poppins,Nunito,sans-serif!important;font-weight:300!important;padding:4px 7px!important;border-radius:11px!important;gap:8px!important;min-width:0!important}
-#app.map-full #mapNav #mapPlusMenu button .mp-txt{font-size:8px!important;font-weight:300!important;font-family:Poppins,Nunito,sans-serif!important;letter-spacing:0!important;line-height:1.25!important}
+#app.map-full #mapNav #mapPlusMenu button{font-size:6px!important;font-family:Poppins,Nunito,sans-serif!important;font-weight:300!important;padding:4px 7px!important;border-radius:11px!important;gap:8px!important;min-width:0!important}
+#app.map-full #mapNav #mapPlusMenu button .mp-txt{font-size:10.5px!important;font-weight:300!important;font-family:Poppins,Nunito,sans-serif!important;letter-spacing:0!important;line-height:1.25!important}
 /* Priorite finale : textes du menu Plus (ne doivent pas heriter des styles de la barre Carte/Plus) */
 #app.map-full #mapNav #mapPlusMenu button .mp-ic{font-size:10px!important;font-weight:700!important}
 #app.map-full #mapNav #mapPlusMenu button .mp-chev{font-size:16px!important;font-weight:600!important}
