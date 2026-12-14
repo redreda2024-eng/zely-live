@@ -577,15 +577,53 @@ function updateSheet(){
   const sd=$('#sheetDevice'); if(sd) sd.textContent=deviceLabel(m.device);
 }
 
+/* ---------------- Fiche rapide : tap sur une photo/marqueur ---------------- */
+let quickTimer=null;
+function hideQuickMember(){
+  if(quickTimer){ clearTimeout(quickTimer); quickTimer=null; }
+  const q=$('#quickMember'); if(q) q.classList.add('hidden');
+}
+function quickSelectMember(id){
+  const m=MEMBERS.find(x=>x.id===id); if(!m) return;
+  state.selected=id;
+  renderMembers();
+  if(m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),15), {duration:.7});
+  else toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.');
+  fillQuickMember(m);
+  const q=$('#quickMember'); if(!q) return;
+  q.classList.remove('hidden');
+  const bar=q.querySelector('.q-timer');
+  if(bar){ bar.style.animation='none'; void bar.offsetWidth; bar.style.animation=''; }
+  if(quickTimer) clearTimeout(quickTimer);
+  quickTimer=setTimeout(hideQuickMember,10000);
+}
+function fillQuickMember(m){
+  if(!m) m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
+  const av=$('#quickAvatar'); if(av){ av.innerHTML=avatarInner(m); av.style.setProperty('--c',m.color); }
+  $('#quickName').textContent=m.name;
+  $('#quickStatus').textContent=statusText(m);
+  const battAge=m.batteryAt?Math.max(0,Math.round((Date.now()-m.batteryAt)/60000)):null;
+  const battSrc=m.batterySource==='raccourci'?'raccourci':(m.batterySource==='manuel'?'manuel':(m.batterySource==='gps'?'GPS':''));
+  $('#quickBattery').textContent=(m.battery==null)
+    ? '🔋 n.d.'
+    : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'');
+  $('#quickBattery').title=(m.battery==null)
+    ? 'Aucun niveau reçu.'
+    : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue');
+  const you=MEMBERS[0];
+  $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
+  $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:'à l’instant';
+  $('#quickAddr').textContent='📍 '+addrOf(m);
+}
+
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
   MEMBERS.forEach(m=>{
     if(!inCircle(m)||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } return; }
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
-      markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map)
-        .bindPopup(`<b>${m.name}</b>`);
-      markers[m.id].on('click',()=>selectMember(m.id,false));
+      markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
+      markers[m.id].on('click',()=>quickSelectMember(m.id));
     } else {
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
@@ -1117,6 +1155,17 @@ $$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.
 
 /* Fiche membre actions */
 $('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
+$('#quickClose').onclick=()=>{ hideQuickMember(); };
+$('#quickDetails').onclick=()=>{
+  const id=state.selected; hideQuickMember();
+  if(id) selectMember(id,false);
+};
+$('#quickMsg').onclick=()=>{
+  const m=MEMBERS.find(x=>x.id===state.selected); hideQuickMember();
+  switchView('messages');
+  if(m && m.id!=='vous') openChatWith(m.id); else openChatWith('all');
+  $('#chatInput').focus();
+};
 $('#sheetDir').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); const you=MEMBERS[0]; if(!m) return;
   if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
