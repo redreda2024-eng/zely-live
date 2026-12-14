@@ -150,6 +150,15 @@ async function handleApi(req,res,url){
       saveDB();
       return json(res,200,{ok:true,accounts:DB.accounts.length,messages:(DB.messages||[]).length,positions:Object.keys(DB.positions||{}).length});
     }
+    // Vérification publique : ce numéro a-t-il une invitation en attente ? Le mot de passe saisi est-il le code provisoire ?
+    if(req.method==='POST' && route==='/api/auth/invite-status'){
+      const b=await readBody(req); const phone=digits(b.phone); const code=String(b.code||'').toUpperCase().trim();
+      if(phone.length<8) return json(res,200,{invited:false});
+      const inv=DB.invites.find(i=>digits(i.phone)===phone && i.status==='pending');
+      if(!inv) return json(res,200,{invited:false});
+      const expired=Date.now()>inv.expiresAt;
+      return json(res,200,{invited:true, expired, codeMatches:!expired && String(inv.code).toUpperCase()===code});
+    }
     if(req.method==='POST' && route==='/api/auth/signup'){
       const b=await readBody(req);
       const phone=digits(b.phone), password=String(b.password||'');

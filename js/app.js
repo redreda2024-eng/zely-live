@@ -1962,8 +1962,8 @@ const DEFAULT_YOU = { fn:'Alex', name:'Vous', rel:'Vous', photo:null, phone:null
 let amPhotoData = null;
 
 function showAuthStep(name){
-  ['Role','ParentPhone','ParentOtp','Member'].forEach(s=>$('#authStep'+s).classList.toggle('hidden', s.toLowerCase()!==name.toLowerCase() && s!==name));
-  const mapStep={role:'authStepRole',parentPhone:'authStepParentPhone',parentOtp:'authStepParentOtp',member:'authStepMember'};
+  ['ParentPhone','ParentOtp','Member'].forEach(s=>$('#authStep'+s).classList.toggle('hidden', s.toLowerCase()!==name.toLowerCase() && s!==name));
+  const mapStep={parentPhone:'authStepParentPhone',parentOtp:'authStepParentOtp',member:'authStepMember'};
   Object.values(mapStep).forEach(id=>$('#'+id).classList.add('hidden'));
   $('#'+mapStep[name]).classList.remove('hidden');
   // Page de connexion en premier : jamais de bouton Retour dessus
@@ -1977,13 +1977,9 @@ function hideSplash(){
 function routeToLogin(){
   hideSplash();
   const ag=$('#authGate'); if(ag) ag.classList.remove('restoring');
-  try{
-    const lr=localStorage.getItem('zely_last_role');
-    if(lr==='parent'){ showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login'); return; }
-    if(lr==='member'){ showAuthStep('member'); if(typeof setMemberAuthMode==='function') setMemberAuthMode('login'); return; }
-  }catch(e){}
-  // Première ouverture : page de connexion en premier, page d'accueil (choix du rôle) ensuite via « Retour ».
+  // Toujours la page de connexion en premier (le serveur reconnaît Parent ou Membre au numéro + mot de passe).
   showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login');
+  authError('#parentError','');
 }
 function authError(id,msg){ const el=$(id); if(!msg){ el.classList.add('hidden'); return; } el.textContent=msg; el.classList.remove('hidden'); }
 function updateAccountInfo(){
@@ -2126,7 +2122,26 @@ async function submitParentAuth(){
   try{
     let r;
     if(parentAuthMode==='login'){
-      r=await apiFetch('/api/auth/login','POST',{phone,password});
+      try{
+        r=await apiFetch('/api/auth/login','POST',{phone,password});
+      }catch(loginErr){
+        // Numéro invité (membre) + code provisoire saisi comme mot de passe → écran Connexion Membre
+        let st=null;
+        try{ st=await apiFetch('/api/auth/invite-status','POST',{phone,code:password}); }catch(e){}
+        if(st&&st.invited){
+          setMemberAuthMode('join');
+          $('#memberPhone').value=phone;
+          $('#memberCode').value=st.codeMatches?password.toUpperCase():'';
+          $('#memberPassword').value='';
+          showAuthStep('member');
+          authError('#memberError', st.expired?'Code provisoire expiré : demandez un nouveau code à votre parent.'
+            : st.codeMatches?'Code provisoire reconnu ✓ — choisissez maintenant votre mot de passe (6 caractères minimum).'
+            : 'Entrez le code provisoire donné par votre parent, puis choisissez votre mot de passe.');
+          $('#memberPassword').focus();
+          return;
+        }
+        throw loginErr;
+      }
     } else {
       const prenom=$('#acctPrenom').value.trim(), nom=$('#acctNom').value.trim();
       if(!prenom){ authError('#parentError','Le prénom est requis.'); $('#acctPrenom').focus(); return; }
@@ -2148,10 +2163,11 @@ async function submitParentAuth(){
       try{ localStorage.removeItem(LS_OTP); }catch(e){}
     }
     setToken(r.token);
-    try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','parent'); }catch(e){}
-    state.session={ role:'parent', phone }; saveJSON(LS_SESSION,state.session);
+    const loggedRole=(r.account&&r.account.role==='parent')?'parent':'member';
+    try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role',loggedRole); }catch(e){}
+    state.session={ role:loggedRole, phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
-    enterRealApp(parentAuthMode==='login'?['👨‍👩‍👧 Bon retour']:['🎉 Compte Parent créé','Votre cercle est prêt : ajoutez vos membres dans l’onglet Membres.']);
+    enterRealApp(parentAuthMode==='login'?[loggedRole==='parent'?'👨‍👩‍👧 Bon retour':'🎉 Bon retour !']:['🎉 Compte Parent créé','Votre cercle est prêt : ajoutez vos membres dans l’onglet Membres.']);
   }catch(e){ authError('#parentError', e.message||'Connexion au serveur impossible. Vérifiez que le serveur Zely Live est démarré.'); }
 }
 function sendParentOtp(){ return submitParentAuth(); }
@@ -2165,19 +2181,21 @@ function updateOtpCountdowns(){
   const cool=Math.max(0,Math.ceil((pendingOtp.lastSentAt+30000-Date.now())/1000));
   btn.disabled = cool>0; btn.textContent = cool>0 ? `Renvoyer le code (${cool} s)` : 'Renvoyer le code';
 }
-$('#roleParent').onclick=()=>{ setParentAuthMode('signup'); showAuthStep('parentPhone'); };
-$('#roleMember').onclick=()=>{ setMemberAuthMode('join'); showAuthStep('member'); };
-$('#roleBackBtn').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
-$$('[data-auth-back]').forEach(b=>b.onclick=()=>showAuthStep(b.dataset.authBack));
+$('#parentBackBtn').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
+$$('[data-auth-back]').forEach(b=>b.onclick=()=>{
+  const dest=b.dataset.authBack;
+  if(dest==='login'||dest==='role'){ setParentAuthMode('login'); showAuthStep('parentPhone'); return; }
+  showAuthStep(dest);
+});
 $('#btnParentSendOtp').onclick=sendParentOtp;
 $('#btnVerifyOtp').onclick=verifyParentOtp;
 $('#otpInput').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
 $('#otpInput').addEventListener('keydown',e=>{ if(e.key==='Enter') verifyParentOtp(); });
 $('#btnResendOtp').onclick=()=>submitParentAuth();
 $('#toggleParentLogin').onclick=()=>{
-  // Depuis la page de connexion : « Créer un compte » affiche d'abord l'accueil (choix Parent/Membre).
-  if(parentAuthMode==='login'){ showAuthStep('role'); }
-  else setParentAuthMode('login');
+  // Depuis la page de connexion : « Créer un compte » affiche directement le formulaire Parent.
+  if(parentAuthMode==='login'){ setParentAuthMode('signup'); showAuthStep('parentPhone'); authError('#parentError',''); }
+  else { setParentAuthMode('login'); authError('#parentError',''); }
 };
 const EYE_OPEN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
@@ -2196,11 +2214,9 @@ $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(fa
 /* ----- Membre : numéro + code provisoire (2 h) ----- */
 let memberAuthMode='join';
 function setMemberAuthMode(mode){
-  memberAuthMode=mode;
-  const login=mode==='login';
-  const row=$('#memberCodeRow'); if(row) row.classList.toggle('hidden',login);
-  $('#btnMemberJoin').textContent=login?'Se connecter':'Rejoindre ma famille';
-  $('#toggleMemberLogin').textContent=login?'Première connexion ? Rejoindre avec un code provisoire':'Déjà membre ? Se connecter avec mon mot de passe';
+  memberAuthMode='join';
+  const row=$('#memberCodeRow'); if(row) row.classList.remove('hidden');
+  $('#btnMemberJoin').textContent='Rejoindre ma famille';
 }
 async function joinAsMember(){
   const phone=$('#memberPhone').value.trim();
@@ -2233,7 +2249,6 @@ async function joinAsMember(){
     enterRealApp(['🎉 Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
   }catch(e){ authError('#memberError', e.message||'Connexion au serveur impossible.'); }
 }
-$('#toggleMemberLogin').onclick=()=>setMemberAuthMode(memberAuthMode==='login'?'join':'login');
 $('#btnMemberJoin').onclick=joinAsMember;
 
 /* ----- Parent : ajouter un membre -> code provisoire 2 h ----- */

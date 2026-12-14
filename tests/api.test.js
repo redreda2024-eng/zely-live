@@ -312,6 +312,21 @@ test('inscription parent : nom facultatif accepte', async () => {
   assert.ok(r.body.circle.name.includes('SansNom'));
 });
 
+test('connexion membre invite : invite-status reconnait le code provisoire sans exposer le compte', async () => {
+  const inv = await api('POST', '/api/invite', { phone: '0691112233', prenom: 'Invite', nom: 'Test', relation: 'Fils' }, S.tokParent);
+  assert.equal(inv.status, 201);
+  const code = inv.body.invite.code;
+  const st = await api('POST', '/api/auth/invite-status', { phone: '0691112233', code });
+  assert.equal(st.status, 200);
+  assert.equal(st.body.invited, true);
+  assert.equal(st.body.codeMatches, true);
+  const bad = await api('POST', '/api/auth/invite-status', { phone: '0691112233', code: 'ZL-FAUX00' });
+  assert.equal(bad.body.invited, true);
+  assert.equal(bad.body.codeMatches, false);
+  const unknown = await api('POST', '/api/auth/invite-status', { phone: '0690000000', code: 'ZL-ABC123' });
+  assert.equal(unknown.body.invited, false);
+});
+
 test('import admin : jeton requis puis base importee', async () => {
   const noTok = await api('POST', '/api/admin/import', { accounts: [{}] });
   assert.equal(noTok.status, 401);
