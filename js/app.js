@@ -1141,22 +1141,6 @@ $('#btnPickPlaceLoc').onclick=()=>{
     openPlaceMembersModal(p);
   });
 };
-$('#btnDetectPlaceLoc').onclick=()=>{
-  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
-  const st=$('#pmAddrStatus');
-  if(!navigator.geolocation){ st.textContent='Géolocalisation non disponible sur cet appareil. Utilisez « Changer sur la carte ».'; return; }
-  st.textContent='Détection de votre position en cours…';
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    p.lat=pos.coords.latitude; p.lng=pos.coords.longitude;
-    const text=await reverseGeocode(p.lat,p.lng);
-    p.address=text;
-    resetPlaceAlertState(p);
-    savePlaces(); drawPlaces(); renderPlaces();
-    st.textContent='Position détectée ✓ — '+text;
-    $('#pmAddress').value=text;
-    toast('⌖ Localisation GPS appliquée au lieu', text.slice(0,70));
-  },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou utilisez « Changer sur la carte ».'; },{enableHighAccuracy:true,timeout:10000});
-};
 function fillPlaceMemberChecks(){
   const wrap=$('#placeMembers'); if(!wrap) return;
   wrap.innerHTML='';
