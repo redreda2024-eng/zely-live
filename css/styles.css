@@ -431,6 +431,9 @@ a.prov-sms{text-decoration:none;display:grid;place-items:center;color:var(--ink)
 .grp-avatar{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;background:#e8f4ec}
 .grp-avatar img{width:100%;height:100%;object-fit:cover;border-radius:0!important;display:block}
 .avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.emoji-avatar{width:100%;height:100%;display:grid;place-items:center;font-size:24px;line-height:1;border-radius:50%;user-select:none}
+.pin-avatar .emoji-avatar{font-size:23px}
+.rail-btn .emoji-avatar{font-size:20px}
 .pin-avatar{overflow:hidden}
 .sheet-avatar{overflow:hidden}
 .rail-btn{overflow:hidden;padding:0}

@@ -148,10 +148,22 @@ const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {}, accCir
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m, forPin){
-  // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon portrait photo par défaut.
+  // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon emoji-visage coloré (comme la capture fournie).
   const oe=forPin?' onerror="this.remove()"':'';
   if(m && m.photo) return `<img class="avatar-photo" src="${m.photo}" alt=""${oe}>`;
-  return `<img class="avatar-photo" src="${fallbackPhoto(m)}" alt=""${oe}>`;
+  const e=emojiAvatarFor(m);
+  return `<span class="emoji-avatar" style="background:${e.bg}" aria-hidden="true">${e.emoji}</span>`;
+}
+function emojiAvatarFor(m){
+  const key=String((m&&(m.serverId||m.id||m.fn||m.name))||'');
+  let h=0; for(let i=0;i<key.length;i++) h=(h*31+key.charCodeAt(i))>>>0;
+  const sex=(m&&m.sexe)||''; const age=(m&&m.age!=null)?+m.age:null;
+  let list;
+  if(/femme/i.test(sex)) list=(age!=null&&age<25)?['😮','😀','😂','🥰']:['🥰','😊','😂','😍'];
+  else if(/homme/i.test(sex)) list=(age!=null&&age<25)?['😎','😀','🤩','😂']:['😎','😀','😂','🧔'];
+  else list=['😂','😮','😢','😀','😎','🥰','😊','🤩'];
+  const bgs=['#ffe0e6','#dbeafe','#fef3c7','#dcfce7','#ede9fe','#ffedd5','#e0f2fe'];
+  return { emoji:list[h%list.length], bg:bgs[h%bgs.length] };
 }
 function fallbackPhoto(m){
   const key=String((m&&(m.serverId||m.id||m.fn||m.name))||'');
