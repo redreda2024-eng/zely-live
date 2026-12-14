@@ -1359,7 +1359,12 @@ $('#chatForm').onsubmit=e=>{
   postMessageToServer(txt,toServer,last,rep?{reply:{who:rep.who,text:rep.text}}:undefined);
   if(authToken) setTimeout(()=>{ if(last&&!last._sid) toast('💬 Message non envoyé','Connexion au serveur impossible.'); },8000);
 };
-$$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.dataset.react, true, null, state.chatTo||'all','vous'); toast(b.dataset.react+' envoyée'); if(authToken){ const to=state.chatTo||'all'; const mm=to!=='all'?MEMBERS.find(x=>x.id===to):null; postMessageToServer(b.dataset.react,mm&&mm.serverId?mm.serverId:'all',state.chat[state.chat.length-1]); } });
+$$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{
+  const inp=$('#chatInput'); if(!inp) return;
+  inp.value=(inp.value||'')+b.dataset.react;
+  inp.focus();
+  try{ inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){}
+});
 
 /* Fiche membre actions */
 $('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };

@@ -202,10 +202,10 @@ button{font:inherit;cursor:pointer}
 .msg.me{background:var(--green);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
 .msg time{font-size:10px;opacity:.65;display:block;text-align:right;margin-top:3px}
 .chat-form{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding:8px 0}
-.chat-form input{flex:1;border:1px solid var(--line);border-radius:99px;padding:11px 16px;outline:none}
-.chat-form button{width:44px;height:44px;border-radius:50%;border:none;background:var(--green);color:#fff;font-size:16px}
-.reactions-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
-.reactions-row button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px}
+.chat-form input{flex:1;border:1px solid var(--line);border-radius:99px;padding:10px 15px;outline:none;font-size:11.6px}
+.chat-form button{width:44px;height:44px;border-radius:50%;border:none;background:var(--green);color:#fff;font-size:13px}
+.reactions-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:9.6px;color:var(--muted)}
+.reactions-row button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 9px;font-size:11.5px;cursor:pointer}
 
 /* ---------- Options de message (style WhatsApp) ---------- */
 #chatReplyBar{display:flex;align-items:center;gap:8px;background:#f1f5f3;border-left:4px solid var(--green);border-radius:10px;padding:7px 10px;margin:0 0 4px}
