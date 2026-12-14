@@ -1,0 +1,10 @@
+node_modules
+.git
+tile-cache
+zely-data.json
+zely-data.json.backup.json
+zely-data-manual-backup.json
+zely-data-preaudit-backup.json
+key.pem
+cert.pem
+*.zip
