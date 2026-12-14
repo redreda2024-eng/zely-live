@@ -2162,8 +2162,8 @@ function updateOtpCountdowns(){
   const cool=Math.max(0,Math.ceil((pendingOtp.lastSentAt+30000-Date.now())/1000));
   btn.disabled = cool>0; btn.textContent = cool>0 ? `Renvoyer le code (${cool} s)` : 'Renvoyer le code';
 }
-$('#roleParent').onclick=()=>showAuthStep('parentPhone');
-$('#roleMember').onclick=()=>showAuthStep('member');
+$('#roleParent').onclick=()=>{ setParentAuthMode('signup'); showAuthStep('parentPhone'); };
+$('#roleMember').onclick=()=>{ setMemberAuthMode('join'); showAuthStep('member'); };
 $('#btnHaveAccount').onclick=()=>{ const r=$('#haveAccountRow'); if(r) r.classList.toggle('hidden'); };
 $('#loginAsParent').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
 $('#loginAsMember').onclick=()=>{ setMemberAuthMode('login'); showAuthStep('member'); };
@@ -2173,7 +2173,11 @@ $('#btnVerifyOtp').onclick=verifyParentOtp;
 $('#otpInput').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
 $('#otpInput').addEventListener('keydown',e=>{ if(e.key==='Enter') verifyParentOtp(); });
 $('#btnResendOtp').onclick=()=>submitParentAuth();
-$('#toggleParentLogin').onclick=()=>setParentAuthMode(parentAuthMode==='login'?'signup':'login');
+$('#toggleParentLogin').onclick=()=>{
+  // Depuis la page de connexion : « Créer un compte » affiche d'abord l'accueil (choix Parent/Membre).
+  if(parentAuthMode==='login'){ showAuthStep('role'); }
+  else setParentAuthMode('login');
+};
 const EYE_OPEN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
 $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
