@@ -527,6 +527,7 @@ async function handleApi(req,res,url){
         const rt=String(b.reply.text||'').slice(0,300);
         if(rt) msg.reply={who:rw,text:rt};
       }
+      if(typeof b.clientId==='string' && /^[A-Za-z0-9_-]{6,64}$/.test(b.clientId)) msg.clientId=b.clientId;
       DB.messages.push(msg); if(DB.messages.length>2000) DB.messages.splice(0,DB.messages.length-2000);
       pushAlert(me.circleId,'msg','💬 '+msg.name,msg.text,{accountId:me.id,messageId:msg.id});
       saveDB();

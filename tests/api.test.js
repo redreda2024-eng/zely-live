@@ -327,6 +327,15 @@ test('connexion membre invite : invite-status reconnait le code provisoire sans 
   assert.equal(unknown.body.invited, false);
 });
 
+test('messages : clientId persiste (anti-doublon envoi/reception)', async () => {
+  const r = await api('POST', '/api/messages', { text: 'Anti doublon', to: 'all', clientId: 'c-test-1234' }, S.tokMembre);
+  assert.equal(r.status, 201);
+  assert.equal(r.body.message.clientId, 'c-test-1234');
+  const fam = await api('GET', '/api/messages', null, S.tokParent);
+  const saved = fam.body.messages.find(m => m.id === r.body.message.id);
+  assert.equal(saved.clientId, 'c-test-1234');
+});
+
 test('import admin : jeton requis puis base importee', async () => {
   const noTok = await api('POST', '/api/admin/import', { accounts: [{}] });
   assert.equal(noTok.status, 401);

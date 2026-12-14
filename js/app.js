@@ -752,6 +752,15 @@ function pushChat(who, text, me=false, color=null, to='all', fromId=null){
   state.chat.push({who,text,me,color,to:to||'all',fromId:fromId||(me?'vous':null),time:new Date(),_read:!!me});
   saveChat(); renderChat();
 }
+// Envoi serveur avec identifiant client : le poll ne créera pas de doublon quand l'écho arrive avant la réponse POST.
+function postMessageToServer(text,toServer,localMsg,extra){
+  if(!authToken||!localMsg) return;
+  const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  localMsg._cid=cid; saveChat();
+  apiFetch('/api/messages','POST',Object.assign({text,to:toServer,clientId:cid},extra||{})).then(r=>{
+    const c=state.chat.find(x=>x._cid===cid); if(c&&r.message&&r.message.id){ c._sid=r.message.id; saveChat(); }
+  }).catch(()=>{});
+}
 MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['👌','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route 🚗']; });
 function renderChat(){
   const box=$('#chatBox'); if(!box) return;
@@ -856,7 +865,7 @@ function renderForwardList(){
       closeModal('forwardModal');
       const mm=r.key!=='all'?MEMBERS.find(x=>x.id===r.key):null;
       pushChat('Vous',txt,true,null,r.key,'vous');
-      if(authToken) apiFetch('/api/messages','POST',{text:txt,to:mm&&mm.serverId?mm.serverId:'all'}).catch(()=>{});
+      postMessageToServer(txt,mm&&mm.serverId?mm.serverId:'all',state.chat[state.chat.length-1]);
       toast('➡️ Transféré','Message envoyé à '+r.name+'.');
       pendingForward=null;
     };
@@ -1332,9 +1341,10 @@ $('#chatForm').onsubmit=e=>{
   pushChat('Vous',txt,true,null,to,'vous'); inp.value='';
   const last=state.chat[state.chat.length-1];
   if(last&&rep){ last.reply={who:rep.who,text:rep.text}; saveChat(); renderChat(); }
-  if(authToken) apiFetch('/api/messages','POST',{text:txt,to:toServer,reply:rep?{who:rep.who,text:rep.text}:undefined}).then(r=>{ const c=state.chat[state.chat.length-1]; if(c) c._sid=r.message.id; }).catch(()=>toast('💬 Message non envoyé','Connexion au serveur impossible.'));
+  postMessageToServer(txt,toServer,last,rep?{reply:{who:rep.who,text:rep.text}}:undefined);
+  if(authToken) setTimeout(()=>{ if(last&&!last._sid) toast('💬 Message non envoyé','Connexion au serveur impossible.'); },8000);
 };
-$$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.dataset.react, true, null, state.chatTo||'all','vous'); toast(b.dataset.react+' envoyée'); if(authToken){ const to=state.chatTo||'all'; const mm=to!=='all'?MEMBERS.find(x=>x.id===to):null; apiFetch('/api/messages','POST',{text:b.dataset.react,to:mm&&mm.serverId?mm.serverId:'all'}).catch(()=>{}); } });
+$$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.dataset.react, true, null, state.chatTo||'all','vous'); toast(b.dataset.react+' envoyée'); if(authToken){ const to=state.chatTo||'all'; const mm=to!=='all'?MEMBERS.find(x=>x.id===to):null; postMessageToServer(b.dataset.react,mm&&mm.serverId?mm.serverId:'all',state.chat[state.chat.length-1]); } });
 
 /* Fiche membre actions */
 $('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
@@ -1888,8 +1898,9 @@ async function loadMessagesServer(after){  if(!authToken) return;
     let incoming=0,lastIncoming=null,updated=false;
     messages.forEach(msg=>{
       lastMsgT=Math.max(lastMsgT,msg.t,msg.updatedAt||0);
-      const ex=state.chat.find(c=>c._sid===msg.id);
+      const ex=state.chat.find(c=>c._sid===msg.id || (msg.clientId && c._cid===msg.clientId));
       if(ex){
+        if(msg.clientId && !ex._sid) ex._sid=msg.id;
         if(msg.reactors && JSON.stringify(msg.reactors)!==JSON.stringify(ex.reactors||{})){ ex.reactors=msg.reactors; updated=true; }
         if(msg.reply && JSON.stringify(msg.reply)!==JSON.stringify(ex.reply||null)){ ex.reply=msg.reply; updated=true; }
         return;
@@ -1899,7 +1910,7 @@ async function loadMessagesServer(after){  if(!authToken) return;
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1];
-      if(c){ c._sid=msg.id; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; }
+      if(c){ c._sid=msg.id; if(msg.clientId) c._cid=msg.clientId; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; }
       if(!mine){ incoming++; lastIncoming=msg; }
     });
     saveChat();
