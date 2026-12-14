@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=54">
+<link rel="stylesheet" href="css/styles.css?v=55">
 </head>
 <body>
 <div id="splash">
@@ -483,7 +483,7 @@
     <p class="hint" id="myBatteryStatus">Automatique sur Android/Chrome. Sur iPhone, lisez le pourcentage dans iOS et saisissez-le ici : la famille verra ce niveau.</p>
     <div id="batteryShortcutBox" class="hidden" style="background:#f6faf7;border:1px solid #dcebe2;border-radius:14px;padding:12px;margin-top:10px">
       <h4 style="margin:0 0 6px">⚡ Batterie automatique sur iPhone (Raccourci)</h4>
-      <p class="hint" style="margin-top:0">Dans l'app <strong>Raccourcis</strong> : Nouveau raccourci → « Obtenir le niveau de la batterie » → « Obtenir le contenu de l'URL » avec l'adresse et le jeton ci-dessous (méthode POST, en-tête Authorization). Puis Automatisation → Batterie → « Passe sous 50 % » → Exécuter immédiatement.</p>
+      <p class="hint" style="margin-top:0">1) Appels « + » → <strong>Nouveau raccourci</strong>, nommez-le « Zely Batterie ». Recherche d'action : « Obtenir le niveau de la batterie » (niveau en %).<br>2) Ajoutez « Obtenir le contenu de l'URL » : URL = adresse ci-dessous ; Méthode = <strong>POST</strong> ; En-têtes : clé <strong>Authorization</strong>, valeur <strong>Bearer jeton…</strong> (préfixe « Bearer » + un espace + le jeton) ; Corps de la requête = <strong>JSON</strong>, ajoutez le champ <strong>level</strong> avec pour valeur le résultat de l'action batterie.<br>3) Testez : touchez ▶ — la famille doit voir le % (source « raccourci »).<br>4) Automatisez : Raccourcis → onglet <strong>Automatisation</strong> → « + » → <strong>Batterie</strong> → « Passe sous 50 % » (ou « Est égal à 20 % ») → cocher « Exécuter immédiatement » → choisir le raccourci « Zely Batterie ». Ajoutez si besoin une 2ᵉ automatisation à 20 % pour être prévenu avant l'extinction.</p>
       <label class="field-label">Adresse du serveur
         <input id="batteryShortcutUrl" class="field" readonly>
       </label>
@@ -661,6 +661,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=54"></script>
+<script src="js/app.js?v=55"></script>
 </body>
 </html>
