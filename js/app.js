@@ -622,10 +622,10 @@ function fillQuickMember(m){
   const battAge=m.batteryAt?Math.max(0,Math.round((Date.now()-m.batteryAt)/60000)):null;
   const battSrc=m.batterySource==='raccourci'?'raccourci':(m.batterySource==='manuel'?'manuel':(m.batterySource==='gps'?'GPS':''));
   $('#quickBattery').textContent=(m.battery==null)
-    ? '🔋 n.d.'
+    ? '🔋 n.d. — non transmise'
     : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'');
   $('#quickBattery').title=(m.battery==null)
-    ? 'Aucun niveau reçu.'
+    ? 'Ce téléphone n’a pas encore transmis sa batterie. Ouvrez Zely Live dessus (Chrome/Android) : le niveau sera lu et envoyé automatiquement. Sur iPhone, saisissez-le dans Paramètres → Batterie de mon téléphone.'
     : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue');
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
@@ -1567,21 +1567,33 @@ const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
 let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
 const geoState={active:false,error:null,lastFixAt:0};
-if(navigator.getBattery) navigator.getBattery().then(b=>{ devBattery=Math.round(b.level*100); b.addEventListener('levelchange',()=>devBattery=Math.round(b.level*100)); }).catch(()=>{});
+if(navigator.getBattery) navigator.getBattery().then(b=>{
+  const upd=()=>{ devBattery=Math.round(b.level*100); MEMBERS[0].battery=devBattery; MEMBERS[0].batterySource='gps'; MEMBERS[0].batteryAt=Date.now(); if(authToken) publishBatteryAuto(devBattery); };
+  upd();
+  b.addEventListener('levelchange',upd); b.addEventListener('chargingchange',upd);
+}).catch(()=>{});
 try{ const mb=parseInt(localStorage.getItem('zely_manual_battery')||'',10); if(!isNaN(mb)) devBattery=Math.max(0,Math.min(100,mb)); }catch(e){}
 const myBattEl=$('#myBatteryInput');
 let battPubTimer=null;
-async function publishBattery(level){
+async function publishBattery(level, source){
   if(!authToken||level==null) return;
+  const src=source||'manuel';
   try{
-    await apiFetch('/api/me','PATCH',{battery:level,manual:true});
-    MEMBERS[0].battery=level; MEMBERS[0].batterySource='manuel'; MEMBERS[0].batteryAt=Date.now();
+    await apiFetch('/api/me','PATCH',{battery:level,manual:src!=='gps',source:src});
+    MEMBERS[0].battery=level; MEMBERS[0].batterySource=src==='gps'?'gps':'manuel'; MEMBERS[0].batteryAt=Date.now();
     renderMembers(); renderRail(); if(state.selected==='vous') updateSheet();
     const st=$('#myBatteryStatus'); if(st) st.textContent='Batterie '+level+'% partagée avec la famille à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
   }catch(e){
     const st=$('#myBatteryStatus'); if(st) st.textContent='Batterie '+level+'% enregistrée sur cet appareil — elle sera transmise dès que le serveur répond.';
   }
 }
+let _autoBattTimer=null;
+function publishBatteryAuto(level){
+  clearTimeout(_autoBattTimer);
+  _autoBattTimer=setTimeout(()=>publishBattery(level,'gps'),800);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&authToken&&devBattery!=null&&!('getBattery' in navigator)===false) publishBatteryAuto(devBattery); });
+setInterval(()=>{ if(authToken&&devBattery!=null&&'getBattery' in navigator) publishBatteryAuto(devBattery); },300000);
 if(myBattEl){
   try{ const mb=localStorage.getItem('zely_manual_battery'); if(mb!=null) myBattEl.value=mb; }catch(e){}
   myBattEl.addEventListener('input',()=>{

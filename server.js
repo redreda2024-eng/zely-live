@@ -264,7 +264,7 @@ async function handleApi(req,res,url){
       if(b.battery!=null){
         const lvl=+b.battery;
         if(!Number.isFinite(lvl)||lvl<0||lvl>100) return json(res,400,{error:'Niveau de batterie invalide (0 à 100).'});
-        me.battery={ level:Math.round(lvl), t:Date.now(), manual:b.manual!==false };
+        me.battery={ level:Math.round(lvl), t:Date.now(), manual:b.manual!==false, source:['gps','manuel','raccourci'].includes(b.source)?b.source:(b.manual===false?'gps':'manuel') };
       }
       saveDB(); return json(res,200,{account:publicAccount(me)});
     }
