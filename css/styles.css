@@ -441,6 +441,7 @@ a.prov-sms{text-decoration:none;display:grid;place-items:center;color:var(--ink)
 .m-avatar .dot.off{background:#111827}
 .m-status.offline{color:#b91c1c;font-weight:700}
 .pin-avatar.offline{filter:grayscale(1);opacity:.55}
+.pin-avatar.stale{filter:grayscale(.55);opacity:.62}
 .alert-item.perimeter .alert-ic{background:#fef3c7}
 .alert-item.phoneoff .alert-ic{background:#e5e7eb}
 .alert-item.phoneon .alert-ic{background:#dcfce7}

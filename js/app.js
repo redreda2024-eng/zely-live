@@ -144,7 +144,7 @@ function addTileLayer(stage){
 }
 addTileLayer(0);
 
-const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
+const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {}, accCircles = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m, forPin){
@@ -177,8 +177,9 @@ function groupAvatarInner(){
 function pinIcon(m, opts={}){
   const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();
   const bub = opts.bubble ? ' bubble' : '';
+  const stale = m.real && (Date.now()-(m.updatedAt||0)>15*60000) ? ' stale' : '';
   return L.divIcon({ className:'', iconSize:[42,54], iconAnchor:[21,42],
-    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}" style="--c:${m.color}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label">${initial}${m.offline?' · éteint':((m.battery!=null)?' · '+m.battery+'%':'')}</div></div>` });
+    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale}" style="--c:${m.color}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label">${initial}${m.offline?' · éteint':((m.battery!=null)?' · '+m.battery+'%':'')}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
   html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
@@ -409,9 +410,18 @@ function addrOf(m){
   if(m.real) return m.realAddr || `GPS ${m.pos.lat.toFixed(5)}, ${m.pos.lng.toFixed(5)}`;
   return addrFor(m.pos.lat,m.pos.lng);
 }
+function posAgeMin(m){ return (m&&m.updatedAt)?Math.max(0,(Date.now()-m.updatedAt)/60000):null; }
+function posAgeText(m){
+  if(!m||m.posUnknown) return 'position inconnue';
+  if(!m.real) return 'adresse déclarée · pas de GPS';
+  const age=posAgeMin(m);
+  if(age==null||age<2) return 'à l’instant';
+  if(age<60) return 'il y a '+Math.round(age)+' min';
+  return 'il y a '+Math.round(age/60*10)/10+' h';
+}
 function statusText(m){
   if(m.posUnknown) return '📍 Position inconnue — pas encore de signal';
-  if(m.real) return `GPS réel${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
+  if(m.real) return `GPS réel · ${posAgeText(m)}${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
   if(m.offline) return `Téléphone éteint · dernière position : ${addrFor(m.pos.lat,m.pos.lng)}`;
   if(m.paused){ const p=nearestPlaceName(m.pos.lat,m.pos.lng); return p?`À ${p.name}`:'Arrêté'; }
   if(m.mode==='conduit') return `En conduite · ${Math.round(m.speed)} km/h`;
@@ -590,7 +600,7 @@ function updateSheet(){
     $('#sheetEta').textContent=m.paused?'Déjà ici':('~'+etaMin+' min');
     $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   }
-  $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : 'à l’instant';
+  $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : posAgeText(m);
   $('#sheetAddr').textContent='📍 '+addrOf(m);
   const sd=$('#sheetDevice'); if(sd) sd.textContent=deviceLabel(m.device);
 }
@@ -630,14 +640,14 @@ function fillQuickMember(m){
     : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue');
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
-  $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:'à l’instant';
+  $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:posAgeText(m);
   $('#quickAddr').textContent='📍 '+addrOf(m);
 }
 
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
   MEMBERS.forEach(m=>{
-    if(!inCircle(m)||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } return; }
+    if(!inCircle(m)||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; } return; }
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
       markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
@@ -646,6 +656,12 @@ function syncMarkers(){
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
     }
+    // Cercle de précision GPS (position réelle uniquement)
+    if(m.real && m.geoAccuracy!=null && m.geoAccuracy>0){
+      const r=Math.max(15,+m.geoAccuracy);
+      if(!accCircles[m.id]){ accCircles[m.id]=L.circle([m.pos.lat,m.pos.lng],{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
+      else { accCircles[m.id].setLatLng([m.pos.lat,m.pos.lng]); accCircles[m.id].setRadius(r); }
+    } else if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
   });
   OBJECTS.forEach(o=>{
     if(!objMarkers[o.id]) objMarkers[o.id]=L.marker([o.pos.lat,o.pos.lng],{icon:objIcon(o)}).addTo(map).bindPopup(`<b>${o.icon} ${o.name}</b><br>${o.kind} · batterie ${o.battery}%`);
@@ -1724,6 +1740,7 @@ async function loadFamily(){
       const m=MEMBERS[i];
       if(m.serverId&&!keep.has(m.serverId)){
         if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; }
+        if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
         if(state.selected===m.id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
         MEMBERS.splice(i,1);
       }
