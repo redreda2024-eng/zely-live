@@ -2124,7 +2124,7 @@ async function submitParentAuth(){
     } else {
       const prenom=$('#acctPrenom').value.trim(), nom=$('#acctNom').value.trim();
       if(!prenom){ authError('#parentError','Le prénom est requis.'); $('#acctPrenom').focus(); return; }
-      if(!nom){ authError('#parentError','Le nom est requis.'); $('#acctNom').focus(); return; }
+      // Nom facultatif : s'il est vide, il sera enregistré sans nom de famille.
       let address=resolvedAccountAddress();
       if(fix && (acctAddrMode()==='gps'||!address)){
         const txt=await reverseGeocode(fix.coords.latitude,fix.coords.longitude);

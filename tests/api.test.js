@@ -305,6 +305,13 @@ test('visibilite : le Parent masque un membre a un autre (photo puis complet), a
   assert.equal(denied.status, 403);
 });
 
+test('inscription parent : nom facultatif accepte', async () => {
+  const r = await api('POST', '/api/auth/signup', { phone: '0699999998', password: 'abc12345', prenom: 'SansNom', adult18: true });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.account.nom, '');
+  assert.ok(r.body.circle.name.includes('SansNom'));
+});
+
 test('import admin : jeton requis puis base importee', async () => {
   const noTok = await api('POST', '/api/admin/import', { accounts: [{}] });
   assert.equal(noTok.status, 401);

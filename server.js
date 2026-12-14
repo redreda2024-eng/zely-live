@@ -157,14 +157,14 @@ async function handleApi(req,res,url){
       if(password.length<6) return json(res,400,{error:'Mot de passe trop court (6 caractères minimum).'});
       if(b.adult18!==true) return json(res,400,{error:'Confirmation 18 ans ou plus requise pour le Parent responsable.'});
       if(rateLimited('signup:'+clientIp(req),10,3600*1000)) return json(res,429,{error:'Trop de tentatives. Réessayez dans une heure.'});
-      if(!String(b.prenom||'').trim()||!String(b.nom||'').trim()) return json(res,400,{error:'Prénom et nom requis.'});
+      if(!String(b.prenom||'').trim()) return json(res,400,{error:'Le prénom est requis.'});
       if(accountByPhone(phone)) return json(res,409,{error:'Ce numéro a déjà un compte. Connectez-vous.'});
       const circleId=uid('circle');
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
-        prenom:String(b.prenom).trim(), nom:String(b.nom).trim(), photo:b.photo||null, device:b.device||parseUA(req.headers['user-agent']),
+        prenom:String(b.prenom).trim(), nom:String(b.nom||'').trim(), photo:b.photo||null, device:b.device||parseUA(req.headers['user-agent']),
         address:b.address||null, role:'parent', circleId, relation:'Vous',
         age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now() };
-      DB.circles[circleId]={ id:circleId, name:'Famille '+account.nom, ownerId:account.id };
+      DB.circles[circleId]={ id:circleId, name:'Famille '+(account.nom||account.prenom), ownerId:account.id };
       DB.accounts.push(account); saveDB();
       return json(res,201,{token:makeToken(account.id),account:publicAccount(account),circle:DB.circles[circleId]});
     }
