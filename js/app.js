@@ -1453,7 +1453,9 @@ function geoInsecure(){ return !window.isSecureContext && !['localhost','127.0.0
 function geoError(err){
   const msgs={1:'Localisation en attente : touchez « Réessayer » pour l’autoriser.',2:'Position indisponible — vérifiez le GPS et la connexion.',3:'Délai dépassé — nouvelle tentative en cours.'};
   const msg=(msgs[err&&err.code]||'Localisation indisponible.')+(geoInsecure()?' (HTTPS ou localhost requis.)':'');
-  geoState.error=msg; geoState.active=false; updateGpsBanner();
+  geoState.error=msg; geoState.active=false;
+  geoState.lastErrCode=(err&&err.code)||0; geoState.tries=(geoState.tries||0)+1; geoState.lastTryAt=Date.now();
+  updateGpsBanner();
   // Aucune notification d'erreur GPS à l'écran : le suivi se relance en silence.
   geoState.lastErrAt=Date.now();
   // Correctif : une erreur du watchPosition (timeout iOS/Opera) ne doit jamais tuer le suivi définitivement.
@@ -1475,7 +1477,8 @@ function updateGpsBanner(){
   if(show){
     const t=$('#gpsBannerText');
     const err=geoState.error||'Votre position n’est pas envoyée';
-    if(t) t.textContent='📍 '+err;
+    const dbg=(geoState.lastErrCode!=null&&geoState.tries)?' · code '+geoState.lastErrCode+' · essai '+geoState.tries:(geoState.tries?' · essai '+geoState.tries:'');
+    if(t) t.textContent='📍 '+err+dbg;
   }
 }
 /* Demande de permission de localisation : déclenchée par un geste utilisateur
@@ -1511,7 +1514,7 @@ document.addEventListener('pointerdown',onGeoGesture,{passive:true});
 document.addEventListener('click',onGeoGesture,{passive:true});
 document.addEventListener('touchend',onGeoGesture,{passive:true});
 // Réessayer : geste explicite → demande la permission puis redémarre le suivi
-$('#btnGpsRetry').onclick=()=>{ geoState.error=null; askLocationPermission(15000).then(()=>startRealGeo()); };
+$('#btnGpsRetry').onclick=()=>{ geoState.error=null; geoState.tries=(geoState.tries||0)+1; updateGpsBanner(); askLocationPermission(15000).then(()=>startRealGeo()); };
 async function maybeGeoAddress(lat,lng){
   if(!navigator.onLine) return; // pas de géocodage hors ligne
   const now=Date.now();
