@@ -2104,6 +2104,7 @@ function setParentAuthMode(mode){
   $('#toggleParentLogin').textContent=login?'Pas encore de compte ? Créer un compte':'J’ai déjà un compte — Se connecter';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
   const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
+  const bb=$('#parentBackBtn'); if(bb) bb.classList.toggle('hidden',login); // pas de « Retour » sur la page de connexion (1re page)
 }
 async function submitParentAuth(){
   const phone=$('#parentPhone').value.trim();
