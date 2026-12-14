@@ -2106,7 +2106,7 @@ function setParentAuthMode(mode){
   if(btn) btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>'+(login?'Se connecter':'Créer mon compte')+'</span>';
   const sep=$('#authSep'); if(sep) sep.style.display=login?'flex':'none';
   const tog=$('#toggleParentLogin');
-  if(tog) tog.innerHTML=login?'❓ Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — Se connecter';
+  if(tog) tog.innerHTML=login?'Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — Se connecter';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
   const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
   const bb=$('#parentBackBtn'); if(bb){ bb.classList.toggle('hidden',login); bb.style.display=login?'none':''; } // pas de « Retour » sur la page de connexion (1re page)
