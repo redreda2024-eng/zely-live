@@ -159,6 +159,10 @@ button{font:inherit;cursor:pointer}
 .pwd-eye{position:absolute;right:8px;bottom:6px;width:36px;height:36px;border:none;background:none;font-size:19px;cursor:pointer;display:grid;place-items:center;border-radius:9px;line-height:1}
 .pwd-eye:hover{background:#eef7f2}
 .pwd-eye svg{width:21px;height:21px;display:block}
+.auth-login-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#2fd673,#14a44a);border-radius:14px;box-shadow:0 6px 18px rgba(20,164,74,.35)}
+.auth-login-btn svg{width:21px;height:21px;flex:0 0 auto}
+.auth-sep{display:flex;align-items:center;gap:12px;margin:16px 2px 2px;color:#8aa096;font-size:11.5px;font-weight:800;letter-spacing:2.5px}
+.auth-sep span{flex:1;height:1px;background:#d7e5dd}
 .field{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff;color:var(--ink)}
 .hist-controls{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
 #histRange{width:100%;accent-color:#0aa877;height:28px}

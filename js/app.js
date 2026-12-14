@@ -2102,8 +2102,11 @@ function setParentAuthMode(mode){
   parentAuthMode=mode;
   const login=mode==='login';
   ['acctPhotoRow','acctNameRow','acctAddrBox','acct18Row'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
-  $('#btnParentSendOtp').textContent=login?'Se connecter':'Créer mon compte';
-  $('#toggleParentLogin').textContent=login?'Pas encore de compte ? Créer un compte':'J’ai déjà un compte — Se connecter';
+  const btn=$('#btnParentSendOtp');
+  if(btn) btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>'+(login?'Se connecter':'Créer mon compte')+'</span>';
+  const sep=$('#authSep'); if(sep) sep.style.display=login?'flex':'none';
+  const tog=$('#toggleParentLogin');
+  if(tog) tog.innerHTML=login?'❓ Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — Se connecter';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
   const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
   const bb=$('#parentBackBtn'); if(bb){ bb.classList.toggle('hidden',login); bb.style.display=login?'none':''; } // pas de « Retour » sur la page de connexion (1re page)
@@ -2116,10 +2119,10 @@ async function submitParentAuth(){
   if(!phoneValid(phone)){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return; }
   if(password.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return; }
   // 1) Demande de localisation (geste utilisateur) AVANT l'inscription
-  const oldTxt=btn.textContent; btn.disabled=true; btn.textContent='Localisation en cours…';
+  const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
   let fix=null;
   try{ fix=await askLocationPermission(12000); }catch(e){}
-  btn.disabled=false; btn.textContent=oldTxt;
+  btn.disabled=false; btn.innerHTML=oldTxt;
   try{
     let r;
     if(parentAuthMode==='login'){
@@ -2209,9 +2212,9 @@ async function joinAsMember(){
   const code=$('#memberCode').value.trim().toUpperCase();
   if(memberAuthMode!=='login'&&!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
   // Demande de localisation (geste utilisateur) AVANT la connexion — obligatoire sur iOS Safari
-  const oldTxt=btn.textContent; btn.disabled=true; btn.textContent='Localisation en cours…';
+  const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
   try{ await askLocationPermission(12000); }catch(e){}
-  btn.disabled=false; btn.textContent=oldTxt;
+  btn.disabled=false; btn.innerHTML=oldTxt;
   try{
     if(memberAuthMode==='login'){
       const r=await apiFetch('/api/auth/login','POST',{phone,password});
