@@ -158,6 +158,7 @@ button{font:inherit;cursor:pointer}
 .pwd-wrap input{padding-right:48px}
 .pwd-eye{position:absolute;right:8px;bottom:6px;width:36px;height:36px;border:none;background:none;font-size:19px;cursor:pointer;display:grid;place-items:center;border-radius:9px;line-height:1}
 .pwd-eye:hover{background:#eef7f2}
+.pwd-eye svg{width:21px;height:21px;display:block}
 .field{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff;color:var(--ink)}
 .hist-controls{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
 #histRange{width:100%;accent-color:#0aa877;height:28px}

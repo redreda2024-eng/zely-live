@@ -2160,6 +2160,9 @@ function updateOtpCountdowns(){
 }
 $('#roleParent').onclick=()=>showAuthStep('parentPhone');
 $('#roleMember').onclick=()=>showAuthStep('member');
+$('#btnHaveAccount').onclick=()=>{ const r=$('#haveAccountRow'); if(r) r.classList.toggle('hidden'); };
+$('#loginAsParent').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
+$('#loginAsMember').onclick=()=>{ setMemberAuthMode('login'); showAuthStep('member'); };
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>showAuthStep(b.dataset.authBack));
 $('#btnParentSendOtp').onclick=sendParentOtp;
 $('#btnVerifyOtp').onclick=verifyParentOtp;
@@ -2167,12 +2170,14 @@ $('#otpInput').addEventListener('input',e=>{ e.target.value=e.target.value.repla
 $('#otpInput').addEventListener('keydown',e=>{ if(e.key==='Enter') verifyParentOtp(); });
 $('#btnResendOtp').onclick=()=>submitParentAuth();
 $('#toggleParentLogin').onclick=()=>setParentAuthMode(parentAuthMode==='login'?'signup':'login');
+const EYE_OPEN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
 $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
   e.preventDefault();
   const inp=document.getElementById(btn.dataset.pwdEye); if(!inp) return;
   const show=inp.type==='password';
   inp.type=show?'text':'password';
-  btn.textContent=show?'🙈':'👁';
+  btn.innerHTML=show?EYE_OPEN_SVG:EYE_OFF_SVG;
   btn.setAttribute('aria-label', show?'Masquer le mot de passe':'Afficher le mot de passe');
   inp.focus();
 });
