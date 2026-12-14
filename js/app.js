@@ -2659,19 +2659,6 @@ $('#btnMePickAddr').onclick=()=>{
     toast('📍 Adresse choisie', text.slice(0,80));
   });
 };
-$('#btnMeGpsAddr').onclick=()=>{
-  const st=$('#meAddrStatus');
-  if(!navigator.geolocation){ st.textContent='Géolocalisation non disponible. Saisissez l’adresse ou choisissez sur la carte.'; return; }
-  st.textContent='Détection de votre position en cours…';
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    const lat=pos.coords.latitude, lng=pos.coords.longitude;
-    const text=await reverseGeocode(lat,lng);
-    editAddr={text,lat,lng};
-    $('#meAddress').value=text;
-    st.textContent='Position détectée ✓ — '+text.slice(0,90);
-    toast('⌖ Position appliquée', text.slice(0,80));
-  },()=>{ st.textContent='Localisation refusée. Autorisez-la, ou choisissez sur la carte / saisissez l’adresse.'; },{enableHighAccuracy:true,timeout:10000});
-};
 $('#btnSaveMemberEdit').onclick=async()=>{
   if(!editingTarget) return;
   const prenom=$('#mePrenom').value.trim()||null, nom=$('#meNom').value.trim()||null;
