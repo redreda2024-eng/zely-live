@@ -1494,15 +1494,22 @@ function askLocationPermission(timeout){
     }, {enableHighAccuracy:true, maximumAge:0, timeout:timeout||15000});
   });
 }
-// iPhone/iPad : Safari refuse geolocation sans geste utilisateur. Au premier toucher sur l'app,
-// on demande la permission (une seule fois) puis on relance le suivi.
-document.addEventListener('pointerdown',function firstGestureGeo(){
-  if(!authToken || !navigator.geolocation || geoInsecure()) { document.removeEventListener('pointerdown',firstGestureGeo); return; }
+// iPhone/iPad : Safari refuse geolocation sans geste utilisateur. À chaque toucher, tant qu'aucune
+// position n'est obtenue, on (re)demande la permission — sans jamais désarmer l'écouteur trop tôt.
+let geoGestureBusy=false;
+function onGeoGesture(){
+  if(!authToken || !navigator.geolocation || geoInsecure() || geoGestureBusy) return;
   const you=MEMBERS[0];
-  if(you && you.real){ document.removeEventListener('pointerdown',firstGestureGeo); return; }
-  document.removeEventListener('pointerdown',firstGestureGeo);
-  askLocationPermission(15000).then(()=>{ if(geoWatchId==null) startRealGeo(); });
-}, {passive:true});
+  if(you && you.real) return;
+  geoGestureBusy=true;
+  askLocationPermission(15000).then(p=>{
+    geoGestureBusy=false;
+    if(p){ if(geoWatchId==null) startRealGeo(); }
+  }).catch(()=>{ geoGestureBusy=false; });
+}
+document.addEventListener('pointerdown',onGeoGesture,{passive:true});
+document.addEventListener('click',onGeoGesture,{passive:true});
+document.addEventListener('touchend',onGeoGesture,{passive:true});
 // Réessayer : geste explicite → demande la permission puis redémarre le suivi
 $('#btnGpsRetry').onclick=()=>{ geoState.error=null; askLocationPermission(15000).then(()=>startRealGeo()); };
 async function maybeGeoAddress(lat,lng){
