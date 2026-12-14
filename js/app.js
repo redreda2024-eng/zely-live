@@ -1453,8 +1453,8 @@ function geoError(err){
   const msgs={1:'Autorisation refusée — activez la localisation pour ce site dans le navigateur.',2:'Position indisponible — vérifiez le GPS et la connexion.',3:'Délai dépassé — réessayez.'};
   const msg=(msgs[err&&err.code]||'Localisation indisponible.')+(geoInsecure()?' (HTTPS ou localhost requis.)':'');
   geoState.error=msg; geoState.active=false; updateGpsBanner();
-  const now=Date.now();
-  if(now-(geoState.lastErrAt||0)>15000){ geoState.lastErrAt=now; toast('⌖ GPS : localisation impossible', msg); }
+  // Aucune notification d'erreur GPS à l'écran : le suivi se relance en silence.
+  geoState.lastErrAt=Date.now();
   // Correctif : une erreur du watchPosition (timeout iOS/Opera) ne doit jamais tuer le suivi définitivement.
   if(err&&err.code!==1 && authToken && navigator.geolocation){
     clearTimeout(geoRestartTimer);
