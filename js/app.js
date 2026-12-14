@@ -2519,7 +2519,7 @@ function fillEditForm(f){
   ensureRelationOption($('#meRelation'), f.relation||'Membre');
   $('#mePhone').value=f.phone||'';
   $('#meAddress').value=f.address||'';
-  $('#meAgeBlock').classList.remove('hidden');
+  $('#meAgeBlock').classList.add('hidden'); // Âge et 18+ retirés de la fiche membre
   editAddr=(f.addressLat!=null)?{text:f.address||'',lat:f.addressLat,lng:f.addressLng}:null;
   $('#meAddrStatus').textContent='Saisissez une adresse (monde entier) ou choisissez sur la carte — Maroc par défaut.';
   authError('#meError','');
@@ -2583,7 +2583,7 @@ function openMemberEditForMember(m){
     fillEditForm({ title:'Vous', prenom:(acct&&acct.prenom)||lab.prenom||m.fn, nom:(acct&&acct.nom)||lab.nom||'',
       age:m.age, adult18:m.adult18, sexe:m.sexe, relation:'Vous', phone:m.phone||(acct&&acct.phone)||'', photo:acct?acct.photo:(m.photo||lab.photo),
       address:addrObj?addrObj.text:'', addressLat:addrObj?addrObj.lat:null, addressLng:addrObj?addrObj.lng:null });
-    if(isParentLike()) $('#meAgeBlock').classList.add('hidden'); // Père / admin : pas de champ Âge sur son propre profil
+    $('#meAgeBlock').classList.add('hidden');
     openModal('memberEditModal'); return;
   }
   const lab=memberLabels[m.id]||{};
