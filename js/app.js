@@ -2164,9 +2164,7 @@ function updateOtpCountdowns(){
 }
 $('#roleParent').onclick=()=>{ setParentAuthMode('signup'); showAuthStep('parentPhone'); };
 $('#roleMember').onclick=()=>{ setMemberAuthMode('join'); showAuthStep('member'); };
-$('#btnHaveAccount').onclick=()=>{ const r=$('#haveAccountRow'); if(r) r.classList.toggle('hidden'); };
-$('#loginAsParent').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
-$('#loginAsMember').onclick=()=>{ setMemberAuthMode('login'); showAuthStep('member'); };
+$('#roleBackBtn').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>showAuthStep(b.dataset.authBack));
 $('#btnParentSendOtp').onclick=sendParentOtp;
 $('#btnVerifyOtp').onclick=verifyParentOtp;

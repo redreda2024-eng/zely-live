@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=78">
+<link rel="stylesheet" href="css/styles.css?v=79">
 </head>
 <body>
 <div id="splash">
@@ -578,6 +578,7 @@
 
     <!-- Étape 1 : choix du rôle -->
     <div class="auth-step" id="authStepRole">
+      <button class="back-btn" id="roleBackBtn">← Retour</button>
       <h2>Bienvenue sur Zely Live</h2>
       <p class="hint">Qui êtes-vous ?</p>
       <button class="role-card" id="roleParent">
@@ -590,11 +591,6 @@
         <span class="role-txt"><strong>Je suis un Membre</strong><small>J’ai reçu un code provisoire de mon parent. Je me connecte avec mon numéro + ce code (valide 2 heures).</small></span>
         <span class="role-arrow">›</span>
       </button>
-      <button type="button" class="primary-btn wide" id="btnHaveAccount" style="margin-top:12px">🔑 Se connecter (si vous avez un compte)</button>
-      <div id="haveAccountRow" class="hidden" style="display:flex;gap:10px;margin-top:10px">
-        <button type="button" class="ghost-btn" id="loginAsParent" style="flex:1">👨‍👩‍👧 Je suis un Parent</button>
-        <button type="button" class="ghost-btn" id="loginAsMember" style="flex:1">📱 Je suis un Membre</button>
-      </div>
     </div>
 
     <!-- Étape 2a : Parent — création de compte complète -->
@@ -672,6 +668,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=78"></script>
+<script src="js/app.js?v=79"></script>
 </body>
 </html>
