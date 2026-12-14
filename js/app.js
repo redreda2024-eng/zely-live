@@ -1489,29 +1489,42 @@ function applyRealFix(pos){
   const lat=pos.coords.latitude, lng=pos.coords.longitude;
   const acc=Math.max(5,Math.round(pos.coords.accuracy||30));
   const you=MEMBERS[0];
-  you.real=true; you.geoAccuracy=acc;
-  you.pos={lat,lng};
-  you.speed=pos.coords.speed!=null?Math.max(0,Math.round(pos.coords.speed*3.6)):0;
-  you.paused=you.speed<2; you.mode='GPS réel'; you.updatedAt=Date.now();
-  you.history.push({lat,lng,t:new Date()});
-  if(you.history.length>600) you.history.splice(0,50);
-  lastSelfFixAt=Date.now();
-  geoState.active=true; geoState.error=null; updateGpsBanner();
-  checkDrivingEvents(you);
-  if(devBattery!=null) you.battery=devBattery;
-  sendPositionToServer(lat,lng,acc,you.speed);
-  if(!geoCircle){
-    geoCircle=L.circle([lat,lng],{radius:acc,color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
-  } else { geoCircle.setLatLng([lat,lng]).setRadius(acc); }
-  if(geoFirstFix){
-    geoFirstFix=false;
-    map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
-    _familyCentered=true;
-    delete perimeterInside['vous']; // première vraie position : réamorcer le périmètre en silence
-  }
-  syncMarkers(); renderMembers(); renderRail();
-  if(navigator.onLine){ flushGeoQueue(); maybeGeoAddress(lat,lng); }
-  else { queueFix(lat,lng,acc); updateNetUI(); if(state.selected==='vous') updateSheet(); }
+  // 1) ENVOI AU SERVEUR EN PREMIER : aucune autre logique ne peut l'empêcher.
+  try{ sendPositionToServer(lat,lng,acc,you.speed||0); }catch(e){}
+  try{
+    you.real=true; you.geoAccuracy=acc;
+    you.pos={lat,lng};
+    you.speed=pos.coords.speed!=null?Math.max(0,Math.round(pos.coords.speed*3.6)):0;
+    you.paused=you.speed<2; you.mode='GPS réel'; you.updatedAt=Date.now();
+    you.history.push({lat,lng,t:new Date()});
+    if(you.history.length>600) you.history.splice(0,50);
+    lastSelfFixAt=Date.now();
+    geoState.active=true; geoState.error=null; updateGpsBanner();
+    updateGpsChip();
+    checkDrivingEvents(you);
+    if(devBattery!=null) you.battery=devBattery;
+    if(!geoCircle){
+      geoCircle=L.circle([lat,lng],{radius:acc,color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
+    } else { geoCircle.setLatLng([lat,lng]).setRadius(acc); }
+    if(geoFirstFix){
+      geoFirstFix=false;
+      map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
+      _familyCentered=true;
+      delete perimeterInside['vous']; // première vraie position : réamorcer le périmètre en silence
+    }
+    syncMarkers(); renderMembers(); renderRail();
+    if(navigator.onLine){ flushGeoQueue(); maybeGeoAddress(lat,lng); }
+    else { queueFix(lat,lng,acc); updateNetUI(); if(state.selected==='vous') updateSheet(); }
+  }catch(e){ try{ console.error('applyRealFix:',e); }catch(_){} }
+}
+function updateGpsChip(){
+  const c=$('#gpsChip'); if(!c) return;
+  const you=MEMBERS[0];
+  if(!you||!you.real){ c.classList.add('hidden'); return; }
+  const age=Math.max(0,Math.round((Date.now()-(you.updatedAt||0))/1000));
+  c.classList.remove('hidden');
+  c.classList.toggle('off', age>60);
+  c.textContent='⌖ '+(age<60?'envoyée il y a '+age+' s':(Math.round(age/60)+' min sans envoi'))+(you.geoAccuracy?' · ±'+you.geoAccuracy+' m':'');
 }
 function startRealGeo(){
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
@@ -1521,7 +1534,7 @@ function startRealGeo(){
 }
 // Sécurité iOS/Opera : le watchPosition peut mourir silencieusement (mise en veille, onglet suspendu).
 // Toutes les 45 s (app visible) + au retour au premier plan : un fix frais est forcé et envoyé au serveur.
-setInterval(()=>{ if(authToken && document.visibilityState==='visible' && navigator.geolocation && !geoInsecure()) locateRealNow(true); },45000);
+setInterval(()=>{ if(authToken && document.visibilityState==='visible' && navigator.geolocation && !geoInsecure()) locateRealNow(true); },20000);
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible' && authToken && navigator.geolocation && !geoInsecure()){
     if(geoWatchId==null) startRealGeo(); else locateRealNow(true);
@@ -1543,7 +1556,7 @@ let lastMeCardMinute=-1;
 function tick(){
   const dt=ACCEL; // secondes simulées par tick (1/s réelle)
   MEMBERS.forEach(m=>{
-    if(m.real){ m.updatedAt=Date.now(); return; } // position GPS réelle : pas de simulation
+    if(m.real){ return; } // position GPS réelle : l'heure vient du serveur, jamais de la simulation
     if(m.offline){ m.speed=0; m.offlineSec=(m.offlineSec||0)+dt; return; }
     stepAgent(m,dt); checkDrivingEvents(m);
     // batterie
@@ -1573,6 +1586,7 @@ function tick(){
   const meSub=$('#meSub'); if(meSub) meSub.textContent=addrOf(you)+' · '+nowLabel();
   // expiration bulle
   if(state.bubble && Date.now()>state.bubble.expiresAt){ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle expiré','Position précise visible à nouveau.'); }
+  updateGpsChip();
   // lecture historique
   if(state.histPlaying && state.histMode){
     state.histIdx=Math.min(100,state.histIdx+0.6);
@@ -1887,6 +1901,7 @@ function enterRealApp(message){
   setTimeout(()=>{ map.invalidateSize(); },80);
   setTimeout(()=>{ const y=MEMBERS[0]; if(!(y.real||y._addrCentered)) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);
+  setTimeout(()=>locateRealNow(true),1600); // un fix immédiat, même si watchPosition tarde sur iOS
   if(message) setTimeout(()=>toast(message[0],message[1]||''),350);
 }
 async function sendPositionToServer(lat,lng,acc,speed){
@@ -2704,7 +2719,7 @@ applyCircleNames(); applyMemberLabels();
 renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
-else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); startRealSync();
+else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); setTimeout(()=>locateRealNow(true),2000); startRealSync();
   /* iPhone/iPad (Safari, Opera, Chrome iOS) : le navigateur ne peut pas lire la batterie.
      Rappel unique pour inviter à saisir le niveau, sinon la famille verrait « n.d. ». */
   if(!('getBattery' in navigator)){
