@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=41">
+<link rel="stylesheet" href="css/styles.css?v=43">
 </head>
 <body>
 <div id="splash">
@@ -415,6 +415,17 @@
       <input id="myBatteryInput" class="field" type="number" min="0" max="100" step="1" placeholder="Ex. 34">
     </label>
     <p class="hint" id="myBatteryStatus">Automatique sur Android/Chrome. Sur iPhone, lisez le pourcentage dans iOS et saisissez-le ici : la famille verra ce niveau.</p>
+    <div id="batteryShortcutBox" class="hidden" style="background:#f6faf7;border:1px solid #dcebe2;border-radius:14px;padding:12px;margin-top:10px">
+      <h4 style="margin:0 0 6px">⚡ Batterie automatique sur iPhone (Raccourci)</h4>
+      <p class="hint" style="margin-top:0">Dans l'app <strong>Raccourcis</strong> : Nouveau raccourci → « Obtenir le niveau de la batterie » → « Obtenir le contenu de l'URL » avec l'adresse et le jeton ci-dessous (méthode POST, en-tête Authorization). Puis Automatisation → Batterie → « Passe sous 50 % » → Exécuter immédiatement.</p>
+      <label class="field-label">Adresse du serveur
+        <input id="batteryShortcutUrl" class="field" readonly>
+      </label>
+      <label class="field-label">Jeton personnel
+        <input id="batteryShortcutToken" class="field" readonly>
+      </label>
+      <button class="ghost-btn wide" id="btnCopyBatteryShortcut">Copier adresse + jeton</button>
+    </div>
     <hr>
     <h4 style="margin:4px 0 6px">Compte</h4>
     <p class="hint" id="accountInfo">Non connecté</p>
@@ -584,6 +595,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=41"></script>
+<script src="js/app.js?v=43"></script>
 </body>
 </html>

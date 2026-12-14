@@ -556,7 +556,7 @@ function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=statusText(m);
   const battAge = m.batteryAt ? Math.max(0, Math.round((Date.now()-m.batteryAt)/60000)) : null;
-  const battSrc = m.batterySource==='manuel' ? 'manuel' : (m.batterySource==='gps' ? 'GPS' : '');
+  const battSrc = m.batterySource==='raccourci' ? 'raccourci' : (m.batterySource==='manuel' ? 'manuel' : (m.batterySource==='gps' ? 'GPS' : ''));
   $('#sheetBattery').textContent = (m.battery==null||m.battery===undefined)
     ? '🔋 n.d.'
     : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'')+(battAge!=null&&battAge>=60?' · '+Math.round(battAge/60)+' h':'');
@@ -650,7 +650,10 @@ function exitHist(){
 }
 
 /* ---------------- Chat famille : groupe + messages directs, persistés ---------------- */
-const LS_CHAT='zely_chat_v1';
+const LS_CHAT='zely_chat_v1', LS_READ='zely_read_sids';
+let readSids=new Set(); try{ readSids=new Set(JSON.parse(localStorage.getItem(LS_READ)||'[]')); }catch(e){}
+function saveReadSids(){ try{ localStorage.setItem(LS_READ, JSON.stringify([...readSids].slice(-800))); }catch(e){} }
+function markEntryRead(c){ if(!c||c._read) return false; c._read=true; if(c._sid) readSids.add(c._sid); return true; }
 function saveChat(){ try{ localStorage.setItem(LS_CHAT, JSON.stringify(state.chat.slice(-80))); }catch(e){} }
 function pushChat(who, text, me=false, color=null, to='all', fromId=null){
   state.chat.push({who,text,me,color,to:to||'all',fromId:fromId||(me?'vous':null),time:new Date(),_read:!!me});
@@ -673,7 +676,14 @@ function renderChat(){
     box.appendChild(d);
   });
   const viewOpen=!document.querySelector('#chatView')?.classList.contains('hidden');
-  if(viewOpen){ let changed=false; msgs.forEach(c=>{ if(!c._read){ c._read=true; changed=true; } }); if(changed) saveChat(); }
+  if(viewOpen){
+    let changed=false; msgs.forEach(c=>{ if(markEntryRead(c)) changed=true; });
+    if(changed){
+      saveChat(); saveReadSids();
+      if(state.unreadMsg){ state.unreadMsg=0; updateBadge(); }
+      renderConvList();
+    }
+  }
   box.scrollTop=box.scrollHeight;
 }
 function convEntries(key){ return state.chat.filter(c=>(c.to||'all')===key); }
@@ -714,8 +724,9 @@ function openChatWith(key){
   renderChat();
 }
 function closeChatToList(){
-  state.chat.forEach(c=>{ if((c.to||'all')===state.chatTo) c._read=true; });
-  saveChat();
+  state.chat.forEach(c=>{ if((c.to||'all')===state.chatTo) markEntryRead(c); });
+  saveChat(); saveReadSids();
+  if(state.unreadMsg){ state.unreadMsg=0; updateBadge(); }
   const cv=$('#chatView'); if(cv) cv.classList.add('hidden');
   const lv=$('#chatListView'); if(lv) lv.classList.remove('hidden');
   renderConvList();
@@ -766,7 +777,22 @@ $$('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
-$('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); };
+$('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
+async function loadBatteryShortcut(){
+  const box=$('#batteryShortcutBox'); if(!box) return;
+  if(!authToken){ box.classList.add('hidden'); return; }
+  try{
+    const r=await apiFetch('/api/battery/token');
+    $('#batteryShortcutUrl').value=location.origin+'/api/battery';
+    $('#batteryShortcutToken').value=r.token||'';
+    box.classList.remove('hidden');
+  }catch(e){ box.classList.add('hidden'); }
+}
+$('#btnCopyBatteryShortcut').onclick=async()=>{
+  const txt='Adresse : '+$('#batteryShortcutUrl').value+'\nJeton : '+$('#batteryShortcutToken').value;
+  try{ await navigator.clipboard.writeText(txt); toast('✅ Copié','Adresse et jeton copiés pour le Raccourci iOS.'); }
+  catch(e){ toast('Copie impossible','Sélectionnez les champs et copiez manuellement.'); }
+};
 $('#btnChoosePlan').onclick=async()=>{ try{ const r=await apiFetch('/api/plan/checkout','POST',{plan:'plus'}); toast('💳 Paiement', r.message||'Redirection vers le paiement…'); }catch(e){ closeModal('premiumModal'); toast('💳 Premium bientôt disponible', e.message||'Le paiement sera bientôt disponible. Votre plan reste Gratuit.'); } };
 /* Bouton "Ajouter un membre" et formulaire : voir le module Auth / Invitations ci-dessous. */
 function syncSettingsUI(){
@@ -1532,12 +1558,14 @@ async function loadMessagesServer(after){
       let to='all';
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
-      const c=state.chat[state.chat.length-1]; if(c) c._sid=msg.id;
+      const c=state.chat[state.chat.length-1];
+      if(c){ c._sid=msg.id; if(mine||readSids.has(msg.id)) c._read=true; }
       if(!mine){ incoming++; lastIncoming=msg; if(_msgBaselineDone) state.alerts.unshift({type:'msg',title:'💬 Message de '+msg.name,body:msg.text,time:new Date(msg.t),reacted:false}); }
     });
     saveChat();
     if(incoming>0) renderAlerts();
     if(incoming>0) renderConvList();
+    if(incoming>0 && document.querySelector('#chatView') && !document.querySelector('#chatView').classList.contains('hidden')) renderChat();
     if(incoming>0){
       const mv=document.querySelector('[data-view=messages]');
       const inMessages=!!(mv&&mv.classList.contains('active'));

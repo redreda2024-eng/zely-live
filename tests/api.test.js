@@ -206,6 +206,27 @@ test('batterie manuelle (iPhone/Opera) publiee et visible par la famille', async
   assert.equal(bad.status, 400);
 });
 
+test('batterie via Raccourci iOS : jeton personnel et mise a jour', async () => {
+  const tk = await api('GET', '/api/battery/token', null, S.tokMembre);
+  assert.equal(tk.status, 200);
+  assert.match(tk.body.token, /^zb_[a-f0-9]{36}$/);
+  const same = await api('GET', '/api/battery/token', null, S.tokMembre);
+  assert.equal(same.body.token, tk.body.token, 'le jeton reste stable');
+  const ok = await api('POST', '/api/battery', { level: 44 }, tk.body.token);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.level, 44);
+  const fam = await api('GET', '/api/family', null, S.tokParent);
+  const m = fam.body.members.find(x => x.id === S.membre.id);
+  assert.equal(m.battery.level, 44);
+  assert.equal(m.batterySource, 'raccourci');
+  const badTok = await api('POST', '/api/battery', { level: 44 }, 'zb_invalid');
+  assert.equal(badTok.status, 401);
+  const badLvl = await api('POST', '/api/battery', { level: 150 }, tk.body.token);
+  assert.equal(badLvl.status, 400);
+  const noAuth = await api('POST', '/api/battery', { level: 44 });
+  assert.equal(noAuth.status, 401);
+});
+
 test('proxy de tuiles : seules les coordonnees valides sont acceptees', async () => {
   const bad = await fetch(BASE + '/tiles/15/99999999/1.png');
   assert.equal(bad.status, 404);

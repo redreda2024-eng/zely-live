@@ -198,6 +198,19 @@ async function handleApi(req,res,url){
       return json(res,200,{name:acc?([acc.prenom,acc.nom].filter(Boolean).join(' ')||'Membre'):'Membre',position:DB.positions[sh.accountId]||null,expiresAt:sh.expiresAt});
     }
 
+    if(req.method==='POST' && route==='/api/battery'){
+      // Appelé par un Raccourci iOS (Shortcuts). Jeton personnel dans l'en-tête Authorization.
+      const h=req.headers.authorization||'';
+      const tok=h.startsWith('Bearer ')?h.slice(7).trim():'';
+      const owner=tok?DB.accounts.find(a=>a.batteryToken&&a.batteryToken===tok):null;
+      if(!owner) return json(res,401,{error:'Jeton de batterie invalide.'});
+      const b=await readBody(req);
+      const lvl=+b.level;
+      if(!Number.isFinite(lvl)||lvl<0||lvl>100) return json(res,400,{error:'Niveau de batterie invalide (0 à 100).'});
+      owner.battery={ level:Math.round(lvl), t:Date.now(), manual:true, via:'raccourci' }; saveDB();
+      return json(res,200,{ok:true,level:owner.battery.level,at:owner.battery.t});
+    }
+
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
@@ -240,6 +253,10 @@ async function handleApi(req,res,url){
       const b=await readBody(req);
       if(!process.env.STRIPE_SECRET_KEY) return json(res,501,{error:'Paiement non configuré : la souscription Premium sera bientôt disponible. Votre plan reste Gratuit.'});
       return json(res,501,{error:'Intégration Stripe à finaliser : créez la session Checkout côté serveur (clé détectée).'});
+    }
+    if(req.method==='GET' && route==='/api/battery/token'){
+      if(!me.batteryToken){ me.batteryToken='zb_'+crypto.randomBytes(18).toString('hex'); saveDB(); }
+      return json(res,200,{token:me.batteryToken,url:'/api/battery',account:me.prenom||me.nom||null});
     }
     if(req.method==='PATCH' && route==='/api/me'){
       const b=await readBody(req);
@@ -349,7 +366,7 @@ async function handleApi(req,res,url){
         const pos=DB.positions[a.id]||null;
         const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;
         const man=(a.battery&&a.battery.level!=null&&Date.now()-a.battery.t<48*3600*1000)
-          ?{level:a.battery.level,t:a.battery.t,source:'manuel'}:null;
+          ?{level:a.battery.level,t:a.battery.t,source:(a.battery.via==='raccourci'?'raccourci':'manuel')}:null;
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
         return { ...publicAccount(a), position:pos, battery, batterySource:battery?battery.source:null,
