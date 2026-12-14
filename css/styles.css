@@ -250,7 +250,9 @@ button{font:inherit;cursor:pointer}
 #mapwrap{flex:1;position:relative;min-width:0}
 #map{position:absolute;inset:0;background:#dcebe2;z-index:1}
 .pin{position:relative}
-.pin-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);background:var(--c)}
+.pin-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);background:var(--c);position:relative;overflow:hidden;flex:0 0 auto}
+.pin-avatar img{position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:cover!important}
+.pin-avatar .pin-init{font-weight:800;font-size:16px;color:#28794a}
 .pin-avatar.me{border-color:#fde047}
 .pin-avatar.bubble{opacity:.45}
 .pin-label{position:absolute;left:50%;transform:translateX(-50%);bottom:-7px;background:#111827;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}

@@ -147,10 +147,11 @@ addTileLayer(0);
 const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
-function avatarInner(m){
+function avatarInner(m, forPin){
   // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon portrait photo par défaut.
-  if(m && m.photo) return `<img class="avatar-photo" src="${m.photo}" alt="">`;
-  return `<img class="avatar-photo" src="${fallbackPhoto(m)}" alt="">`;
+  const oe=forPin?' onerror="this.remove()"':'';
+  if(m && m.photo) return `<img class="avatar-photo" src="${m.photo}" alt=""${oe}>`;
+  return `<img class="avatar-photo" src="${fallbackPhoto(m)}" alt=""${oe}>`;
 }
 function fallbackPhoto(m){
   const key=String((m&&(m.serverId||m.id||m.fn||m.name))||'');
@@ -177,7 +178,7 @@ function pinIcon(m, opts={}){
   const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();
   const bub = opts.bubble ? ' bubble' : '';
   return L.divIcon({ className:'', iconSize:[42,54], iconAnchor:[21,42],
-    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}" style="--c:${m.color}">${avatarInner(m)}</div><div class="pin-label">${initial}${m.offline?' · éteint':((m.battery!=null)?' · '+m.battery+'%':'')}</div></div>` });
+    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}" style="--c:${m.color}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label">${initial}${m.offline?' · éteint':((m.battery!=null)?' · '+m.battery+'%':'')}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
   html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
