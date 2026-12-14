@@ -644,11 +644,11 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .mp-head img{height:27px}
 #mapNav #mapPlusMenu #mpClose{width:24px;height:24px;flex:0 0 24px}
 #mapNav #mapPlusMenu #mpClose svg{width:11px;height:11px}
-#mapNav #mapPlusMenu button{padding:4px 7px;gap:8px;border-radius:11px;font-size:11.5px;font-family:Nunito,Inter,system-ui,sans-serif;font-weight:600}
+#mapNav #mapPlusMenu button{padding:4px 7px;gap:8px;border-radius:11px;font-size:12px;font-family:Poppins,Nunito,sans-serif;font-weight:600}
 .mp-ic{width:28px;height:28px}
 .mp-ic svg{width:15px;height:15px}
 .mp-chev{font-size:16px}
-#app.map-full #mapNav button{font-family:Nunito,Inter,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+#app.map-full #mapNav button{font-family:Poppins,Nunito,sans-serif;font-weight:600;letter-spacing:0}
 
 /* ---------- Barre Carte / Plus (maquette Bouton Carte et Plus) ---------- */
 #app.map-full #mapNav{border-radius:26px;padding:8px;gap:4px;background:#fff;border:1px solid #eef3ef;box-shadow:0 10px 30px rgba(18,65,42,.18)}
