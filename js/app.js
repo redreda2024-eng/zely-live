@@ -1966,6 +1966,8 @@ function showAuthStep(name){
   const mapStep={role:'authStepRole',parentPhone:'authStepParentPhone',parentOtp:'authStepParentOtp',member:'authStepMember'};
   Object.values(mapStep).forEach(id=>$('#'+id).classList.add('hidden'));
   $('#'+mapStep[name]).classList.remove('hidden');
+  // Page de connexion en premier : jamais de bouton Retour dessus
+  try{ const bb=$('#parentBackBtn'); if(bb&&typeof parentAuthMode!=='undefined') bb.style.display=(name==='parentPhone'&&parentAuthMode==='login')?'none':''; }catch(e){}
 }
 function hideSplash(){
   const sp=$('#splash'); if(!sp||sp.classList.contains('hide')) return;
@@ -2104,7 +2106,7 @@ function setParentAuthMode(mode){
   $('#toggleParentLogin').textContent=login?'Pas encore de compte ? Créer un compte':'J’ai déjà un compte — Se connecter';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
   const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
-  const bb=$('#parentBackBtn'); if(bb) bb.classList.toggle('hidden',login); // pas de « Retour » sur la page de connexion (1re page)
+  const bb=$('#parentBackBtn'); if(bb){ bb.classList.toggle('hidden',login); bb.style.display=login?'none':''; } // pas de « Retour » sur la page de connexion (1re page)
 }
 async function submitParentAuth(){
   const phone=$('#parentPhone').value.trim();
