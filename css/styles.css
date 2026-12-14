@@ -570,3 +570,53 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #panel{width:390px;flex-basis:390px}
   #app.map-full #panel:has(.view.active:not([data-view="accueil"])){width:min(560px,94vw)}
 }
+
+/* ---------- Téléphones (≤600px) : aucun débordement horizontal ---------- */
+@media (max-width:600px){
+  html,body{overflow-x:hidden;max-width:100vw}
+  img{max-width:100%}
+  /* Connexion / accueil */
+  #authGate{padding:10px;overflow-x:hidden}
+  .auth-card{width:100%;max-width:100%;padding:20px 16px;border-radius:22px;max-height:calc(100dvh - 20px);overflow-y:auto}
+  .auth-logo-img{height:auto;width:min(280px,78vw);max-width:100%}
+  .auth-step h2{font-size:20px}
+  .role-card{padding:12px;gap:11px;border-radius:20px}
+  .role-img{width:62px;height:62px}
+  .role-card strong{font-size:17px}
+  .role-card small{font-size:12.5px}
+  .field,.auth-input{width:100%;font-size:16px}
+  .two-cols{grid-template-columns:1fr}
+  .otp-input{letter-spacing:6px}
+  .prov-box strong{font-size:clamp(22px,8vw,34px)}
+  /* Barre du haut : logo borné, boutons compacts */
+  .brandbar{gap:6px;padding:10px 12px 8px}
+  .brand-logo{max-width:46vw!important;height:auto!important}
+  .brandbar .logo{flex:1;min-width:0}
+  .brandbar .icon-btn{flex:0 0 auto;width:36px;height:36px}
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])){width:calc(100vw - 16px)}
+  /* Fenêtres et fiches */
+  .modal{padding:8px}
+  .modal-card{width:100%;padding:16px}
+  .wide-card{width:100%}
+  .msg-sheet{width:100%}
+  #quickMember{left:10px;right:10px;width:auto}
+  #memberSheet{left:10px;right:10px}
+  /* Listes et cartes */
+  .member-card,.conv-row{min-width:0}
+  .m-main,.conv-main{min-width:0}
+  .m-name,.conv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mapNav{max-width:94vw;overflow-x:auto}
+  #mapNav button{min-width:56px;padding:7px 8px}
+  .chat-form{gap:6px}
+  .chat-form input{min-width:0}
+  .hist-stats{flex-wrap:wrap}
+  .share-link code{min-width:0}
+  .row-btns{flex-wrap:wrap}
+  .sos-countdown{font-size:52px}
+}
+@media (max-width:380px){
+  .role-img{width:52px;height:52px}
+  .role-card strong{font-size:16px}
+  .auth-card{padding:16px 12px}
+  .brand-logo{max-width:40vw!important}
+}
