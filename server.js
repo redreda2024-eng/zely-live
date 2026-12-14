@@ -390,6 +390,18 @@ async function handleApi(req,res,url){
       if(!target) return json(res,404,{error:'Membre introuvable.'});
       return json(res,200,{history:(DB.history[target.id]||[]).slice(-500)});
     }
+    const posReqMatch=route.match(/^\/api\/members\/([\w-]+)\/request-position$/);
+    if(posReqMatch && req.method==='POST'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent.'});
+      const target=DB.accounts.find(a=>a.id===posReqMatch[1]&&a.circleId===me.circleId);
+      if(!target) return json(res,404,{error:'Membre introuvable.'});
+      target.posRequestAt=Date.now(); saveDB();
+      if(webpush){
+        const payload=JSON.stringify({title:'📍 Position demandée',body:'La famille demande votre position actuelle. Ouvrez Zely Live : elle sera envoyée tout de suite.',url:'/',tag:'posreq-'+target.id});
+        (DB.subs[target.id]||[]).forEach(sub=>{ webpush.sendNotification(sub,payload).catch(()=>{}); });
+      }
+      return json(res,200,{ok:true,posRequestAt:target.posRequestAt});
+    }
     const memMatch=route.match(/^\/api\/members\/([\w-]+)$/);
     if(memMatch){
       if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent.'});

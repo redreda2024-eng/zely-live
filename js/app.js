@@ -1327,6 +1327,15 @@ $('#quickMsg').onclick=()=>{
   if(m && m.id!=='vous') openChatWith(m.id); else openChatWith('all');
   $('#chatInput').focus();
 };
+$('#quickPos').onclick=async()=>{
+  const m=MEMBERS.find(x=>x.id===state.selected);
+  if(!m||m.id==='vous'){ locateRealNow(false); return; }
+  if(!m.serverId){ toast('📍 Position fraîche','Membre hors serveur : aucun moyen de le joindre.'); return; }
+  try{
+    await apiFetch('/api/members/'+m.serverId+'/request-position','POST',{});
+    toast('⌖ Position demandée à '+m.fn,'Dès qu’il ouvre Zely Live, sa position actuelle sera envoyée. En attendant, la carte montre sa dernière position ('+posAgeText(m)+').');
+  }catch(e){ toast('Demande impossible', e.message||'Seul le Parent peut demander une position.'); }
+};
 $('#sheetDir').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); const you=MEMBERS[0]; if(!m) return;
   if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
@@ -1682,6 +1691,15 @@ async function loadFamily(){
     if(circle&&circle.name){ circleNames.famille=circle.name; try{ saveJSON('zely_circle_names',circleNames); }catch(e){} }
     const self=members.find(a=>a.id===state.myAccountId)||members.find(a=>phoneDigits(a.phone)===phoneDigits(state.session&&state.session.phone));
     const you=MEMBERS[0];
+    // Demande de position fraîche du Parent : envoyer un fix GPS immédiat (une fois par demande)
+    if(self&&self.posRequestAt){
+      let handled=0; try{ handled=+localStorage.getItem('zely_posreq_handled')||0; }catch(e){}
+      if(+self.posRequestAt>handled){
+        try{ localStorage.setItem('zely_posreq_handled',String(self.posRequestAt)); }catch(e){}
+        toast('⌖ Position demandée','Envoi de votre position actuelle à la famille…');
+        locateRealNow(true);
+      }
+    }
     if(self){
       state.myAccountId=self.id;
       Object.assign(you,{serverId:self.id, fn:self.prenom||self.nom||you.fn, name:'Vous', rel:'Vous',

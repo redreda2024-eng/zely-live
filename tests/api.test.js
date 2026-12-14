@@ -166,6 +166,17 @@ test('partage temporaire : creation, acces public, revocation, expiration', asyn
   assert.equal(afterDel.status, 404);
 });
 
+test('demande de position fraiche : parent uniquement, horodatage visible du membre', async () => {
+  const r = await api('POST', '/api/members/' + S.membre.id + '/request-position', {}, S.tokParent);
+  assert.equal(r.status, 200);
+  assert.ok(r.body.posRequestAt > 0);
+  const fam = await api('GET', '/api/family', null, S.tokMembre);
+  const me = fam.body.members.find(a => a.id === S.membre.id);
+  assert.ok(me && me.posRequestAt === r.body.posRequestAt);
+  const denied = await api('POST', '/api/members/' + S.parent.id + '/request-position', {}, S.tokMembre);
+  assert.equal(denied.status, 403);
+});
+
 test('premium honnete : plan gratuit, paiement non configure (501)', async () => {
   const plan = await api('GET', '/api/plan', null, S.tokParent);
   assert.equal(plan.status, 200);
