@@ -1434,7 +1434,17 @@ function geoError(err){
   geoState.error=msg; geoState.active=false; updateGpsBanner();
   const now=Date.now();
   if(now-(geoState.lastErrAt||0)>15000){ geoState.lastErrAt=now; toast('⌖ GPS : localisation impossible', msg); }
+  // Correctif : une erreur du watchPosition (timeout iOS/Opera) ne doit jamais tuer le suivi définitivement.
+  if(err&&err.code!==1 && authToken && navigator.geolocation){
+    clearTimeout(geoRestartTimer);
+    geoRestartTimer=setTimeout(()=>{
+      try{ if(geoWatchId!=null) navigator.geolocation.clearWatch(geoWatchId); }catch(e){}
+      geoWatchId=null;
+      startRealGeo();
+    },5000);
+  }
 }
+let geoRestartTimer=null;
 function updateGpsBanner(){
   const b=$('#gpsBanner'); if(!b) return;
   const you=MEMBERS[0];
@@ -1509,6 +1519,14 @@ function startRealGeo(){
   if(geoWatchId!=null){ locateRealNow(true); return; }
   geoWatchId=navigator.geolocation.watchPosition(applyRealFix, geoError, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
 }
+// Sécurité iOS/Opera : le watchPosition peut mourir silencieusement (mise en veille, onglet suspendu).
+// Toutes les 45 s (app visible) + au retour au premier plan : un fix frais est forcé et envoyé au serveur.
+setInterval(()=>{ if(authToken && document.visibilityState==='visible' && navigator.geolocation && !geoInsecure()) locateRealNow(true); },45000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && authToken && navigator.geolocation && !geoInsecure()){
+    if(geoWatchId==null) startRealGeo(); else locateRealNow(true);
+  }
+});
 function locateRealNow(silent){
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
   if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
