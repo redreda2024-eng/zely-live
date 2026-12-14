@@ -605,8 +605,9 @@ html,body{background:#f4f8f5;color:var(--ink)}
   .member-card,.conv-row{min-width:0}
   .m-main,.conv-main{min-width:0}
   .m-name,.conv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #mapNav{max-width:94vw;overflow-x:auto}
+  #mapNav{max-width:calc(100vw - 20px);overflow:visible}
   #mapNav button{min-width:56px;padding:7px 8px}
+  #mapPlusMenu{min-width:190px;max-width:calc(100vw - 30px)}
   .chat-form{gap:6px}
   .chat-form input{min-width:0}
   .hist-stats{flex-wrap:wrap}
