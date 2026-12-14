@@ -1127,7 +1127,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
 };
 $('#btnPickPlaceLoc').onclick=()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
-  closeModal('placeMembersModal');
+  showOnlyMap();
   state.pickingPlace=true;
   toast('📍 Nouvelle localisation',`Touchez la carte pour placer « ${p.name} » ici.`);
   map.once('click', async e=>{
@@ -1208,9 +1208,16 @@ $('#btnDetectPlaceAddr').onclick=()=>{
     st.textContent='Position détectée ✓ — adresse remplie automatiquement.';
   },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou écrivez l’adresse / placez le lieu sur la carte.'; },{enableHighAccuracy:true,timeout:10000});
 };
+function showOnlyMap(){
+  try{ switchView('accueil'); }catch(e){}
+  ['placeModal','placeMembersModal','placeSearchModal','memberSheet'].forEach(id=>{ const el=document.getElementById(id); if(el&&id!=='memberSheet') el.classList.add('hidden'); });
+  const ms=$('#memberSheet'); if(ms) ms.classList.add('hidden');
+  hideQuickMember();
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
+}
 function startPickPlace(){
-  closeModal('placeModal'); state.pickingPlace=true;
-  toast('📍 Localiser dans la carte','Cliquez sur la carte pour placer le lieu.');
+  showOnlyMap(); state.pickingPlace=true;
+  toast('📍 Localiser dans la carte','Touchez l’emplacement du lieu sur la carte.');
   map.once('click', async e=>{
     state.placePos={lat:e.latlng.lat,lng:e.latlng.lng}; state.pickingPlace=false;
     if(pickMarker) map.removeLayer(pickMarker);
