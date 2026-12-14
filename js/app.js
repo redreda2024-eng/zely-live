@@ -1980,7 +1980,8 @@ function routeToLogin(){
     if(lr==='parent'){ showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login'); return; }
     if(lr==='member'){ showAuthStep('member'); if(typeof setMemberAuthMode==='function') setMemberAuthMode('login'); return; }
   }catch(e){}
-  showAuthStep('role');
+  // Première ouverture : page de connexion en premier, page d'accueil (choix du rôle) ensuite via « Retour ».
+  showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login');
 }
 function authError(id,msg){ const el=$(id); if(!msg){ el.classList.add('hidden'); return; } el.textContent=msg; el.classList.remove('hidden'); }
 function updateAccountInfo(){
@@ -2100,9 +2101,9 @@ function setParentAuthMode(mode){
   const login=mode==='login';
   ['acctPhotoRow','acctNameRow','acctAddrBox','acct18Row'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
   $('#btnParentSendOtp').textContent=login?'Se connecter':'Créer mon compte';
-  $('#toggleParentLogin').textContent=login?'Pas encore de compte ? Créer un compte Parent':'J’ai déjà un compte — Se connecter';
+  $('#toggleParentLogin').textContent=login?'Pas encore de compte ? Créer un compte':'J’ai déjà un compte — Se connecter';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
-  const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion Parent':'Créer mon compte Parent';
+  const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
 }
 async function submitParentAuth(){
   const phone=$('#parentPhone').value.trim();
