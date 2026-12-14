@@ -1208,9 +1208,9 @@ $('#btnDetectPlaceAddr').onclick=()=>{
     st.textContent='Position détectée ✓ — adresse remplie automatiquement.';
   },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou écrivez l’adresse / placez le lieu sur la carte.'; },{enableHighAccuracy:true,timeout:10000});
 };
-$('#btnPickPlace').onclick=()=>{
+function startPickPlace(){
   closeModal('placeModal'); state.pickingPlace=true;
-  toast('📍 Cliquez sur la carte','Choisissez l’emplacement du lieu.');
+  toast('📍 Localiser dans la carte','Cliquez sur la carte pour placer le lieu.');
   map.once('click', async e=>{
     state.placePos={lat:e.latlng.lat,lng:e.latlng.lng}; state.pickingPlace=false;
     if(pickMarker) map.removeLayer(pickMarker);
@@ -1218,12 +1218,31 @@ $('#btnPickPlace').onclick=()=>{
     const text=await reverseGeocode(e.latlng.lat,e.latlng.lng);
     state.placeGeo={text,lat:e.latlng.lat,lng:e.latlng.lng};
     $('#placeAddress').value=text;
-    pickMarker.bindPopup('<b>'+text+'</b>').openPopup();
+    pickMarker.bindPopup('<b>'+escHtml(text)+'</b>').openPopup();
     $('#placePosHint').textContent='Position choisie : '+text;
     $('#placeAddrStatus').textContent='Adresse remplie depuis la carte ✓ — modifiable si besoin.';
     openModal('placeModal');
   });
-};
+}
+$('#btnPickPlace').onclick=startPickPlace;
+$('#btnLocatePlaceMap').onclick=startPickPlace;
+async function searchPlaceAddress(){
+  const inp=$('#placeAddress'), st=$('#placeAddrStatus');
+  const q=(inp.value||'').trim();
+  if(!q){ st.textContent='Écrivez d’abord une adresse à rechercher, ou utilisez « Localiser dans la carte ».'; inp.focus(); return; }
+  st.textContent='Recherche de « '+q+' »…';
+  const g=await geocodeAddressSmart(q);
+  if(!g){ st.textContent='Adresse introuvable. Vérifiez l’orthographe ou placez le lieu sur la carte.'; return; }
+  state.placePos={lat:g.lat,lng:g.lng}; state.placeGeo={text:g.text||q,lat:g.lat,lng:g.lng};
+  if(pickMarker) map.removeLayer(pickMarker);
+  pickMarker=L.marker([g.lat,g.lng]).addTo(map).bindPopup('<b>'+escHtml(g.text||q)+'</b>').openPopup();
+  map.flyTo([g.lat,g.lng],16,{duration:1.1});
+  $('#placePosHint').textContent='Position trouvée : '+(g.text||q);
+  st.textContent='Adresse localisée ✓ — vérifiez sur la carte derrière cette fenêtre, puis enregistrez.';
+  toast('🔍 Adresse localisée', (g.text||q).slice(0,70));
+}
+$('#btnSearchPlaceAddr').onclick=searchPlaceAddress;
+$('#placeAddress').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); searchPlaceAddress(); } });
 $('#btnSavePlace').onclick=async()=>{
   const btn=$('#btnSavePlace'); const oldLabel=btn.textContent;
   btn.disabled=true; btn.textContent='Enregistrement…';

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e">
 <meta name="description" content="Zely Live — localisation familiale en temps réel, alertes de lieux, conduite, SOS et historique.">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Zely Live — Family Safety & GPS</title>
 <link rel="preload" as="image" href="logo.png?v=23">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=110">
+<link rel="stylesheet" href="css/styles.css?v=112">
 </head>
 <body>
 <div id="splash">
@@ -266,6 +269,10 @@
     <h3>Créer un lieu</h3>
     <label class="field-label">Nom<input id="placeName" class="field" placeholder="Ex. École de Léa"></label>
     <label class="field-label">Adresse<input id="placeAddress" class="field" placeholder="Ex. 12 Rue des Lilas, Casablanca (facultatif)"></label>
+    <div class="row-btns" style="margin-top:8px">
+      <button class="ghost-btn" id="btnLocatePlaceMap" type="button">📍 Localiser dans la carte</button>
+      <button class="ghost-btn" id="btnSearchPlaceAddr" type="button">🔍 Rechercher</button>
+    </div>
     <div class="row-btns" style="margin-top:8px">
       <button class="ghost-btn" id="btnDetectPlaceAddr" type="button">⌖ Détecter ma position</button>
     </div>
@@ -669,6 +676,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=110"></script>
+<script src="js/app.js?v=112"></script>
 </body>
 </html>
