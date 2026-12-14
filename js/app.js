@@ -1227,22 +1227,62 @@ function startPickPlace(){
 $('#btnPickPlace').onclick=startPickPlace;
 $('#btnLocatePlaceMap').onclick=startPickPlace;
 async function searchPlaceAddress(){
-  const inp=$('#placeAddress'), st=$('#placeAddrStatus');
-  const q=(inp.value||'').trim();
-  if(!q){ st.textContent='Écrivez d’abord une adresse à rechercher, ou utilisez « Localiser dans la carte ».'; inp.focus(); return; }
-  st.textContent='Recherche de « '+q+' »…';
-  const g=await geocodeAddressSmart(q);
-  if(!g){ st.textContent='Adresse introuvable. Vérifiez l’orthographe ou placez le lieu sur la carte.'; return; }
-  state.placePos={lat:g.lat,lng:g.lng}; state.placeGeo={text:g.text||q,lat:g.lat,lng:g.lng};
-  if(pickMarker) map.removeLayer(pickMarker);
-  pickMarker=L.marker([g.lat,g.lng]).addTo(map).bindPopup('<b>'+escHtml(g.text||q)+'</b>').openPopup();
-  map.flyTo([g.lat,g.lng],16,{duration:1.1});
-  $('#placePosHint').textContent='Position trouvée : '+(g.text||q);
-  st.textContent='Adresse localisée ✓ — vérifiez sur la carte derrière cette fenêtre, puis enregistrez.';
-  toast('🔍 Adresse localisée', (g.text||q).slice(0,70));
+  const q=($('#psQuery')&&$('#psQuery').value.trim())||($('#placeAddress').value||'').trim();
+  if(!q){ toast('🔍 Recherche','Écrivez un nom, une adresse ou des coordonnées GPS.'); return; }
+  const res=$('#psResults');
+  if(res) res.innerHTML='<p class="hint">Recherche en cours…</p>';
+  // 1) Coordonnées GPS directes (33.5731,-7.5898)
+  const cm=q.match(/(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)/);
+  if(cm){
+    const lat=parseFloat(cm[1].replace(',','.'));
+    const lng=parseFloat(cm[2].replace(',','.'));
+    if(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180){
+      const text=await reverseGeocode(lat,lng);
+      applyPlaceSearchResult({lat,lng,text:text||q});
+      return;
+    }
+  }
+  // 2) Nom / adresse via OpenStreetMap (Nominatim), 5 résultats
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&viewbox=${geoBiasBox()}&bounded=0&q=${encodeURIComponent(q)}`);
+    const j=await r.json();
+    if(!Array.isArray(j)||!j.length) throw new Error('none');
+    if(res){
+      res.innerHTML='';
+      j.forEach(item=>{
+        const b=document.createElement('button');
+        b.className='conv-row'; b.style.width='100%'; b.style.textAlign='left';
+        b.innerHTML=`<span class="conv-main"><span class="conv-name">${escHtml(item.display_name.split(',').slice(0,2).join(','))}</span><span class="conv-preview">${escHtml(item.display_name.split(',').slice(2).join(',').slice(0,70))}</span></span>`;
+        b.onclick=()=>applyPlaceSearchResult({lat:+item.lat,lng:+item.lon,text:item.display_name});
+        res.appendChild(b);
+      });
+    }
+  }catch(e){
+    if(res) res.innerHTML='<p class="hint">Aucun résultat. Vérifiez l’orthographe, ou saisissez des coordonnées GPS (ex. 33.5731,-7.5898).</p>';
+  }
 }
-$('#btnSearchPlaceAddr').onclick=searchPlaceAddress;
-$('#placeAddress').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); searchPlaceAddress(); } });
+function applyPlaceSearchResult(r){
+  state.placePos={lat:r.lat,lng:r.lng}; state.placeGeo={text:r.text,lat:r.lat,lng:r.lng};
+  if(pickMarker) map.removeLayer(pickMarker);
+  pickMarker=L.marker([r.lat,r.lng]).addTo(map).bindPopup('<b>'+escHtml(r.text)+'</b>').openPopup();
+  map.flyTo([r.lat,r.lng],16,{duration:1.1});
+  const addr=$('#placeAddress'); if(addr) addr.value=r.text;
+  const hint=$('#placePosHint'); if(hint) hint.textContent='Position trouvée : '+r.text;
+  const st=$('#placeAddrStatus'); if(st) st.textContent='Emplacement trouvé ✓ — vérifiez sur la carte, puis enregistrez.';
+  closeModal('placeSearchModal');
+  openModal('placeModal');
+  toast('🔍 Emplacement trouvé', String(r.text).slice(0,70));
+}
+$('#btnSearchPlaceAddr').onclick=()=>{
+  const q=$('#placeAddress').value.trim();
+  $('#psQuery').value=q;
+  $('#psResults').innerHTML='';
+  openModal('placeSearchModal');
+  setTimeout(()=>{ const i=$('#psQuery'); if(i){ i.focus(); i.select(); } },120);
+};
+$('#psRun').onclick=searchPlaceAddress;
+$('#psQuery').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); searchPlaceAddress(); } });
+$('#placeAddress').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#btnSearchPlaceAddr').click(); } });
 $('#btnSavePlace').onclick=async()=>{
   const btn=$('#btnSavePlace'); const oldLabel=btn.textContent;
   btn.disabled=true; btn.textContent='Enregistrement…';
@@ -1977,7 +2017,7 @@ function urlBase64ToUint8Array(base64String){
 async function subscribePush(){
   if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js');
+    const reg=await navigator.serviceWorker.register('/sw.js?v=113',{updateViaCache:'none'});
     if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
     if(Notification.permission!=='granted') return;
     const {key}=await apiFetch('/api/push/key');
