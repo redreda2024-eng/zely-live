@@ -1127,6 +1127,9 @@ $('#btnSavePlaceAddr').onclick=async()=>{
 };
 $('#btnPickPlaceLoc').onclick=()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  // Effacer l'ancien cercle + marqueur avant de choisir la nouvelle position
+  if(placeLayers[p.id]){ map.removeLayer(placeLayers[p.id]); delete placeLayers[p.id]; }
+  if(placeMarkers[p.id]){ map.removeLayer(placeMarkers[p.id]); delete placeMarkers[p.id]; }
   showOnlyMap();
   state.pickingPlace=true;
   toast('📍 Nouvelle localisation',`Touchez la carte pour placer « ${p.name} » ici.`);
@@ -1216,6 +1219,7 @@ function showOnlyMap(){
   setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
 }
 function startPickPlace(){
+  if(pickMarker){ map.removeLayer(pickMarker); pickMarker=null; }
   showOnlyMap(); state.pickingPlace=true;
   toast('📍 Localiser dans la carte','Touchez l’emplacement du lieu sur la carte.');
   map.once('click', async e=>{
