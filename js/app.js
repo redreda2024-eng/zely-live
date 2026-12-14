@@ -550,17 +550,32 @@ function drawPlaces(){
     placeLayers[p.id]=L.layerGroup([c,mk]); placeMarkers[p.id]=mk;
   });
 }
+function openAlert(a){
+  if(!a) return;
+  const member=a.accountId?MEMBERS.find(m=>m.serverId===a.accountId):null;
+  if(a.type==='msg'){
+    switchView('messages');
+    if(member&&member.id!=='vous') openChatWith(member.id); else openChatWith('all');
+    return;
+  }
+  switchView('accueil');
+  if(member){ selectMember(member.id,true); }
+}
 function renderAlerts(){
   const wrap=$('#alertList');
   if(!state.alerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
   wrap.innerHTML='';
   state.alerts.slice(0,40).forEach((a,i)=>{
     const ic = a.type==='msg'?'💬':a.type==='sos'?'🚨':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
-    const d=document.createElement('div'); d.className='alert-item '+(a.type==='sos'?'sos':a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
+    const d=document.createElement('div'); d.className='alert-item alert-open '+(a.type==='sos'?'sos':a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
+    d.setAttribute('role','button'); d.setAttribute('tabindex','0');
+    d.title='Ouvrir';
     const when=(a.time instanceof Date)?a.time:new Date(a.time||Date.now());
     d.innerHTML=`<div class="alert-ic">${ic}</div><div style="flex:1"><strong>${a.title}</strong><p>${a.body}</p><time>${when.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
       <br><button class="react-btn ${a.reacted?'on':''}">${a.reacted?'❤️ Réagi':'🤍 Réagir'}</button></div>`;
-    d.querySelector('.react-btn').onclick=()=>{ a.reacted=!a.reacted; renderAlerts(); };
+    d.querySelector('.react-btn').onclick=e=>{ e.stopPropagation(); a.reacted=!a.reacted; renderAlerts(); };
+    d.onclick=()=>openAlert(a);
+    d.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAlert(a); } };
     wrap.appendChild(d);
   });
 }
@@ -1881,7 +1896,7 @@ async function loadAlertsServer(){
     alerts.forEach(a=>{
       lastAlertT=Math.max(lastAlertT,a.t||0);
       if(state.alerts.some(x=>x._sid===a.id)) return;
-      state.alerts.push({ type:a.type, title:a.title, body:a.body, time:new Date(a.t), reacted:false, _sid:a.id });
+      state.alerts.push({ type:a.type, title:a.title, body:a.body, time:new Date(a.t), reacted:false, _sid:a.id, accountId:a.accountId||null, messageId:a.messageId||null });
       added++;
     });
     if(added){
