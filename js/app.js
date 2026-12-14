@@ -955,6 +955,7 @@ function closeModal(id){ $('#'+id).classList.add('hidden'); }
 $$('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
+$('#btnHeaderSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
 $('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 async function loadBatteryShortcut(){
