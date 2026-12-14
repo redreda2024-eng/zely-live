@@ -646,7 +646,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .mp-head img{height:27px}
 #mapNav #mapPlusMenu #mpClose{width:24px;height:24px;flex:0 0 24px}
 #mapNav #mapPlusMenu #mpClose svg{width:11px;height:11px}
-#mapNav #mapPlusMenu button{padding:4px 7px;gap:8px;border-radius:11px;font-size:10px;font-family:Poppins,Nunito,sans-serif;font-weight:400}
+#mapNav #mapPlusMenu button{padding:4px 7px;gap:8px;border-radius:11px;font-size:8px;font-family:Poppins,Nunito,sans-serif;font-weight:300}
 .mp-ic{width:28px;height:28px}
 .mp-ic svg{width:15px;height:15px}
 .mp-chev{font-size:16px}
