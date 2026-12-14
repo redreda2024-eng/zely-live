@@ -564,6 +564,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #avatarRail{top:90px;left:10px;gap:7px}
   .rail-btn{width:42px;height:42px}
   #mapNav{bottom:calc(56dvh + 12px);left:50%;transform:translateX(-50%)}
+  #mapPlusMenu{top:calc(100% + 10px);bottom:auto;max-height:calc(56dvh - 16px);overflow-y:auto}
   #app.map-full #panel:has(.view.active:not([data-view="accueil"])){height:min(76dvh,700px);width:min(560px,94vw)}
 }
 @media(min-width:901px){
@@ -605,6 +606,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
   .member-card,.conv-row{min-width:0}
   .m-main,.conv-main{min-width:0}
   .m-name,.conv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mapPlusMenu{min-width:190px;max-width:calc(100vw - 30px);top:calc(100% + 10px);bottom:auto;max-height:calc(56dvh - 16px);overflow-y:auto}
   #mapNav{max-width:calc(100vw - 20px);overflow:visible}
   #mapNav button{min-width:56px;padding:7px 8px}
   #mapPlusMenu{min-width:190px;max-width:calc(100vw - 30px)}
