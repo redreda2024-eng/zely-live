@@ -450,7 +450,7 @@ function renderRail(){
   MEMBERS.filter(inCircle).forEach(m=>{
     const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
     b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${battTxt(m)}</span>`;
-    b.onclick=()=>selectMember(m.id,!m.posUnknown); rail.appendChild(b);
+    b.onclick=()=>quickSelectMember(m.id); rail.appendChild(b);
   });
 }
 function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -730,7 +730,7 @@ function renderConvList(){
   const wrap=$('#chatConvList'); if(!wrap) return;
   let grpName='Toute la famille';
   try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
-  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=45'}];
+  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=46'}];
   MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,color:m.color}));
   wrap.innerHTML='';
   items.forEach(f=>{
@@ -754,7 +754,7 @@ function openChatWith(key){
   $('#chatView').classList.remove('hidden');
   const av=$('#chatHeadAvatar');
   if(m){ av.style.setProperty('--c',m.color); av.innerHTML=avatarInner(m); }
-  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=45" alt="">'; }
+  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=46" alt="">'; }
   $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
   $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
   const inp=$('#chatInput');
