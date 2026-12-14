@@ -439,7 +439,12 @@ async function handleApi(req,res,url){
       const text=String(b.text||'').trim(); if(!text) return json(res,400,{error:'Message vide.'});
       const msg={ id:uid('msg'), circleId:me.circleId, accountId:me.id,
         name:[me.prenom,me.nom].filter(Boolean).join(' ')||'Membre', text:text.slice(0,1000),
-        to:b.to||'all', t:Date.now() };
+        to:b.to||'all', t:Date.now(), reactors:{} };
+      if(b.reply&&typeof b.reply==='object'){
+        const rw=String(b.reply.who||'').slice(0,80);
+        const rt=String(b.reply.text||'').slice(0,300);
+        if(rt) msg.reply={who:rw,text:rt};
+      }
       DB.messages.push(msg); if(DB.messages.length>2000) DB.messages.splice(0,DB.messages.length-2000);
       saveDB();
       if(webpush){
@@ -457,8 +462,24 @@ async function handleApi(req,res,url){
     if(req.method==='GET' && route==='/api/messages'){
       const after=+url.searchParams.get('after')||0;
       let list=DB.messages.filter(m=>m.circleId===me.circleId && (m.to==='all'||!m.to||m.accountId===me.id||m.to===me.id));
-      list = after? list.filter(m=>m.t>after) : list.slice(-100);
+      list = after? list.filter(m=>m.t>after||(m.updatedAt||0)>after) : list.slice(-100);
       return json(res,200,{messages:list});
+    }
+    const reactMatch=route.match(/^\/api\/messages\/([\w-]+)$/);
+    if(req.method==='PATCH' && reactMatch){
+      const msg=DB.messages.find(m=>m.id===reactMatch[1]&&m.circleId===me.circleId);
+      if(!msg) return json(res,404,{error:'Message introuvable.'});
+      if(msg.to&&msg.to!=='all'&&msg.accountId!==me.id&&msg.to!==me.id) return json(res,403,{error:'Accès refusé.'});
+      const b=await readBody(req);
+      if(!msg.reactors) msg.reactors={};
+      if(b.react==null) delete msg.reactors[me.id];
+      else{
+        const e=String(b.react||'').slice(0,8);
+        if(!e) return json(res,400,{error:'Réaction invalide.'});
+        msg.reactors[me.id]=e;
+      }
+      msg.updatedAt=Date.now(); saveDB();
+      return json(res,200,{ok:true,reactors:msg.reactors,updatedAt:msg.updatedAt});
     }
     return json(res,404,{error:'Route API inconnue.'});
   }catch(e){

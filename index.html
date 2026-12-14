@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=48">
+<link rel="stylesheet" href="css/styles.css?v=52">
 </head>
 <body>
 <div id="splash">
@@ -121,13 +121,17 @@
         <div id="chatView" class="hidden">
           <div class="chat-head">
             <button class="icon-btn chat-back" id="btnChatBack" aria-label="Retour aux conversations" title="Retour">←</button>
-            <div class="m-avatar" id="chatHeadAvatar" style="--c:#0aa877;width:44px;height:44px"><img src="/family-avatar.png?v=48" alt=""></div>
+            <div class="m-avatar" id="chatHeadAvatar" style="--c:#0aa877;width:44px;height:44px"><img src="/family-avatar.png?v=52" alt=""></div>
             <div class="chat-head-main">
               <strong id="chatHeadName">Toute la famille</strong>
               <span id="chatHeadHint">Discussion de groupe</span>
             </div>
           </div>
           <div id="chatBox"></div>
+          <div id="chatReplyBar" class="hidden">
+            <div class="crb-main"><b id="chatReplyWho"></b><span id="chatReplyText"></span></div>
+            <button type="button" id="chatReplyCancel" aria-label="Annuler la réponse">×</button>
+          </div>
           <form id="chatForm" class="chat-form">
             <input id="chatInput" placeholder="Message au cercle…" autocomplete="off">
             <button type="submit" aria-label="Envoyer">➤</button>
@@ -400,6 +404,34 @@
   </div>
 </div>
 
+<div class="modal hidden" id="forwardModal">
+  <div class="modal-card">
+    <button class="sheet-close" data-close="forwardModal">×</button>
+    <h3>➡️ Transférer</h3>
+    <p class="hint">Choisissez la conversation qui recevra ce message.</p>
+    <div id="forwardList"></div>
+  </div>
+</div>
+
+<div id="msgMenu" class="hidden" role="dialog" aria-label="Options du message">
+  <div class="msg-sheet">
+    <div class="msg-emoji" id="msgMenuEmoji">
+      <button type="button" data-emoji="❤️">❤️</button>
+      <button type="button" data-emoji="👍">👍</button>
+      <button type="button" data-emoji="😂">😂</button>
+      <button type="button" data-emoji="😮">😮</button>
+      <button type="button" data-emoji="😢">😢</button>
+      <button type="button" data-emoji="🙏">🙏</button>
+    </div>
+    <button type="button" class="msg-act" data-act="reply"><span>↩️</span>Répondre</button>
+    <button type="button" class="msg-act" data-act="copy"><span>📋</span>Copier</button>
+    <button type="button" class="msg-act" data-act="forward"><span>➡️</span>Transférer</button>
+    <button type="button" class="msg-act" data-act="info"><span>ℹ️</span>Détails</button>
+    <button type="button" class="msg-act danger" data-act="delete"><span>🗑️</span>Supprimer pour moi</button>
+    <button type="button" class="msg-act" data-act="cancel"><span>✕</span>Annuler</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="settingsModal">
   <div class="modal-card">
     <button class="sheet-close" data-close="settingsModal">×</button>
@@ -628,6 +660,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=48"></script>
+<script src="js/app.js?v=52"></script>
 </body>
 </html>

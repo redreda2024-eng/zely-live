@@ -195,6 +195,36 @@ button{font:inherit;cursor:pointer}
 .reactions-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .reactions-row button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px}
 
+/* ---------- Options de message (style WhatsApp) ---------- */
+#chatReplyBar{display:flex;align-items:center;gap:8px;background:#f1f5f3;border-left:4px solid var(--green);border-radius:10px;padding:7px 10px;margin:0 0 4px}
+#chatReplyBar.hidden{display:none}
+#chatReplyBar .crb-main{flex:1;min-width:0;font-size:12px;color:var(--muted)}
+#chatReplyBar b{display:block;font-size:11.5px;color:var(--green2)}
+#chatReplyBar span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatReplyCancel{border:none;background:none;font-size:20px;color:#64748b;line-height:1;cursor:pointer}
+.msg .quote{display:block;border-left:3px solid currentColor;opacity:.85;padding:2px 8px;margin-bottom:5px;font-size:11.5px;border-radius:5px;background:rgba(0,0,0,.06)}
+.msg.me .quote{background:rgba(255,255,255,.18);border-left-color:#fff}
+.msg .quote b{display:block;font-size:11px;margin-bottom:1px}
+.msg .reacts{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
+.react-chip{background:#fff;border:1px solid var(--line);color:#1f2937;border-radius:99px;font-size:11px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.react-chip.mine{border-color:var(--green);background:#e8f7ee}
+.msg-tools{position:absolute;top:3px;right:4px;width:24px;height:24px;border:none;background:transparent;color:currentColor;opacity:0;pointer-events:none;font-size:15px;line-height:1;border-radius:50%;cursor:pointer;transition:.15s}
+.msg:hover .msg-tools{opacity:.65;pointer-events:auto}
+.msg-tools:hover{opacity:1!important;background:rgba(0,0,0,.08)}
+#msgMenu{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(6,24,16,.34);backdrop-filter:blur(2px)}
+#msgMenu.hidden{display:none}
+.msg-sheet{background:#fff;width:min(440px,100%);border-radius:22px 22px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -14px 44px rgba(0,0,0,.28);animation:msgSheet .2s ease}
+@keyframes msgSheet{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
+.msg-emoji{display:flex;justify-content:space-between;background:#f1f5f3;border-radius:99px;padding:5px 6px;margin-bottom:8px}
+.msg-emoji button{border:none;background:none;font-size:22px;width:44px;height:40px;border-radius:50%;cursor:pointer;transition:.12s}
+.msg-emoji button:hover{background:#e2efe8;transform:scale(1.12)}
+.msg-emoji button.active{background:#d3ecdd;box-shadow:inset 0 0 0 2px #0aa877}
+.msg-act{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;padding:12px 10px;font-size:15px;font-weight:600;border-radius:12px;text-align:left;cursor:pointer;color:#1f2937}
+.msg-act:hover{background:#f1f5f3}
+.msg-act span{font-size:17px;width:24px;text-align:center}
+.msg-act.danger{color:#dc2626}
+@media (min-width:901px){#msgMenu{align-items:center}.msg-sheet{border-radius:20px;width:min(380px,92vw)}}
+
 /* nav bas */
 #bottomNav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#fff;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
 #bottomNav button,#mapNav button{border:none;background:none;font-size:10px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;position:relative;border-radius:10px;white-space:nowrap}
@@ -396,6 +426,8 @@ a.prov-sms{text-decoration:none;display:grid;place-items:center;color:var(--ink)
 .pending-card{display:flex;gap:11px;align-items:center;border:1px dashed #f59e0b;background:#fffbeb;border-radius:16px;padding:12px;margin-bottom:9px}
 .pending-code{font-family:ui-monospace,monospace;font-weight:800;background:#fff;border:1px solid #fde68a;border-radius:8px;padding:2px 8px}
 .m-avatar img,.sheet-avatar img,.pin-avatar img,.rail-btn img,.me-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.grp-avatar{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;background:#e8f4ec}
+.grp-avatar img{width:100%;height:100%;object-fit:cover;border-radius:0!important;display:block}
 .avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .pin-avatar{overflow:hidden}
 .sheet-avatar{overflow:hidden}

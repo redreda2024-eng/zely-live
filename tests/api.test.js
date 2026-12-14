@@ -227,6 +227,24 @@ test('batterie via Raccourci iOS : jeton personnel et mise a jour', async () => 
   assert.equal(noAuth.status, 401);
 });
 
+test('messages : reponse citee et reactions synchronisees', async () => {
+  const r = await api('POST', '/api/messages', { text: 'Salut', to: 'all', reply: { who: 'Parent Test', text: 'Question' } }, S.tokMembre);
+  assert.equal(r.status, 201);
+  assert.equal(r.body.message.reply.who, 'Parent Test');
+  const id = r.body.message.id;
+  const re = await api('PATCH', '/api/messages/' + id, { react: '❤️' }, S.tokParent);
+  assert.equal(re.status, 200);
+  assert.equal(re.body.reactors[S.parent.id], '❤️');
+  const off = await api('PATCH', '/api/messages/' + id, { react: null }, S.tokParent);
+  assert.equal(off.status, 200);
+  assert.ok(!off.body.reactors[S.parent.id]);
+  const foreign = await api('PATCH', '/api/messages/' + id, { react: '👍' }, S.tokAutre);
+  assert.equal(foreign.status, 404);
+  const fam = await api('GET', '/api/messages', null, S.tokParent);
+  const saved = fam.body.messages.find(m => m.id === id);
+  assert.ok(saved && saved.reply && saved.reply.text === 'Question');
+});
+
 test('proxy de tuiles : seules les coordonnees valides sont acceptees', async () => {
   const bad = await fetch(BASE + '/tiles/15/99999999/1.png');
   assert.equal(bad.status, 404);

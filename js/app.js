@@ -49,7 +49,7 @@ const OBJECTS = [];
 const state = {
   circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100,
   bubble:null, // {radiusKm, expiresAt}
-  alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
+  alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', reply:null, settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
 };
 let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
@@ -148,13 +148,30 @@ const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
 
 function avatarInner(m){
-  // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon silhouette uniforme.
+  // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon portrait photo par défaut.
   if(m && m.photo) return `<img class="avatar-photo" src="${m.photo}" alt="">`;
-  // Silhouette minimaliste uniforme pour une interface cohérente et professionnelle.
-  return `<svg class="avatar-illustration" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-    <circle cx="24" cy="17" r="8.2" fill="currentColor" opacity=".92"/>
-    <path d="M8.5 42c.8-8.1 6.9-13.1 15.5-13.1S38.7 33.9 39.5 42" fill="currentColor" opacity=".92"/>
-  </svg>`;
+  return `<img class="avatar-photo" src="${fallbackPhoto(m)}" alt="">`;
+}
+function fallbackPhoto(m){
+  const key=String((m&&(m.serverId||m.id||m.fn||m.name))||'');
+  let h=0; for(let i=0;i<key.length;i++) h=(h*31+key.charCodeAt(i))>>>0;
+  const sex=(m&&m.sexe)||''; const age=(m&&m.age!=null)?+m.age:null;
+  let list;
+  if(/femme/i.test(sex)) list=(age!=null&&age>=55)?['woman4']:(age!=null&&age<25)?['woman3']:['woman1','woman2'];
+  else if(/homme/i.test(sex)) list=(age!=null&&age>=55)?['man4']:(age!=null&&age<25)?['man3']:['man1','man2'];
+  else list=['man1','man2','woman1','woman2','man3','woman3','man4','woman4'];
+  const f=list[h%list.length];
+  return '/avatars/'+f+'.jpg?v=52';
+}
+/* Avatar du groupe : mosaïque des vraies photos de la famille */
+function groupAvatarInner(){
+  let photos=[];
+  try{ photos=MEMBERS.filter(m=>m.photo&&inCircle(m)).slice(0,4); }catch(e){}
+  if(photos.length===1) return `<img src="${photos[0].photo}" alt="">`;
+  if(photos.length>=2){
+    return `<span class="grp-avatar">${photos.map(m=>`<img src="${m.photo}" alt="">`).join('')}</span>`;
+  }
+  return `<img src="/family-avatar.png?v=52" alt="">`;
 }
 function pinIcon(m, opts={}){
   const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();
@@ -710,7 +727,20 @@ function renderChat(){
   msgs.slice(-30).forEach(c=>{
     const d=document.createElement('div'); d.className='msg '+(c.me?'me':'other');
     const t=c.time instanceof Date?c.time:new Date(c.time);
-    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${escHtml(c.who)}</span>`}${escHtml(c.text)}<time>${fmtTime(t)}</time>`;
+    const q=c.reply?`<span class="quote"><b>${escHtml(c.reply.who||'')}</b>${escHtml(c.reply.text||'')}</span>`:'';
+    const myE=(c.reactors||{})[state.myAccountId||'vous'];
+    const counts={}; Object.values(c.reactors||{}).forEach(e=>{ if(e) counts[e]=(counts[e]||0)+1; });
+    const reacts=Object.keys(counts).length
+      ? `<span class="reacts">${Object.entries(counts).map(([e,n])=>`<span class="react-chip${myE===e?' mine':''}">${e}${n>1?' '+n:''}</span>`).join('')}</span>`:'';
+    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${escHtml(c.who)}</span>`}${q}${escHtml(c.text)}${reacts}<time>${fmtTime(t)}</time>`;
+    const tools=document.createElement('button');
+    tools.type='button'; tools.className='msg-tools'; tools.textContent='⌄'; tools.title='Options du message';
+    tools.onclick=e=>{ e.stopPropagation(); openMsgMenu(c); };
+    d.appendChild(tools);
+    d.addEventListener('contextmenu',e=>{ e.preventDefault(); openMsgMenu(c); });
+    let press=null;
+    d.addEventListener('touchstart',()=>{ press=setTimeout(()=>{ press=null; openMsgMenu(c); }, 480); }, {passive:true});
+    ['touchend','touchcancel','touchmove'].forEach(ev=>d.addEventListener(ev,()=>{ if(press){ clearTimeout(press); press=null; } }, {passive:true}));
     box.appendChild(d);
   });
   const viewOpen=!document.querySelector('#chatView')?.classList.contains('hidden');
@@ -725,21 +755,111 @@ function renderChat(){
   box.scrollTop=box.scrollHeight;
 }
 function isSosText(t){ return /^\s*🚨\s*SOS/i.test(String(t||'')); }
+
+/* ---------------- Options de message (style WhatsApp) ---------------- */
+let msgMenuTarget=null, pendingForward=null;
+function openMsgMenu(c){
+  msgMenuTarget=c;
+  const em=$('#msgMenuEmoji');
+  if(em){
+    const cur=(c.reactors||{})[state.myAccountId||'vous'];
+    em.querySelectorAll('[data-emoji]').forEach(b=>b.classList.toggle('active', b.dataset.emoji===cur));
+  }
+  $('#msgMenu').classList.remove('hidden');
+}
+function closeMsgMenu(){ $('#msgMenu').classList.add('hidden'); msgMenuTarget=null; }
+function toggleReaction(c, emoji){
+  if(!c) return;
+  if(!c.reactors) c.reactors={};
+  const me=state.myAccountId||'vous';
+  const cur=c.reactors[me];
+  if(cur===emoji) delete c.reactors[me]; else c.reactors[me]=emoji;
+  saveChat(); renderChat();
+  if(c._sid&&authToken) apiFetch('/api/messages/'+c._sid,'PATCH',{react:cur===emoji?null:emoji}).catch(()=>{});
+}
+function startReply(c){
+  if(!c) return;
+  state.reply={ who:c.me?'Vous':(c.who||'Membre'), text:c.text };
+  $('#chatReplyWho').textContent='Réponse à '+state.reply.who;
+  $('#chatReplyText').textContent=state.reply.text;
+  $('#chatReplyBar').classList.remove('hidden');
+  const inp=$('#chatInput'); if(inp){ inp.focus(); }
+}
+function cancelReply(){
+  state.reply=null;
+  const b=$('#chatReplyBar'); if(b) b.classList.add('hidden');
+}
+function deleteLocalMessage(c){
+  const i=state.chat.indexOf(c);
+  if(i<0) return;
+  if(!confirm('Supprimer ce message pour vous ? Il restera visible pour les autres membres.')) return;
+  state.chat.splice(i,1); saveChat(); renderChat(); renderConvList();
+  toast('🗑️ Message supprimé','Supprimé uniquement de votre appareil.');
+}
+function openForward(c){
+  if(!c) return;
+  pendingForward=c.text;
+  renderForwardList();
+  openModal('forwardModal');
+}
+function renderForwardList(){
+  const wrap=$('#forwardList'); if(!wrap) return; wrap.innerHTML='';
+  let grpName='Toute la famille';
+  try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
+  const rows=[{key:'all',name:grpName,photo:'/family-avatar.png?v=52',color:'#0aa877'}];
+  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>rows.push({key:m.id,name:m.name,html:avatarInner(m),color:m.color}));
+  rows.forEach(r=>{
+    const b=document.createElement('button'); b.className='conv-row';
+    b.innerHTML=`<span class="m-avatar" style="--c:${r.color};width:46px;height:46px;flex:0 0 auto">${r.key==='all'?groupAvatarInner():r.html}</span>
+      <span class="conv-main"><span class="conv-name">${escHtml(r.name)}</span><span class="conv-preview">Transférer ici</span></span>
+      <span class="conv-meta">➡️</span>`;
+    b.onclick=()=>{
+      const txt=pendingForward; if(!txt) return;
+      closeModal('forwardModal');
+      const mm=r.key!=='all'?MEMBERS.find(x=>x.id===r.key):null;
+      pushChat('Vous',txt,true,null,r.key,'vous');
+      if(authToken) apiFetch('/api/messages','POST',{text:txt,to:mm&&mm.serverId?mm.serverId:'all'}).catch(()=>{});
+      toast('➡️ Transféré','Message envoyé à '+r.name+'.');
+      pendingForward=null;
+    };
+    wrap.appendChild(b);
+  });
+}
+$('#msgMenu').addEventListener('click',e=>{ if(e.target.id==='msgMenu') closeMsgMenu(); });
+$('#msgMenuEmoji').querySelectorAll('[data-emoji]').forEach(b=>b.onclick=()=>{
+  toggleReaction(msgMenuTarget,b.dataset.emoji); closeMsgMenu();
+});
+$('#msgMenu').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+  const c=msgMenuTarget; const act=b.dataset.act; closeMsgMenu();
+  if(!c) return;
+  if(act==='reply') startReply(c);
+  else if(act==='copy'){
+    navigator.clipboard.writeText(c.text).then(()=>toast('📋 Copié','Le message est dans le presse-papiers.')).catch(()=>toast('Copie impossible','Sélectionnez le texte à la main.'));
+  }
+  else if(act==='forward') openForward(c);
+  else if(act==='info'){
+    const t=c.time instanceof Date?c.time:new Date(c.time);
+    toast('ℹ️ Détails', 'De '+escHtml(c.who)+(c.me?' (vous)':'')+' · '+t.toLocaleString('fr-FR')+(c._sid?' · reçu par le serveur':' · local'));
+  }
+  else if(act==='delete') deleteLocalMessage(c);
+});
+$('#chatReplyCancel').onclick=cancelReply;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeMsgMenu(); });
 function convEntries(key){ return state.chat.filter(c=>(c.to||'all')===key && !isSosText(c.text)); }
 function convUnread(key){ return convEntries(key).filter(c=>!c.me&&!c._read).length; }
 function renderConvList(){
   const wrap=$('#chatConvList'); if(!wrap) return;
   let grpName='Toute la famille';
   try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
-  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=48'}];
-  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,color:m.color}));
+  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=52'}];
+  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,html:avatarInner(m),color:m.color}));
   wrap.innerHTML='';
   items.forEach(f=>{
     const entries=convEntries(f.key);
     const last=entries[entries.length-1];
     const unread=convUnread(f.key);
     const row=document.createElement('button'); row.className='conv-row'; row.dataset.conv=f.key;
-    row.innerHTML=`<span class="m-avatar" style="--c:${f.color};width:46px;height:46px;flex:0 0 auto">${f.photo?`<img src="${f.photo}" alt="">`:(f.icon||escHtml((f.fn||f.name||'?')[0].toUpperCase()))}</span>
+    row.innerHTML=`<span class="m-avatar" style="--c:${f.color};width:46px;height:46px;flex:0 0 auto">${f.key==='all'?groupAvatarInner():(f.html||escHtml((f.fn||f.name||'?')[0].toUpperCase()))}</span>
       <span class="conv-main"><span class="conv-name">${escHtml(f.name)}</span><span class="conv-preview">${last?escHtml((last.me?'Vous : ':'')+last.text):'Aucun message'}</span></span>
       <span class="conv-meta">${last?fmtTime(last.time instanceof Date?last.time:new Date(last.time)):''}${unread?`<b class="conv-badge">${unread}</b>`:''}</span>`;
     row.onclick=()=>openChatWith(f.key);
@@ -752,12 +872,12 @@ function renderNewChatList(){
   const wrap=$('#newChatList'); if(!wrap) return; wrap.innerHTML='';
   let grpName='Toute la famille';
   try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
-  const rows=[{key:'all',name:grpName,photo:'/family-avatar.png?v=48',color:'#0aa877'}];
-  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>rows.push({key:m.id,name:m.name,photo:m.photo,color:m.color}));
+  const rows=[{key:'all',name:grpName,photo:'/family-avatar.png?v=52',color:'#0aa877'}];
+  MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>rows.push({key:m.id,name:m.name,html:avatarInner(m),color:m.color}));
   rows.forEach(r=>{
     const b=document.createElement('button'); b.className='conv-row';
     const has=convEntries(r.key).length>0;
-    b.innerHTML=`<span class="m-avatar" style="--c:${r.color};width:46px;height:46px;flex:0 0 auto">${r.photo?`<img src="${r.photo}" alt="">`:escHtml((r.name||'?')[0].toUpperCase())}</span>
+    b.innerHTML=`<span class="m-avatar" style="--c:${r.color};width:46px;height:46px;flex:0 0 auto">${r.key==='all'?groupAvatarInner():r.html}</span>
       <span class="conv-main"><span class="conv-name">${escHtml(r.name)}</span><span class="conv-preview">${has?'Conversation existante':'Nouvelle conversation'}</span></span>
       <span class="conv-meta">＋</span>`;
     b.onclick=()=>{ closeModal('newChatModal'); openChatWith(r.key); };
@@ -768,12 +888,13 @@ function renderNewChatList(){
 $('#btnNewChat').onclick=()=>{ renderNewChatList(); openModal('newChatModal'); };
 function openChatWith(key){
   state.chatTo=key||'all';
+  cancelReply();
   const m=key==='all'?null:MEMBERS.find(x=>x.id===key);
   $('#chatListView').classList.add('hidden');
   $('#chatView').classList.remove('hidden');
   const av=$('#chatHeadAvatar');
   if(m){ av.style.setProperty('--c',m.color); av.innerHTML=avatarInner(m); }
-  else { av.style.setProperty('--c','#0aa877'); av.innerHTML='<img src="/family-avatar.png?v=48" alt="">'; }
+  else { av.style.setProperty('--c','#0aa877'); av.innerHTML=groupAvatarInner(); }
   $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
   $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
   const inp=$('#chatInput');
@@ -781,6 +902,7 @@ function openChatWith(key){
   renderChat();
 }
 function closeChatToList(){
+  cancelReply();
   state.chat.forEach(c=>{ if((c.to||'all')===state.chatTo) markEntryRead(c); });
   saveChat(); saveReadSids();
   if(state.unreadMsg){ state.unreadMsg=0; updateBadge(); }
@@ -1165,8 +1287,12 @@ $('#chatForm').onsubmit=e=>{
   const to=state.chatTo||'all';
   let toServer='all';
   if(to!=='all'){ const mm=MEMBERS.find(x=>x.id===to); toServer=mm&&mm.serverId?mm.serverId:'all'; }
+  const rep=state.reply;
+  cancelReply();
   pushChat('Vous',txt,true,null,to,'vous'); inp.value='';
-  if(authToken) apiFetch('/api/messages','POST',{text:txt,to:toServer}).then(r=>{ const c=state.chat[state.chat.length-1]; if(c) c._sid=r.message.id; }).catch(()=>toast('💬 Message non envoyé','Connexion au serveur impossible.'));
+  const last=state.chat[state.chat.length-1];
+  if(last&&rep){ last.reply={who:rep.who,text:rep.text}; saveChat(); renderChat(); }
+  if(authToken) apiFetch('/api/messages','POST',{text:txt,to:toServer,reply:rep?{who:rep.who,text:rep.text}:undefined}).then(r=>{ const c=state.chat[state.chat.length-1]; if(c) c._sid=r.message.id; }).catch(()=>toast('💬 Message non envoyé','Connexion au serveur impossible.'));
 };
 $$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{ pushChat('Vous', b.dataset.react, true, null, state.chatTo||'all','vous'); toast(b.dataset.react+' envoyée'); if(authToken){ const to=state.chatTo||'all'; const mm=to!=='all'?MEMBERS.find(x=>x.id===to):null; apiFetch('/api/messages','POST',{text:b.dataset.react,to:mm&&mm.serverId?mm.serverId:'all'}).catch(()=>{}); } });
 
@@ -1616,22 +1742,28 @@ async function loadMessagesServer(after){
   if(!authToken) return;
   try{
     const {messages}=await apiFetch('/api/messages?after='+(after||0));
-    let incoming=0,lastIncoming=null;
+    let incoming=0,lastIncoming=null,updated=false;
     messages.forEach(msg=>{
-      lastMsgT=Math.max(lastMsgT,msg.t);
-      if(state.chat.some(c=>c._sid===msg.id)) return;
+      lastMsgT=Math.max(lastMsgT,msg.t,msg.updatedAt||0);
+      const ex=state.chat.find(c=>c._sid===msg.id);
+      if(ex){
+        if(msg.reactors && JSON.stringify(msg.reactors)!==JSON.stringify(ex.reactors||{})){ ex.reactors=msg.reactors; updated=true; }
+        if(msg.reply && JSON.stringify(msg.reply)!==JSON.stringify(ex.reply||null)){ ex.reply=msg.reply; updated=true; }
+        return;
+      }
       const mine=msg.accountId===state.myAccountId;
       let to='all';
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1];
-      if(c){ c._sid=msg.id; if(mine||readSids.has(msg.id)) c._read=true; }
+      if(c){ c._sid=msg.id; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; }
       if(!mine){ incoming++; lastIncoming=msg; if(_msgBaselineDone) state.alerts.unshift({type:'msg',title:'💬 Message de '+msg.name,body:msg.text,time:new Date(msg.t),reacted:false}); }
     });
     saveChat();
     if(incoming>0) renderAlerts();
     if(incoming>0) renderConvList();
-    if(incoming>0 && document.querySelector('#chatView') && !document.querySelector('#chatView').classList.contains('hidden')) renderChat();
+    if(updated) renderConvList();
+    if((incoming>0||updated) && document.querySelector('#chatView') && !document.querySelector('#chatView').classList.contains('hidden')) renderChat();
     if(incoming>0){
       const mv=document.querySelector('[data-view=messages]');
       const inMessages=!!(mv&&mv.classList.contains('active'));
