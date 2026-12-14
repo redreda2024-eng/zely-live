@@ -135,6 +135,21 @@ async function handleApi(req,res,url){
   const route=url.pathname;
   const needAuth=()=>authAccount(req);
   try{
+    // Migration one-shot : POST /api/admin/import avec en-tête x-import-token == env ZELY_IMPORT_TOKEN.
+    // Remplace la base par le JSON fourni (comptes, photos, messages, positions). Désactivé si le jeton n'est pas défini.
+    if(req.method==='POST' && route==='/api/admin/import'){
+      const expected=process.env.ZELY_IMPORT_TOKEN||'';
+      const got=String(req.headers['x-import-token']||'');
+      if(!expected || got.length!==expected.length || !crypto.timingSafeEqual(Buffer.from(got),Buffer.from(expected))) return json(res,401,{error:'Jeton d\'import invalide.'});
+      const b=await readBody(req);
+      if(!b || !Array.isArray(b.accounts) || !b.accounts.length) return json(res,400,{error:'Base invalide : aucun compte.'});
+      const keepVapid=DB.vapid;
+      DB=Object.assign({accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[]}, b);
+      if(!DB.vapid) DB.vapid=keepVapid;
+      DB.alerts=DB.alerts||b.alerts||[];
+      saveDB();
+      return json(res,200,{ok:true,accounts:DB.accounts.length,messages:(DB.messages||[]).length,positions:Object.keys(DB.positions||{}).length});
+    }
     if(req.method==='POST' && route==='/api/auth/signup'){
       const b=await readBody(req);
       const phone=digits(b.phone), password=String(b.password||'');

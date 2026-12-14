@@ -30,7 +30,7 @@ before(async () => {
   dataFile = path.join(dir, 'data.json');
   proc = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile },
+    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile, ZELY_IMPORT_TOKEN: 'jeton-de-test-import' },
     stdio: 'ignore'
   });
   for (let i = 0; i < 60; i++) {
@@ -205,7 +205,7 @@ test('persistance apres redemarrage du serveur', async () => {
   await wait(400);
   proc = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile },
+    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile, ZELY_IMPORT_TOKEN: 'jeton-de-test-import' },
     stdio: 'ignore'
   });
   for (let i = 0; i < 60; i++) {
@@ -283,4 +283,17 @@ test('proxy de tuiles : seules les coordonnees valides sont acceptees', async ()
 test('programme de partage invalide refuse', async () => {
   const r2 = await api('POST', '/api/auth/signup', { phone: '+212 600 000 777', password: 'x123456', prenom: 'Sans', nom: 'Age' });
   assert.equal(r2.status, 400);
+});
+
+// Dernier test : remplace la base du serveur de test (ne pas déplacer plus haut)
+test('import admin : jeton requis puis base importee', async () => {
+  const noTok = await api('POST', '/api/admin/import', { accounts: [{}] });
+  assert.equal(noTok.status, 401);
+  const imp = await api('POST', '/api/admin/import', {
+    accounts: [{ id: 'acc_import1', phone: '0699999999', passwordHash: '', prenom: 'Importe', nom: 'Test', role: 'parent', circleId: 'circle_import', createdAt: 1 }],
+    circles: { circle_import: { id: 'circle_import', name: 'Famille Importe', ownerId: 'acc_import1' } },
+    invites: [], positions: {}, history: {}, places: {}, messages: [], tokens: {}, subs: {}
+  }, null, { 'x-import-token': 'jeton-de-test-import' });
+  assert.equal(imp.status, 200);
+  assert.equal(imp.body.accounts, 1);
 });
