@@ -177,9 +177,13 @@ function groupAvatarInner(){
 function pinIcon(m, opts={}){
   const initial = (m.fn||m.name||'?').trim()[0].toUpperCase();
   const bub = opts.bubble ? ' bubble' : '';
-  const stale = m.real && (Date.now()-(m.updatedAt||0)>15*60000) ? ' stale' : '';
+  const age = m.real ? Math.round((Date.now()-(m.updatedAt||0))/60000) : 0;
+  const stale = m.real && age>15;
+  const label = m.offline ? 'éteint'
+    : stale ? (age<60 ? 'il y a '+age+' min' : 'il y a '+(Math.round(age/6)/10)+' h')
+    : ((m.battery!=null)?initial+' · '+m.battery+'%':initial);
   return L.divIcon({ className:'', iconSize:[42,54], iconAnchor:[21,42],
-    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale}" style="--c:${m.color}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label">${initial}${m.offline?' · éteint':((m.battery!=null)?' · '+m.battery+'%':'')}</div></div>` });
+    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
   html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
@@ -421,7 +425,11 @@ function posAgeText(m){
 }
 function statusText(m){
   if(m.posUnknown) return '📍 Position inconnue — pas encore de signal';
-  if(m.real) return `GPS réel · ${posAgeText(m)}${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
+  if(m.real){
+    const age=posAgeMin(m);
+    const stale=age!=null&&age>15;
+    return `${stale?'Dernière position connue':'GPS en direct'} · ${posAgeText(m)}${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
+  }
   if(m.offline) return `Téléphone éteint · dernière position : ${addrFor(m.pos.lat,m.pos.lng)}`;
   if(m.paused){ const p=nearestPlaceName(m.pos.lat,m.pos.lng); return p?`À ${p.name}`:'Arrêté'; }
   if(m.mode==='conduit') return `En conduite · ${Math.round(m.speed)} km/h`;
