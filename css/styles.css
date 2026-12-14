@@ -548,6 +548,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .pin-label{border-radius:9px;box-shadow:0 2px 8px rgba(20,50,32,.12)}
 .rail-btn{background:#e8f4ec!important;border:2px solid #fff;box-shadow:0 3px 10px rgba(16,62,35,.16)}
 .modal-card{border:1px solid #e6eee8;border-radius:24px;box-shadow:0 20px 60px rgba(8,45,25,.22)}
+#newCodeModal{z-index:3600}
 .sheet-avatar,.m-avatar,.pin-avatar,.rail-btn,.place-avatars .mini,.member-check .mini{background:#e8f4ec!important;color:#347b51!important}
 .avatar-illustration{width:72%;height:72%;color:#347b51}
 

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=90">
+<link rel="stylesheet" href="css/styles.css?v=91">
 </head>
 <body>
 <div id="splash">
@@ -435,6 +435,23 @@
   </div>
 </div>
 
+<div class="modal hidden" id="newCodeModal">
+  <div class="modal-card" style="text-align:center">
+    <button class="sheet-close" data-close="newCodeModal">×</button>
+    <h3>🔑 Nouveau code provisoire</h3>
+    <p class="hint">À transmettre au membre. Valable 2 heures.</p>
+    <div class="prov-box" style="margin:14px 0 10px">
+      <span class="prov-label">NUMÉRO DE TÉLÉPHONE</span>
+      <strong id="newCodePhone" style="font-size:24px;letter-spacing:1px">—</strong>
+      <span style="display:block;margin-top:12px" class="prov-label">CODE PROVISOIRE</span>
+      <strong id="newCodeValue" style="font-size:36px">—</strong>
+      <span id="newCodeExpiry">—</span>
+    </div>
+    <button class="ghost-btn wide" id="btnCopyNewCode" type="button">Copier numéro + code</button>
+    <button class="primary-btn wide" type="button" data-close="newCodeModal">Fermer</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="settingsModal">
   <div class="modal-card">
     <button class="sheet-close" data-close="settingsModal">×</button>
@@ -649,6 +666,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=90"></script>
+<script src="js/app.js?v=91"></script>
 </body>
 </html>

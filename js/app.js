@@ -2626,9 +2626,17 @@ $('#btnResendCodeEdit').onclick=async()=>{
   if(authToken){ try{ const r=await apiFetch('/api/invites/'+inv.id+'/resend','POST',{}); Object.assign(inv,r.invite); }catch(e){ toast('Erreur',e.message); return; } }
   else { inv.code=genProvCode(); inv.expiresAt=Date.now()+PROV_TTL_MS; }
   saveJSON(LS_INV,invitations);
-  try{ await navigator.clipboard.writeText(inv.code); }catch(e){}
-  toast('🔑 Nouveau code provisoire', inv.code+' · valable jusqu’à '+fmtClock(inv.expiresAt)+' (copié dans le presse-papiers)');
+  const nm=$('#newCodePhone'), nc=$('#newCodeValue'), ne=$('#newCodeExpiry');
+  if(nm) nm.textContent=inv.phone||'—';
+  if(nc) nc.textContent=inv.code||'—';
+  if(ne) ne.textContent='Valable jusqu’à '+fmtClock(inv.expiresAt);
+  openModal('newCodeModal');
   renderPending(); renderMembersView();
+};
+$('#btnCopyNewCode').onclick=async()=>{
+  const txt='Numéro : '+($('#newCodePhone')?.textContent||'')+'\nCode provisoire : '+($('#newCodeValue')?.textContent||'')+' ('+($('#newCodeExpiry')?.textContent||'')+')';
+  try{ await navigator.clipboard.writeText(txt); toast('📋 Copié','Numéro et code copiés.'); }
+  catch(e){ toast('Copie impossible','Copiez le numéro et le code manuellement.'); }
 };
 $('#btnDeleteMemberEdit').onclick=async()=>{
   if(!editingTarget) return;
