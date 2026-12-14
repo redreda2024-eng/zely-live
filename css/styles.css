@@ -5,6 +5,12 @@
   --radius:18px;
 }
 *{box-sizing:border-box}
+/* Tactile : pas de zoom ni de délai double-tap hors carte (la carte Leaflet garde son propre pinch-zoom) */
+html,body{touch-action:manipulation}
+button,a,input,select,textarea,label,.conv-row,.member-row{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#map{touch-action:none}
+.chat-form button{min-width:48px;min-height:48px;position:relative;z-index:3}
+.conv-row,.member-row{min-height:48px}
 html,body{height:100%;margin:0;font-family:Nunito,Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 .hidden{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
