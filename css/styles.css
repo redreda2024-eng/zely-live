@@ -705,6 +705,11 @@ html,body{background:#f4f8f5;color:var(--ink)}
 #app.map-full #mapNav:has(#mapPlusMenu.open) #btnMapPlus span{color:#0b5a38!important}
 #app.map-full #mapNav:has(#mapPlusMenu.open) [data-nav="accueil"]{background:transparent!important;color:#3b4a44!important;box-shadow:none!important}
 #app.map-full #mapNav:has(#mapPlusMenu.open) [data-nav="accueil"] span{color:#3b4a44!important}
+/* Telephone : barre et menu ancrés à gauche */
+@media (max-width:900px){
+  #app.map-full #mapNav{left:14px;transform:none}
+  #app.map-full #mapNav #mapPlusMenu{left:0;transform:none}
+}
 
 /* ================= Modifier un membre (maquette bleue) ================= */
 .me-card2{padding:0;overflow:hidden;width:min(680px,100%)}
