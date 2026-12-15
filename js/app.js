@@ -2793,25 +2793,6 @@ $('#btnDeleteMemberEdit').onclick=async()=>{
   deleteMemberById(id);
 };
 const MOROCCO_DEFAULT=[33.5731,-7.5898]; // Casablanca, Maroc (par défaut)
-$('#btnMePickAddr').onclick=()=>{
-  closeModal('memberEditModal');
-  switchView('accueil');
-  setTimeout(()=>map.invalidateSize(),80);
-  const you=MEMBERS[0];
-  if(you.real) map.flyTo([you.pos.lat,you.pos.lng],14);
-  else if(Number.isFinite(editAddr?.lat)) map.flyTo([editAddr.lat,editAddr.lng],14);
-  else map.flyTo(MOROCCO_DEFAULT,12);
-  toast('📍 Adresse du membre','Touchez la carte pour choisir l’emplacement (monde entier).');
-  map.once('click', async e=>{
-    const lat=e.latlng.lat, lng=e.latlng.lng;
-    const text=await reverseGeocode(lat,lng);
-    editAddr={text,lat,lng};
-    openModal('memberEditModal');
-    $('#meAddress').value=text;
-    $('#meAddrStatus').textContent='Adresse choisie sur la carte ✓ — '+text.slice(0,90);
-    toast('📍 Adresse choisie', text.slice(0,80));
-  });
-};
 $('#btnSaveMemberEdit').onclick=async()=>{
   if(!editingTarget) return;
   const prenom=$('#mePrenom').value.trim()||null, nom=$('#meNom').value.trim()||null;
