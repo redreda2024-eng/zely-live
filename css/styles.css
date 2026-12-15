@@ -803,9 +803,8 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* ================= Modifier le lieu (maquette Macofer bleue) ================= */
 .pm-card2{padding:0;overflow:hidden;width:min(600px,100%);max-height:calc(100dvh - 20px)}
 .pm-head{gap:10px}
-.pm-logo{display:inline-flex;align-items:center;gap:7px;font-size:20px;font-weight:900;color:#fff;letter-spacing:-.5px}
-.pm-logo img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#fff}
-.pm-logo span{color:#7CFC9B}
+.pm-logo{display:inline-flex;align-items:center;flex:0 0 auto}
+.pm-logo-img{height:36px;width:auto;display:block;background:#fff;border-radius:10px;padding:4px 9px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .pm-head-sep{width:1px;height:26px;background:rgba(255,255,255,.45);flex:0 0 auto}
 .pm-head-pin{font-size:19px;line-height:1}
 .pm-body{padding:16px 18px 18px}
