@@ -190,7 +190,26 @@ button{font:inherit;cursor:pointer}
 .conv-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv-preview{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--muted);flex:0 0 auto}
-.conv-badge{background:#dc2626;color:#fff;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;font-size:11px;padding:0 6px}
+.conv-badge{background:#1668f2;color:#fff;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;font-size:11px;padding:0 6px}
+
+/* ---------- Discussions (maquette bleue) ---------- */
+#panel:has(.view.active[data-view="messages"]) .brandbar{background:linear-gradient(135deg,#0a4fd6,#063a9e);border-radius:24px 24px 0 0}
+#panel:has(.view.active[data-view="messages"]) .brandbar .icon-btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25);color:#fff}
+#panel:has(.view.active[data-view="messages"]) #btnCloseWindow{background:rgba(255,255,255,.16);color:#fff}
+.chat-list-head h3{color:#0b2f66;font-size:20px;display:flex;align-items:center;gap:9px}
+.clh-ic{font-size:21px;line-height:1}
+.clh-new{display:inline-flex;align-items:center;gap:6px;background:#eef4ff;border:1px solid #d3e4fb;color:#0b4fd0;font-weight:800;font-size:13px;padding:9px 14px;border-radius:99px;cursor:pointer;box-shadow:0 3px 10px rgba(15,60,160,.10)}
+.clh-new:hover{background:#e0edff}
+[data-view="messages"] .conv-row{border-color:#e3ecf7;border-radius:18px;padding:12px;box-shadow:0 2px 9px rgba(15,45,95,.05)}
+[data-view="messages"] .conv-row:hover{border-color:#9dbfe9;background:#f7fbff}
+[data-view="messages"] .conv-row.has-unread{background:#e8f1fe;border-left:4px solid #1668f2}
+[data-view="messages"] .conv-name{color:#0b2f66;font-size:16px}
+[data-view="messages"] .conv-preview{color:#64748b;font-size:13px}
+[data-view="messages"] .conv-meta{color:#94a3b8;font-size:12px;display:flex;align-items:center;gap:7px}
+.conv-chev{color:#33507e;font-size:20px;font-weight:900;line-height:1}
+#panel:has(.view.active[data-view="messages"]) #bottomNav button{color:#33507e}
+#panel:has(.view.active[data-view="messages"]) #bottomNav button.active{background:#e8f1fe;color:#0b4fd0;box-shadow:inset 0 -3px 0 #1668f2}
+#panel:has(.view.active[data-view="messages"]) #bottomNav{background:#f4f8ff}
 .chat-head{display:flex;align-items:center;gap:10px;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
 .chat-back{flex:0 0 auto;font-size:20px}
 .chat-head-main{display:flex;flex-direction:column;min-width:0}

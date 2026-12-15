@@ -920,10 +920,10 @@ function renderConvList(){
     const entries=convEntries(f.key);
     const last=entries[entries.length-1];
     const unread=convUnread(f.key);
-    const row=document.createElement('button'); row.className='conv-row'; row.dataset.conv=f.key;
+    const row=document.createElement('button'); row.className='conv-row'+(unread?' has-unread':''); row.dataset.conv=f.key;
     row.innerHTML=`<span class="m-avatar" style="--c:${f.color};width:46px;height:46px;flex:0 0 auto">${f.key==='all'?groupAvatarInner():(f.html||escHtml((f.fn||f.name||'?')[0].toUpperCase()))}</span>
       <span class="conv-main"><span class="conv-name">${escHtml(f.name)}</span><span class="conv-preview">${last?escHtml((last.me?'Vous : ':'')+last.text):'Aucun message'}</span></span>
-      <span class="conv-meta">${last?fmtTime(last.time instanceof Date?last.time:new Date(last.time)):''}${unread?`<b class="conv-badge">${unread}</b>`:''}</span>`;
+      <span class="conv-meta">${last?fmtTime(last.time instanceof Date?last.time:new Date(last.time)):''}${unread?`<b class="conv-badge">${unread}</b>`:''}<span class="conv-chev">›</span></span>`;
     row.onclick=()=>openChatWith(f.key);
     wrap.appendChild(row);
   });
