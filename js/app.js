@@ -1498,17 +1498,19 @@ async function loadHistoryForSelected(){
 }
 $('#histRange').oninput=e=>{ state.histIdx=+e.target.value; renderHistOverlays(); };
 $('#btnPlayHist').onclick=()=>{
-  state.histPlaying=!state.histPlaying;
-  $('#btnPlayHist').textContent=state.histPlaying?'⏸ Pause':'▶ Afficher sur carte';
-  if(state.histPlaying && state.histIdx>=100) state.histIdx=0;
-  if(state.histPlaying){
-    // Afficher le déplacement en plein écran : masquer le panneau sans quitter le mode historique
-    state._keepHist=true;
-    switchView('accueil');
-    state._keepHist=false;
-    setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
-  }
+  // Pas de Pause : (re)joue le trajet en ~2 secondes, puis le trajet reste affiche.
+  state.histIdx=0;
+  state.histPlaying=true;
+  $('#btnPlayHist').textContent='▶ Afficher sur carte';
+  state._keepHist=true;
+  switchView('accueil');
+  state._keepHist=false;
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
 };
+// Appui sur la carte (hors lecture) ou sur l'onglet Carte : efface les trajets affiches
+map.on('click',()=>{
+  if(state.histMode && !state.histPlaying && !state.pickingPlace && !state.pickingAddr){ exitHist(); }
+});
 $('#qaHistory').onclick=()=>switchView('historique');
 
 /* Carte boutons */
@@ -1737,9 +1739,9 @@ function tick(){
   updateGpsChip();
   // lecture historique
   if(state.histPlaying && state.histMode){
-    state.histIdx=Math.min(100,state.histIdx+0.6);
+    state.histIdx=Math.min(100,state.histIdx+50);
     $('#histRange').value=state.histIdx;
-    if(state.histIdx>=100){ state.histPlaying=false; $('#btnPlayHist').textContent='▶ Lecture'; }
+    if(state.histIdx>=100){ state.histPlaying=false; $('#btnPlayHist').textContent='▶ Afficher sur carte'; }
   }
 }
 
