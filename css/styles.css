@@ -801,7 +801,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .me-actions .primary-btn{flex:1;margin-top:0;background:linear-gradient(180deg,#1668f2,#0753d8);border-radius:13px;font-size:15px;box-shadow:0 8px 20px rgba(10,80,220,.3)}
 #memberEditModal .modal-card{max-height:94dvh;overflow-y:auto}
 /* ================= Modifier le lieu (maquette Macofer bleue) ================= */
-.pm-card2{padding:0;overflow:hidden;width:min(680px,100%);max-height:94dvh;overflow-y:auto}
+.pm-card2{padding:0;overflow:hidden;width:min(600px,100%);max-height:calc(100dvh - 20px)}
 .pm-head{gap:10px}
 .pm-logo{display:inline-flex;align-items:center;gap:7px;font-size:20px;font-weight:900;color:#fff;letter-spacing:-.5px}
 .pm-logo img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#fff}
@@ -840,9 +840,33 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .pm-save{flex:1.4;border-radius:13px;padding:13px;font-weight:800;background:linear-gradient(180deg,#1668f2,#0753d8);box-shadow:0 8px 20px rgba(10,80,220,.28)}
 @media (max-width:600px){
   .pm-top{grid-template-columns:1fr}
-  .pm-photo{height:86px}
   .pm-actions{flex-direction:column}
   .pm-radius-row #pmRadius{width:78px}
+}
+/* Fenetre compacte et non defilante */
+#placeMembersModal .pm-body{padding:11px 16px 13px}
+#placeMembersModal .pm-head{padding:10px 14px}
+#placeMembersModal .pm-head h3{font-size:18px}
+#placeMembersModal .pm-fields{gap:7px}
+#placeMembersModal .pm-card2 .field{padding:8px 11px;font-size:14px;margin-top:4px}
+#placeMembersModal .pm-locate{margin-top:9px;padding:9px;font-size:13.5px}
+#placeMembersModal .pm-status{margin-top:8px;padding:7px 11px;font-size:12.5px}
+#placeMembersModal .pm-radius-label{margin-top:10px;font-size:13.5px}
+#placeMembersModal .pm-radius-row{margin-top:4px}
+#placeMembersModal .pm-radius-row #pmRadius{padding:7px 8px}
+#placeMembersModal .pm-radius-val{padding:7px 10px}
+#placeMembersModal .pm-members-label{margin-top:10px;font-size:13.5px}
+#placeMembersModal .pm-members{gap:13px 8px;margin-top:15px}
+#placeMembersModal .pm-members .member-check{padding:9px 6px 7px;gap:4px;font-size:12.5px}
+#placeMembersModal .pm-members .pm-av{width:44px;height:44px}
+#placeMembersModal .pm-members .pm-av .emoji-avatar{font-size:21px}
+#placeMembersModal .pm-note{margin-top:8px;font-size:12px}
+#placeMembersModal .pm-actions{margin-top:10px}
+#placeMembersModal .pm-cancel,#placeMembersModal .pm-save{padding:10px}
+@media (max-height:640px){
+  #placeMembersModal .pm-members .pm-av{width:36px;height:36px}
+  #placeMembersModal .pm-body{padding:9px 14px 11px}
+  #placeMembersModal .pm-note{display:none}
 }
 @media (max-width:640px){
   .me-body{grid-template-columns:1fr}
