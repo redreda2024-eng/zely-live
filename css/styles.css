@@ -809,10 +809,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .pm-head-sep{width:1px;height:26px;background:rgba(255,255,255,.45);flex:0 0 auto}
 .pm-head-pin{font-size:19px;line-height:1}
 .pm-body{padding:16px 18px 18px}
-.pm-top{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start}
-.pm-photo{height:118px;border-radius:14px;border:1.5px solid #d7e3f5;background:linear-gradient(160deg,#eaf2fe,#dbeafe);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#0b2f66;padding:8px;text-align:center}
-.pm-photo-pin{font-size:38px;line-height:1}
-.pm-photo strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pm-top{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 .pm-fields{min-width:0;display:flex;flex-direction:column;gap:10px}
 .pm-fields .field-label{color:#0b2f66;font-weight:800;margin:0}
 .pm-card2 .field{border:1.5px solid #d7e3f5;border-radius:11px;padding:10px 13px;background:#fff;margin-top:5px}

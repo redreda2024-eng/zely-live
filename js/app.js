@@ -1116,7 +1116,7 @@ let pmPlaceId=null;
 })();
 function openPlaceMembersModal(p){
   pmPlaceId=p.id;
-  $('#pmPlaceName').textContent=p.name;
+  const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
   const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(20,Math.min(1000,Math.round(p.radius||300))); pmR.value=rv; const rg=$('#pmRadiusRange'); if(rg) rg.value=rv; const vl=$('#pmRadiusVal'); if(vl) vl.textContent=rv+' m'; }
