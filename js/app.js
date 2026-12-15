@@ -2499,8 +2499,10 @@ function fileToSmallDataURL(file){
 $('#btnCreateMember').onclick=async()=>{
   let phone=$('#amPhone').value.trim();
   const pd=phone.replace(/\D/g,'');
-  if(/^6\d{8}$/.test(pd)) phone='212'+pd;
-  else if(pd) phone=pd;
+  const cc=($('#amCountry')?.value||'212').replace(/\D/g,'')||'212';
+  if(pd.startsWith(cc)) phone=pd;
+  else if(pd.startsWith('0')) phone=cc+pd.slice(1);
+  else if(pd) phone=cc+pd;
   if(!phone){ authError('#amError','Le numéro de téléphone est obligatoire (seul champ requis).'); $('#amPhone').focus(); return; }
   if(!phoneValid(phone)){ authError('#amError','Numéro invalide (8 à 15 chiffres).'); return; }
   const ageRaw=$('#amAge').value.trim();

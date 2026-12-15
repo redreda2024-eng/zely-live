@@ -728,6 +728,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .am-phone-field input{border:none!important;border-radius:0!important;flex:1;min-width:0}
 .am-phone-field input:focus{outline:none!important;box-shadow:none!important}
 .am-prefix{display:flex;align-items:center;gap:6px;padding:0 10px;background:#f4f8ff;border-right:1px solid #d7e3f5;font-weight:800;color:#12325e;font-size:13px;white-space:nowrap}
+.am-prefix-sel{display:flex;align-items:center;gap:4px;padding:0 8px;background:#f4f8ff;border:none;border-right:1px solid #d7e3f5;font-weight:800;color:#12325e;font-size:13.5px;white-space:nowrap;cursor:pointer;outline:none;max-width:118px}
 .am-gen-btn{background:linear-gradient(180deg,#1668f2,#0753d8);color:#fff;border:none;border-radius:13px;font-weight:800;font-size:13.5px;padding:11px 14px;cursor:pointer;box-shadow:0 8px 20px rgba(10,80,220,.3);line-height:1.35}
 .am-card .me-actions{padding-top:14px}
 .am-card .me-actions .ghost-btn{flex:0 0 42%}

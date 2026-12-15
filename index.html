@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=134">
+<link rel="stylesheet" href="css/styles.css?v=135">
 </head>
 <body>
 <div id="splash">
@@ -394,7 +394,20 @@
         <div class="am-phone-input">
           <label class="field-label">📞 Numéro de téléphone *</label>
           <div class="am-phone-field">
-            <span class="am-prefix">🇲🇦 +212 ▾</span>
+            <select id="amCountry" class="am-prefix-sel" aria-label="Indicatif téléphonique">
+              <option value="212" selected>🇲🇦 +212</option>
+              <option value="33">🇫🇷 +33</option>
+              <option value="34">🇪🇸 +34</option>
+              <option value="32">🇧🇪 +32</option>
+              <option value="41">🇨🇭 +41</option>
+              <option value="49">🇩🇪 +49</option>
+              <option value="39">🇮🇹 +39</option>
+              <option value="1">🇺🇸 +1</option>
+              <option value="44">🇬🇧 +44</option>
+              <option value="213">🇩🇿 +213</option>
+              <option value="216">🇹🇳 +216</option>
+              <option value="221">🇸🇳 +221</option>
+            </select>
             <input id="amPhone" class="field" type="tel" inputmode="tel" placeholder="6 12 34 56 78" required>
           </div>
         </div>
@@ -751,6 +764,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=134"></script>
+<script src="js/app.js?v=135"></script>
 </body>
 </html>
