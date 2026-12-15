@@ -2660,7 +2660,7 @@ function fillEditForm(f){
   $('#meTitleFor').textContent=f.title;
   setEditPhotoUI(f.photo);
   $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
-  $('#meAge').value=f.age!=null?f.age:''; $('#me18').checked=!!(f.adult18||(f.age!=null&&f.age>=18)); $('#meSexe').value=f.sexe||'';
+  const sexeRadio=document.querySelector(`input[name="meSexeR"][value="${CSS.escape(f.sexe||'')}"]`)||document.querySelector('input[name="meSexeR"][value=""]'); if(sexeRadio) sexeRadio.checked=true;
   ensureRelationOption($('#meRelation'), f.relation||'Membre');
   $('#mePhone').value=f.phone||'';
   $('#meAddress').value=f.address||'';
@@ -2689,9 +2689,9 @@ function fillEditForm(f){
       vl.innerHTML='';
       MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
         const row=document.createElement('div'); row.className='vis-row';
-        row.innerHTML=`<span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span>
-          <label><input type="checkbox" data-vis="hide" data-sid="${x.serverId}" ${hid.has(x.serverId)?'checked':''}> Tout masquer</label>
-          <label><input type="checkbox" data-vis="photo" data-sid="${x.serverId}" ${hph.has(x.serverId)?'checked':''}> Photo seule</label>`;
+        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
+          <label class="vis-sw"><input type="checkbox" data-vis="hide" data-sid="${x.serverId}" ${hid.has(x.serverId)?'checked':''}><span class="vis-track"></span></label>
+          <label class="vis-sw"><input type="checkbox" data-vis="photo" data-sid="${x.serverId}" ${hph.has(x.serverId)?'checked':''}><span class="vis-track"></span></label>`;
         vl.appendChild(row);
       });
       vl.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
@@ -2793,13 +2793,32 @@ $('#btnDeleteMemberEdit').onclick=async()=>{
   deleteMemberById(id);
 };
 const MOROCCO_DEFAULT=[33.5731,-7.5898]; // Casablanca, Maroc (par défaut)
+$('#btnMePickAddr2').onclick=()=>{
+  closeModal('memberEditModal');
+  switchView('accueil');
+  setTimeout(()=>map.invalidateSize(),80);
+  const you=MEMBERS[0];
+  if(you.real) map.flyTo([you.pos.lat,you.pos.lng],14);
+  else if(Number.isFinite(editAddr?.lat)) map.flyTo([editAddr.lat,editAddr.lng],14);
+  else map.flyTo(MOROCCO_DEFAULT,12);
+  toast('📍 Adresse du membre','Touchez la carte pour choisir l’emplacement (monde entier).');
+  map.once('click', async e=>{
+    const lat=e.latlng.lat, lng=e.latlng.lng;
+    const text=await reverseGeocode(lat,lng);
+    editAddr={text,lat,lng};
+    openModal('memberEditModal');
+    $('#meAddress').value=text;
+    $('#meAddrStatus').textContent='Adresse choisie sur la carte ✓ — '+text.slice(0,90);
+    toast('📍 Adresse choisie', text.slice(0,80));
+  });
+};
 $('#btnSaveMemberEdit').onclick=async()=>{
   if(!editingTarget) return;
   const prenom=$('#mePrenom').value.trim()||null, nom=$('#meNom').value.trim()||null;
   const ageRaw=$('#meAge').value.trim(), age=ageRaw===''?null:+ageRaw;
   if(age!=null && (isNaN(age)||age<0||age>120)){ authError('#meError','Âge invalide (0 à 120 ans).'); return; }
   const adult18=$('#me18').checked || (age!=null&&age>=18);
-  const sexe=$('#meSexe').value||null, relation=$('#meRelation').value||null;
+  const sexe=(document.querySelector('input[name="meSexeR"]:checked')||{}).value||null, relation=$('#meRelation').value||null;
   const phone=$('#mePhone').value.trim();
   const isInvite = editingTarget.kind==='invite';
   if(isInvite && !phone){ authError('#meError','Le numéro de téléphone est obligatoire pour un membre invité.'); return; }

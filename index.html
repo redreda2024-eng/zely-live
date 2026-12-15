@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=122">
+<link rel="stylesheet" href="css/styles.css?v=123">
 </head>
 <body>
 <div id="splash">
@@ -542,41 +542,65 @@
 </div>
 
 <div class="modal hidden" id="memberEditModal">
-  <div class="modal-card">
-    <button class="sheet-close" data-close="memberEditModal">×</button>
-    <h3>Modifier un membre</h3>
-    <p class="hint">Membre : <strong id="meTitleFor">—</strong>. Le téléphone est requis pour un membre invité ; pour les autres membres il est facultatif.</p>
-    <div class="photo-row">
-      <div class="photo-preview" id="mePhotoPreview">?</div>
-      <div>
-        <label class="ghost-btn photo-btn" for="mePhoto">📷 Changer la photo</label>
+  <div class="modal-card me-card2">
+    <div class="me-head">
+      <span class="me-head-ic">👥✎</span>
+      <h3>Modifier un membre</h3>
+      <span class="me-for">Membre : <strong id="meTitleFor">—</strong></span>
+      <button class="sheet-close me-close" data-close="memberEditModal">×</button>
+    </div>
+    <div class="me-body">
+      <div class="me-left">
+        <div class="photo-preview me-photo" id="mePhotoPreview">?</div>
+        <label class="me-photo-btn" for="mePhoto">📷 Changer la photo</label>
         <input type="file" id="mePhoto" accept="image/*" class="sr-only">
-        <button class="link-btn" id="meRemovePhoto" style="margin:6px 0 0">Retirer la photo</button>
+        <button class="me-remove-btn" id="meRemovePhoto" type="button">🗑 Retirer la photo</button>
+      </div>
+      <div class="me-right">
+        <label class="field-label">👤 Prénom Nom
+          <span class="me-name-row">
+            <input id="mePrenom" class="field" placeholder="Prénom">
+            <input id="meNom" class="field" placeholder="Nom (facultatif)">
+          </span>
+        </label>
+        <div id="meAgeBlock" class="hidden"><input id="meAge" type="number" min="0" max="120"><input type="checkbox" id="me18"></div>
+        <div class="field-label" style="margin-bottom:6px">⚧ Sexe</div>
+        <div class="me-sexe-row" role="radiogroup" aria-label="Sexe">
+          <label class="me-sexe-pill"><input type="radio" name="meSexeR" value="" checked><span>✓ Non précisé</span></label>
+          <label class="me-sexe-pill"><input type="radio" name="meSexeR" value="Femme"><span>♀ Femme</span></label>
+          <label class="me-sexe-pill"><input type="radio" name="meSexeR" value="Homme"><span>♂ Homme</span></label>
+          <label class="me-sexe-pill"><input type="radio" name="meSexeR" value="Autre"><span>••• Autre</span></label>
+        </div>
+        <label class="field-label" style="margin-top:12px">🔗 Lien avec vous
+          <select id="meRelation" class="field"><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option><option>Membre</option></select>
+        </label>
       </div>
     </div>
-    <label class="field-label">Prénom<input id="mePrenom" class="field"></label>
-    <label class="field-label">Nom<input id="meNom" class="field"></label>
-    <div class="two-cols">
-      <div id="meAgeBlock"><label class="field-label" style="margin-bottom:2px">Âge<input id="meAge" class="field" type="number" min="0" max="120" placeholder="Ex. 14"></label><label class="check" style="margin-top:2px"><input type="checkbox" id="me18"> 18 ans ou plus</label></div>
-      <label class="field-label">Sexe
-        <select id="meSexe" class="field"><option value="">Non précisé</option><option>Femme</option><option>Homme</option><option>Autre</option></select>
-      </label>
-    </div>
-    <label class="field-label">Lien avec vous
-      <select id="meRelation" class="field"><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option><option>Membre</option></select>
-    </label>
-    <div id="meVisibilityBlock" class="hidden" style="background:#f6faf7;border:1px solid #dcebe2;border-radius:14px;padding:12px;margin:10px 0">
-      <h4 style="margin:0 0 4px">👁 Visibilité pour ce membre</h4>
+    <div id="meVisibilityBlock" class="hidden me-vis">
+      <h4>👁 Visibilité pour ce membre <span class="me-info" title="Réservé au Parent">i</span></h4>
       <p class="hint" style="margin-top:0">Réservé au Parent. Cochez ce que ce membre <strong>ne doit pas voir</strong> : « Tout masquer » cache complètement la personne (photo + position) ; « Photo seule » affiche son emoji à la place de sa photo.</p>
+      <div class="vis-head"><span>Membre</span><span>Tout masquer</span><span>Photo seule</span></div>
       <div id="meVisibilityList"></div>
     </div>
-    <label class="field-label">Numéro de téléphone<input id="mePhone" class="field" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label>
-    <label class="field-label">Adresse<input id="meAddress" class="field" placeholder="Ex. 12 Rue des Lilas, Casablanca, Maroc"></label>
+    <div class="me-bottom-grid">
+      <div>
+        <label class="field-label">📞 Numéro de téléphone<input id="mePhone" class="field" type="tel" inputmode="tel" placeholder="+212 6 12 34 56 78"></label>
+      </div>
+      <div>
+        <label class="field-label">📍 Adresse<input id="meAddress" class="field" placeholder="Saisissez une adresse (monde entier)"></label>
+        <div class="me-addr-bar">
+          <button class="ghost-btn" id="btnMePickAddr2" type="button">📍 Choisir sur la carte</button>
+          <span class="me-addr-def">🌐 Maroc par défaut</span>
+        </div>
+      </div>
+    </div>
     <p class="hint" id="meAddrStatus">Saisissez une adresse (monde entier) — Maroc par défaut.</p>
     <p class="form-error hidden" id="meError"></p>
-    <button class="primary-btn wide" id="btnSaveMemberEdit">Enregistrer les modifications</button>
     <button class="ghost-btn wide hidden" id="btnResendCodeEdit" style="margin-top:8px">🔑 Nouveau code provisoire</button>
-    <button class="ghost-btn wide hidden" id="btnDeleteMemberEdit" style="color:#dc2626;margin-top:8px">🗑 Supprimer ce membre</button>
+    <div class="me-actions">
+      <button class="ghost-btn wide hidden" id="btnDeleteMemberEdit" style="color:#dc2626">🗑 Supprimer ce membre</button>
+      <button class="primary-btn wide" id="btnSaveMemberEdit">✓ Enregistrer les modifications</button>
+    </div>
   </div>
 </div>
 
@@ -695,6 +719,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=122"></script>
+<script src="js/app.js?v=123"></script>
 </body>
 </html>
