@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=120">
+<link rel="stylesheet" href="css/styles.css?v=121">
 </head>
 <body>
 <div id="splash">
@@ -583,6 +583,17 @@
   </div>
 </div>
 
+<div class="modal hidden" id="familyNameModal">
+  <div class="modal-card">
+    <h3>👨‍👩‍👧 Nom de votre famille</h3>
+    <p class="hint">Choisissez le nom de votre famille / groupe. Il s'affichera sur la carte, dans le chat et les invitations. Vous pourrez le modifier plus tard dans les Paramètres.</p>
+    <label class="field-label">Nom de la famille<input id="familyNameInput" class="field auth-input" maxlength="40" placeholder="Ex. Famille Martin"></label>
+    <p class="form-error hidden" id="familyNameError"></p>
+    <button class="primary-btn wide" id="btnSaveFamilyName" type="button">Choisir ce nom</button>
+    <button class="link-btn" id="btnSkipFamilyName" type="button">Plus tard</button>
+  </div>
+</div>
+
 <div class="modal hidden" id="renameModal">
   <div class="modal-card">
     <button class="sheet-close" data-close="renameModal">×</button>
@@ -687,6 +698,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=120"></script>
+<script src="js/app.js?v=121"></script>
 </body>
 </html>

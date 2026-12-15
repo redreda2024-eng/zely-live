@@ -50,6 +50,33 @@ function pushAlert(circleId, type, title, body, extra){
   if(DB.alerts.length>1500) DB.alerts.splice(0,DB.alerts.length-1500);
   return a;
 }
+/* Chien de garde : un membre suivi qui n'émet plus de position (téléphone fermé/veille)
+   génère une alerte « Aucun signal » — sinon un départ de la maison passe inaperçu. */
+let lastWatchdogAt=0;
+function silentWatchdog(){
+  const now=Date.now(); lastWatchdogAt=now;
+  const MIN=20*60000, COOLDOWN=2*3600*1000;
+  let changed=false;
+  (DB.accounts||[]).forEach(a=>{
+    const pos=DB.positions[a.id]; if(!pos||!pos.t) return;
+    if(now-pos.t<MIN) return;
+    if(a.lastSilentWarnAt && now-a.lastSilentWarnAt<COOLDOWN) return;
+    a.lastSilentWarnAt=now; changed=true;
+    const name=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
+    const minsAgo=Math.round((now-pos.t)/60000);
+    const body=name+' n\'a pas envoyé de position depuis '+minsAgo+' min. Dernière position : '+pos.lat.toFixed(5)+', '+pos.lng.toFixed(5)+' à '+new Date(pos.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
+    pushAlert(a.circleId,'phoneoff','📵 Aucun signal',body,{accountId:a.id});
+    if(webpush){
+      const payload=JSON.stringify({title:'📵 Aucun signal — '+name,body:body,url:'/?view=alertes',tag:'silent-'+a.id});
+      DB.accounts.filter(x=>x.circleId===a.circleId&&x.id!==a.id).forEach(x=>{
+        (DB.subs[x.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(()=>{}));
+      });
+    }
+  });
+  if(changed) saveDB();
+}
+setInterval(silentWatchdog,60000);
+function maybeWatchdog(){ if(Date.now()-lastWatchdogAt>50000) silentWatchdog(); }
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
 function haversineSrv(a,b){
   const R=6371000, rad=d=>d*Math.PI/180;
@@ -424,6 +451,7 @@ async function handleApi(req,res,url){
       return json(res,200,{ok:true,position:pos});
     }
     if(req.method==='GET' && route==='/api/family'){
+      maybeWatchdog();
       // Visibilité définie par le Parent : me.hiddenMembers = membres totalement invisibles pour moi ;
       // me.hidePhotosOf = membres dont je vois l'emoji à la place de la photo.
       const hidden=new Set(Array.isArray(me.hiddenMembers)?me.hiddenMembers:[]);

@@ -2266,9 +2266,40 @@ async function submitParentAuth(){
     try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role',loggedRole); }catch(e){}
     state.session={ role:loggedRole, phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
-    enterRealApp(parentAuthMode==='login'?[loggedRole==='parent'?'👨‍👩‍👧 Bon retour':'🎉 Bon retour !']:['🎉 Compte Parent créé','Votre cercle est prêt : ajoutez vos membres dans l’onglet Membres.']);
+    if(parentAuthMode!=='login'){
+      // Première inscription : fenêtre de choix du nom de la famille avant d'entrer dans l'app
+      if(r.circle&&r.circle.name){ circleNames[state.circle]=r.circle.name; try{ saveJSON('zely_circle_names',circleNames); }catch(e){} }
+      openFamilyNamePrompt();
+      return;
+    }
+    enterRealApp([loggedRole==='parent'?'👨‍👩‍👧 Bon retour':'🎉 Bon retour !']);
   }catch(e){ authError('#parentError', e.message||'Connexion au serveur impossible. Vérifiez que le serveur Zely Live est démarré.'); }
 }
+let pendingFirstEnter=false;
+function openFamilyNamePrompt(){
+  pendingFirstEnter=true;
+  const ag=$('#authGate'); if(ag) ag.classList.add('hidden');
+  const inp=$('#familyNameInput');
+  if(inp) inp.value=circleNames[state.circle]||'';
+  authError('#familyNameError','');
+  openModal('familyNameModal');
+  setTimeout(()=>{ if(inp){ inp.focus(); inp.select(); } },80);
+}
+async function finishFirstSignup(saveName){
+  if(!pendingFirstEnter) return;
+  pendingFirstEnter=false;
+  const name=($('#familyNameInput')?.value||'').trim();
+  if(saveName){
+    if(!name){ authError('#familyNameError','Le nom de la famille est obligatoire — ou touchez « Plus tard ».'); return; }
+    try{ await apiFetch('/api/circle','PATCH',{name}); circleNames[state.circle]=name; saveJSON('zely_circle_names',circleNames); applyCircleNames(); }
+    catch(e){ authError('#familyNameError', e.message||'Enregistrement impossible.'); pendingFirstEnter=true; return; }
+  }
+  closeModal('familyNameModal');
+  enterRealApp(['🎉 Compte Parent créé','Votre famille est prête : ajoutez vos membres dans l’onglet Membres.']);
+}
+$('#btnSaveFamilyName').onclick=()=>{ void finishFirstSignup(true); };
+$('#btnSkipFamilyName').onclick=()=>{ void finishFirstSignup(false); };
+$('#familyNameInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); void finishFirstSignup(true); } });
 function sendParentOtp(){ return submitParentAuth(); }
 function verifyParentOtp(){ return submitParentAuth(); } // l'étape OTP n'est plus utilisée (mot de passe)
 function updateOtpCountdowns(){
