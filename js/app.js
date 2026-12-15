@@ -320,7 +320,7 @@ function checkPlaces(){
       } else if(!inside && was){
         insidePlace[key]=false;
         const label = m.id==='vous' ? 'Vous avez quitté' : `${m.fn} a quitté`;
-        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} · à ${fmtDist(dist)} du lieu (rayon ${fmtRadius(p.radius)}) · ${nowLabel()}`); toast(`🚪 ${label} ${p.name}`, `${p.name} · à ${fmtDist(dist)} du lieu`,'place'); beep(740); }
+        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} · quitté à ${nowLabel()} · à ${fmtDist(dist)} du lieu (rayon ${fmtRadius(p.radius)})`); toast(`🚪 ${label} ${p.name}`, `${p.name} · quitté à ${nowLabel()} · à ${fmtDist(dist)} du lieu`,'place'); beep(740); }
       }
     });
   });

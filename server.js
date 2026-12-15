@@ -429,7 +429,7 @@ async function handleApi(req,res,url){
           if(inside&&p.arrive===false) return;
           if(!inside&&p.leave===false) return;
           const geoTitle=inside?fullName+' est arrivé à '+p.name:fullName+' a quitté '+p.name;
-          const geoBody=(inside?'Entrée dans le rayon':'Sortie du rayon')+' · à '+fmtDistSrv(dist)+' du lieu · rayon '+fmtRadiusSrv(radius);
+          const geoBody=(inside?'Entrée dans le rayon':'Sortie du rayon')+' · à '+fmtDistSrv(dist)+' du lieu · rayon '+fmtRadiusSrv(radius)+' · '+(inside?'arrivé':'quitté')+' à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
           pushAlert(me.circleId, inside?'place':'leave', (inside?'📍 ':'🚪 ')+geoTitle, geoBody, {accountId:me.id,placeId:p.id});
           if(webpush){
             const payload=JSON.stringify({
