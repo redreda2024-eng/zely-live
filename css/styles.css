@@ -736,6 +736,21 @@ html,body{background:#f4f8f5;color:var(--ink)}
   .am-phone-row{grid-template-columns:1fr}
   .am-gen-btn{width:100%}
 }
+/* Ajouter un membre : tout visible sans defilement (compact) */
+#addMemberModal .modal-card{max-height:calc(100dvh - 20px);overflow-y:auto}
+#addMemberModal .me-head{padding:10px 16px}
+#addMemberModal .me-head h3{font-size:17px}
+#addMemberModal .am-info{margin:10px 14px 0;padding:9px 12px;font-size:12.5px}
+#addMemberModal .me-body{padding:12px 14px 2px;gap:12px}
+#addMemberModal .am-photo-card{padding:10px 8px}
+#addMemberModal .me-photo{width:84px;height:84px}
+#addMemberModal .me-photo-btn{padding:8px 12px;font-size:12.5px}
+#addMemberModal .me-remove-btn{padding:7px 12px;font-size:12.5px}
+#addMemberModal .field-label{margin-top:8px}
+#addMemberModal .me-sexe-pill span{padding:6px 11px;font-size:12.5px}
+#addMemberModal .am-phone-row{padding:6px 14px 0}
+#addMemberModal .me-actions{padding:10px 14px 14px}
+.am-disabled{opacity:.45!important;pointer-events:none!important}
 
 /* ================= Modifier un membre (maquette bleue) ================= */
 .me-card2{padding:0;overflow:hidden;width:min(680px,100%)}

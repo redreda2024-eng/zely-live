@@ -2448,6 +2448,10 @@ function showProvCode(inv){
   $('#provSmsLink').href='sms:'+encodeURIComponent(phoneDigits(inv.phone))+'?&body='+encodeURIComponent(msg);
   state._lastProvInv=inv;
 }
+function syncAmButtons(){
+  const inp=$('#amPhone'); const ok=inp&&phoneValid(inp.value);
+  ['btnCreateMember','btnGenProv'].forEach(id=>{ const b=$('#'+id); if(b){ b.disabled=!ok; b.classList.toggle('am-disabled',!ok); } });
+}
 function resetAddMemberForm(){
   ['amPrenom','amNom','amAge','amPhone'].forEach(id=>$('#'+id).value='');
   $('#am18').checked=true;
@@ -2459,6 +2463,7 @@ function resetAddMemberForm(){
   $('#amPhotoName').textContent='Aucune photo — initiale affichée sur la carte.';
   authError('#amError','');
   $('#amStepForm').classList.remove('hidden'); $('#amStepCode').classList.add('hidden');
+  syncAmButtons();
 }
 function syncAdultFromAge(ageEl, chkEl){
   if(!ageEl||!chkEl) return;
@@ -2472,7 +2477,8 @@ $('#amAgeSel').addEventListener('change',e=>{
   else if(v==='none'){ $('#amAge').value=''; $('#am18').checked=false; }
   else { $('#amAge').value=v; $('#am18').checked=false; }
 });
-$('#btnGenProv').onclick=()=>{ const b=$('#btnCreateMember'); if(b) b.click(); };
+$('#btnGenProv').onclick=()=>{ const b=$('#btnCreateMember'); if(b&&!b.disabled) b.click(); };
+$('#amPhone').addEventListener('input',syncAmButtons);
 /* « + Ajouter un membre » : affiché uniquement dans la vue Membres (#btnAddMemberFromView) */
 $('#amPhoto').addEventListener('change',async e=>{
   const f=e.target.files[0]; if(!f) return;
