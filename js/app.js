@@ -1104,18 +1104,28 @@ $('#btnMapBell').onclick=()=>{
 
 /* Lieux */
 let pmPlaceId=null;
+// Rayon : case, curseur et badge synchronises (20 m a 1000 m)
+(function(){
+  const num=$('#pmRadius'), rg=$('#pmRadiusRange'), vl=$('#pmRadiusVal');
+  if(!num||!rg) return;
+  const clamp=v=>Math.max(20,Math.min(1000,Math.round(v)||20));
+  const sync=(v,src)=>{ const r=clamp(+v); if(src!==num) num.value=r; if(src!==rg) rg.value=r; if(vl) vl.textContent=r+' m'; };
+  rg.addEventListener('input',e=>sync(e.target.value,rg));
+  num.addEventListener('input',e=>sync(e.target.value,num));
+  num.addEventListener('change',e=>sync(e.target.value,null));
+})();
 function openPlaceMembersModal(p){
   pmPlaceId=p.id;
   $('#pmPlaceName').textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
-  const pmR=$('#pmRadius'); if(pmR) pmR.value=Math.max(20,Math.min(1000,Math.round(p.radius||300)));
+  const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(20,Math.min(1000,Math.round(p.radius||300))); pmR.value=rv; const rg=$('#pmRadiusRange'); if(rg) rg.value=rv; const vl=$('#pmRadiusVal'); if(vl) vl.textContent=rv+' m'; }
   $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;
   const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
     const lab=document.createElement('label'); lab.className='member-check'; lab.dataset.mid=m.id;
-    lab.innerHTML=`<input type="checkbox" ${concerned?'checked':''}><span class="mini" style="--c:${m.color}">${avatarInner(m)}</span>${m.fn}`;
+    lab.innerHTML=`<input type="checkbox" ${concerned?'checked':''}><span class="pm-av mini" style="--c:${m.color}">${avatarInner(m)}</span><span class="pm-mname">${escHtml(m.fn)}</span><span class="pm-check">✓</span>`;
     const inp=lab.querySelector('input');
     inp.onchange=()=>{
       if(!p.memberIds) p.memberIds=MEMBERS.map(x=>x.id);
