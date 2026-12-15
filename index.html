@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=139">
+<link rel="stylesheet" href="css/styles.css?v=140">
 </head>
 <body>
 <div id="splash">
@@ -254,6 +254,12 @@
       <button class="ghost-btn" id="btnPickPlaceLoc" type="button">📍 Localiser dans la carte</button>
     </div>
     <p class="hint" id="pmAddrStatus"></p>
+    <label class="field-label">Rayon de détection (alerte) — de 20 m à 1000 m
+      <span style="display:flex;gap:8px;align-items:center;margin-top:5px">
+        <input id="pmRadius" class="field" type="number" min="20" max="1000" step="10" inputmode="numeric" style="flex:1">
+        <span>m</span>
+      </span>
+    </label>
     <hr style="border:none;border-top:1px solid var(--line);margin:14px 0 4px">
     <div class="field-label" style="margin-bottom:4px">Membres concernés</div>
     <div id="pmList" class="member-checks"></div>
@@ -761,6 +767,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=139"></script>
+<script src="js/app.js?v=140"></script>
 </body>
 </html>

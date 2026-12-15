@@ -1100,6 +1100,7 @@ function openPlaceMembersModal(p){
   $('#pmPlaceName').textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
+  const pmR=$('#pmRadius'); if(pmR) pmR.value=Math.max(20,Math.min(1000,Math.round(p.radius||300)));
   $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;
   const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
@@ -1128,13 +1129,16 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   const newName=$('#pmName').value.trim();
   if(!newName){ $('#pmAddrStatus').textContent='Le nom du lieu est requis.'; return; }
   if(!addr){ $('#pmAddrStatus').textContent='Écrivez une adresse avant d’enregistrer.'; return; }
+  const newRadius=parseInt(($('#pmRadius')?.value||''),10);
+  if(isNaN(newRadius)||newRadius<20||newRadius>1000){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 20 m à 1000 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
   const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
   btn.disabled=true; btn.textContent='Recherche de l’adresse…';
   try{
     const g=await geocodeAddress(addr);
     const wasMaison=p.name==='Maison';
-    p.name=newName; p.address=addr;
+    p.name=newName; p.address=addr; p.radius=newRadius;
     p.memberIds=[...document.querySelectorAll('#pmList input:checked')].map(i=>i.closest('label')?.dataset.mid).filter(Boolean);
+    resetPlaceAlertState(p); if(wasMaison) drawPerimeter();
     if(g){
       p.lat=g.lat; p.lng=g.lng;
       resetPlaceAlertState(p); if(wasMaison) drawPerimeter();
