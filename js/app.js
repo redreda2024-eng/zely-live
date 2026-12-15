@@ -731,15 +731,18 @@ function histPosFor(m, idx){
 function renderHistOverlays(){
   if(!state.histMode) return;
   const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
-  const idx=Math.round(state.histIdx/100*(m.history.length-1));
-  const p=histPosFor(m,idx);
-  const past=m.history.slice(0,idx).map(x=>[x.lat,x.lng]);
+  const cutoff=Date.now()-7*864e5;
+  const srcPts=m.history.filter(h=>new Date(h.t).getTime()>=cutoff);
+  const pts=srcPts.length?srcPts:m.history;
+  const idx=Math.round(state.histIdx/100*Math.max(0,pts.length-1));
+  const p=pts.length?pts[Math.max(0,Math.min(pts.length-1,idx))]:m.pos;
+  const past=pts.slice(0,idx+1).map(x=>[x.lat,x.lng]);
   if(trailLine){ map.removeLayer(trailLine); }
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
   $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '';
   const nowD=new Date();
-  const todayPts=m.history.filter(h=>{ const d=new Date(h.t); return d.getFullYear()===nowD.getFullYear()&&d.getMonth()===nowD.getMonth()&&d.getDate()===nowD.getDate(); });
+  const todayPts=pts.filter(h=>{ const d=new Date(h.t); return d.getFullYear()===nowD.getFullYear()&&d.getMonth()===nowD.getMonth()&&d.getDate()===nowD.getDate(); });
   let dist=0, walkDist=0;
   for(let i=1;i<todayPts.length;i++){
     const dSeg=haversine(todayPts[i-1],todayPts[i]); dist+=dSeg;
