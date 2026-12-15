@@ -2690,34 +2690,52 @@ function fillEditForm(f){
     const showVis=!!(tgt&&tgt.id!=='vous'&&!tgt.dyn&&tgt.serverId&&typeof isParentLike==='function'&&isParentLike());
     vb.classList.toggle('hidden',!showVis);
     if(showVis){
-      const hid=new Set((f.hiddenMembers||tgt.hiddenMembers||[]).map(String));
-      const hph=new Set((f.hidePhotosOf||tgt.hidePhotosOf||[]).map(String));
+      const vt=$('#meVisTitle');
+      if(vt) vt.textContent='👁 Qui peut voir '+(tgt.fn||tgt.name||'ce membre');
       vl.innerHTML='';
       MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
+        const hid=new Set((x.hiddenMembers||[]).map(String));
+        const hph=new Set((x.hidePhotosOf||[]).map(String));
+        const isHidden=hid.has(tgt.serverId), isPhoto=hph.has(tgt.serverId);
         const row=document.createElement('div'); row.className='vis-row';
         row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
-          <label class="vis-sw"><input type="checkbox" data-vis="hide" data-sid="${x.serverId}" ${hid.has(x.serverId)?'checked':''}><span class="vis-track"></span></label>
-          <label class="vis-sw"><input type="checkbox" data-vis="photo" data-sid="${x.serverId}" ${hph.has(x.serverId)?'checked':''}><span class="vis-track"></span></label>`;
+          <label class="vis-sw"><input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="vis-track"></span></label>
+          <label class="vis-sw"><input type="checkbox" data-vis="photo" data-sid="${x.serverId}" ${isPhoto?'checked':''}><span class="vis-track"></span></label>`;
         vl.appendChild(row);
       });
       vl.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
-        if(cb.checked&&cb.dataset.vis==='hide'){
+        if(cb.checked&&cb.dataset.vis==='see'){
           const p=vl.querySelector(`input[data-vis="photo"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
         }
         if(cb.checked&&cb.dataset.vis==='photo'){
-          const p=vl.querySelector(`input[data-vis="hide"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
+          const p=vl.querySelector(`input[data-vis="see"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
         }
       });
     }
   }
 }
 function collectVisibility(){
-  const hiddenMembers=[], hidePhotosOf=[];
-  $$('#meVisibilityList input[type=checkbox]:checked').forEach(cb=>{
-    if(cb.dataset.vis==='hide') hiddenMembers.push(cb.dataset.sid);
-    else if(cb.dataset.vis==='photo') hidePhotosOf.push(cb.dataset.sid);
+  // Vue inversée (« Qui peut voir X ») : pour chaque autre membre, mode see | photo | hide vis-à-vis de la cible.
+  const rowsBySid={};
+  $$('#meVisibilityList input[type=checkbox]').forEach(cb=>{
+    const sid=cb.dataset.sid;
+    if(!rowsBySid[sid]) rowsBySid[sid]={sid,mode:'hide'};
+    if(cb.dataset.vis==='see'&&cb.checked) rowsBySid[sid].mode='see';
+    else if(cb.dataset.vis==='photo'&&cb.checked) rowsBySid[sid].mode='photo';
   });
-  return {hiddenMembers, hidePhotosOf};
+  return Object.values(rowsBySid);
+}
+async function applyVisibilityToViewers(targetServerId){
+  const rows=collectVisibility();
+  for(const r of rows){
+    const vm=MEMBERS.find(x=>x.serverId===r.sid); if(!vm) continue;
+    let hid=(vm.hiddenMembers||[]).filter(id=>id!==targetServerId);
+    let ph=(vm.hidePhotosOf||[]).filter(id=>id!==targetServerId);
+    if(r.mode==='photo') ph.push(targetServerId);
+    else if(r.mode==='hide') hid.push(targetServerId);
+    await apiFetch('/api/members/'+r.sid,'PATCH',{hiddenMembers:hid,hidePhotosOf:ph});
+    vm.hiddenMembers=hid; vm.hidePhotosOf=ph;
+  }
 }
 function openMemberEditForMember(m){
   if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
@@ -2856,7 +2874,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
       if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
       else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
-      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation,...collectVisibility()}); }
+      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){ await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); await applyVisibilityToViewers(mm.serverId); } }
       closeModal('memberEditModal');
       await loadFamily(); await loadInvitesServer();
       renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();

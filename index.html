@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=129">
+<link rel="stylesheet" href="css/styles.css?v=130">
 </head>
 <body>
 <div id="splash">
@@ -577,9 +577,9 @@
       </div>
     </div>
     <div id="meVisibilityBlock" class="hidden me-vis">
-      <h4>👁 Visibilité pour ce membre <span class="me-info" title="Réservé au Parent">i</span></h4>
-      <p class="hint" style="margin-top:0">Réservé au Parent. Cochez ce que ce membre <strong>ne doit pas voir</strong> : « Tout masquer » cache complètement la personne (photo + position) ; « Photo seule » affiche son emoji à la place de sa photo.</p>
-      <div class="vis-head"><span>Membre</span><span>Tout masquer</span><span>Photo seule</span></div>
+      <h4 id="meVisTitle">👁 Qui peut voir ce membre</h4>
+      <p class="hint" style="margin-top:0">Réservé au Parent. Cochez <strong>qui peut voir ce membre</strong> : « Peut voir » = photo + position ; « Photo masquée » = position sans la photo (emoji à la place) ; aucune case = ne voit pas du tout cette personne.</p>
+      <div class="vis-head"><span>Membre</span><span>Peut voir</span><span>Photo masquée</span></div>
       <div id="meVisibilityList"></div>
     </div>
     <div class="me-bottom-grid">
@@ -719,6 +719,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=129"></script>
+<script src="js/app.js?v=130"></script>
 </body>
 </html>
