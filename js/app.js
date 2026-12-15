@@ -1008,7 +1008,7 @@ function switchView(name){
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
   if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
-  else if(state.histMode && name!=='historique'){ exitHist(); }
+  else if(state.histMode && name!=='historique' && !state._keepHist){ exitHist(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); loadAlertsServer(); }
   if(name==='messages'){ state.unreadMsg=0; updateBadge(); closeChatToList(); }
   if(name==='membres'){ renderMembersView(); }
@@ -1495,13 +1495,13 @@ $('#btnPlayHist').onclick=()=>{
   state.histPlaying=!state.histPlaying;
   $('#btnPlayHist').textContent=state.histPlaying?'⏸ Pause':'▶ Afficher sur carte';
   if(state.histPlaying && state.histIdx>=100) state.histIdx=0;
-};
-$('#btnHideTrajet').onclick=()=>{
-  state.histPlaying=false;
-  $('#btnPlayHist').textContent='▶ Afficher sur carte';
-  exitHist();
-  switchView('accueil');
-  toast('🗺 Carte','Trajets masqués.');
+  if(state.histPlaying){
+    // Afficher le déplacement en plein écran : masquer le panneau sans quitter le mode historique
+    state._keepHist=true;
+    switchView('accueil');
+    state._keepHist=false;
+    setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
+  }
 };
 $('#qaHistory').onclick=()=>switchView('historique');
 
