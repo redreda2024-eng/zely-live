@@ -608,12 +608,18 @@ function renderDrivers(){
 function selectMember(id, fly=false){
   state.selected=id;
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
+  if(fly){
+    // Clic sur la photo/ligne d'un membre : fermer la page (Membres, etc.) et afficher la carte centrée sur lui
+    try{ switchView('accueil'); }catch(e){}
+    try{ hideQuickMember(); }catch(e){}
+    setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
+  }
   renderMembers();
   const sheet=$('#memberSheet'); sheet.classList.remove('hidden');
   $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
   $('#sheetName').textContent=m.name+' · '+m.rel;
   updateSheet();
-  if(fly) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),14), {duration:.8});
+  if(fly && m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),14), {duration:.8});
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
 }
 function updateSheet(){
