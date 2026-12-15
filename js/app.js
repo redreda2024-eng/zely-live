@@ -366,8 +366,14 @@ function homeCenter(){
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
 }
 let perimeterCircle=null; const perimeterInside={};
+function perimeterLim(){
+  const hp=places.find(x=>x.name==='Maison');
+  return hp?hp.radius:state.settings.perimeterKm*1000;
+}
 function drawPerimeter(){
   if(perimeterCircle){ map.removeLayer(perimeterCircle); perimeterCircle=null; }
+  // Maison : un seul cercle (celui du lieu, au rayon choisi) — pas de second cercle par-dessus
+  if(places.find(x=>x.name==='Maison')) return;
   if(!state.settings.perimeterAlerts) return;
   const c=homeCenter(), lim=state.settings.perimeterKm*1000;
   perimeterCircle=L.circle([c.lat,c.lng],{radius:lim,color:'#f59e0b',weight:1,dashArray:'5 7',fillColor:'#f59e0b',fillOpacity:.03})
@@ -375,7 +381,7 @@ function drawPerimeter(){
 }
 function checkPerimeter(){
   if(!state.settings.perimeterAlerts) return;
-  const c=homeCenter(), lim=state.settings.perimeterKm*1000;
+  const c=homeCenter(), lim=perimeterLim();
   MEMBERS.forEach(m=>{
     if(m.offline) return;
     const hp=places.find(x=>x.name==='Maison');
@@ -740,7 +746,7 @@ function renderHistOverlays(){
   if(trailLine){ map.removeLayer(trailLine); }
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
-  $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
   const nowD=new Date();
   const todayPts=pts.filter(h=>{ const d=new Date(h.t); return d.getFullYear()===nowD.getFullYear()&&d.getMonth()===nowD.getMonth()&&d.getDate()===nowD.getDate(); });
   let dist=0, walkDist=0;
