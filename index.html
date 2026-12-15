@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=136">
+<link rel="stylesheet" href="css/styles.css?v=137">
 </head>
 <body>
 <div id="splash">
@@ -108,7 +108,8 @@
           <select id="histMember" class="field"></select>
         </label>
         <div class="hist-controls">
-          <button class="primary-btn" id="btnPlayHist">▶ Lecture</button>
+          <button class="primary-btn" id="btnPlayHist">▶ Afficher sur carte</button>
+          <button class="ghost-btn" id="btnHideTrajet" type="button">🗺 Carte</button>
           <span id="histTime">Aujourd’hui · 08:00</span>
         </div>
         <input type="range" id="histRange" min="0" max="100" value="100">
@@ -764,6 +765,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=136"></script>
+<script src="js/app.js?v=137"></script>
 </body>
 </html>

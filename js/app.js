@@ -769,7 +769,7 @@ function renderHistOverlays(){
 function exitHist(){
   state.histMode=false; state.histPlaying=false;
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
-  $('#btnPlayHist').textContent='▶ Lecture';
+  $('#btnPlayHist').textContent='▶ Afficher sur carte';
   MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
   renderMembers();
 }
@@ -1493,8 +1493,15 @@ async function loadHistoryForSelected(){
 $('#histRange').oninput=e=>{ state.histIdx=+e.target.value; renderHistOverlays(); };
 $('#btnPlayHist').onclick=()=>{
   state.histPlaying=!state.histPlaying;
-  $('#btnPlayHist').textContent=state.histPlaying?'⏸ Pause':'▶ Lecture';
+  $('#btnPlayHist').textContent=state.histPlaying?'⏸ Pause':'▶ Afficher sur carte';
   if(state.histPlaying && state.histIdx>=100) state.histIdx=0;
+};
+$('#btnHideTrajet').onclick=()=>{
+  state.histPlaying=false;
+  $('#btnPlayHist').textContent='▶ Afficher sur carte';
+  exitHist();
+  switchView('accueil');
+  toast('🗺 Carte','Trajets masqués.');
 };
 $('#qaHistory').onclick=()=>switchView('historique');
 
