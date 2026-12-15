@@ -2749,17 +2749,8 @@ function fillEditForm(f){
         const isHidden=hid.has(tgt.serverId), isPhoto=hph.has(tgt.serverId);
         const row=document.createElement('div'); row.className='vis-row';
         row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
-          <label class="vis-sw"><input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="vis-track"></span></label>
-          <label class="vis-sw"><input type="checkbox" data-vis="photo" data-sid="${x.serverId}" ${isPhoto?'checked':''}><span class="vis-track"></span></label>`;
+          <label class="vis-sw"><input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="vis-track"></span></label>`;
         vl.appendChild(row);
-      });
-      vl.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
-        if(cb.checked&&cb.dataset.vis==='see'){
-          const p=vl.querySelector(`input[data-vis="photo"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
-        }
-        if(cb.checked&&cb.dataset.vis==='photo'){
-          const p=vl.querySelector(`input[data-vis="see"][data-sid="${cb.dataset.sid}"]`); if(p) p.checked=false;
-        }
       });
     }
   }
@@ -2771,7 +2762,6 @@ function collectVisibility(){
     const sid=cb.dataset.sid;
     if(!rowsBySid[sid]) rowsBySid[sid]={sid,mode:'hide'};
     if(cb.dataset.vis==='see'&&cb.checked) rowsBySid[sid].mode='see';
-    else if(cb.dataset.vis==='photo'&&cb.checked) rowsBySid[sid].mode='photo';
   });
   return Object.values(rowsBySid);
 }
