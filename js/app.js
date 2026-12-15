@@ -2441,8 +2441,10 @@ function showProvCode(inv){
 }
 function resetAddMemberForm(){
   ['amPrenom','amNom','amAge','amPhone'].forEach(id=>$('#'+id).value='');
-  $('#am18').checked=false;
-  $('#amSexe').value=''; $('#amRelation').value='Fils';
+  $('#am18').checked=true;
+  const sr=document.querySelector('input[name="amSexeR"][value=""]'); if(sr) sr.checked=true;
+  $('#amRelation').value='Membre';
+  const as=$('#amAgeSel'); if(as){ as.value=''; $('#amAge').value=''; $('#am18').checked=true; }
   amPhotoData=null; $('#amPhoto').value='';
   $('#memberPhotoPreview').textContent='?'; $('#memberPhotoPreview').innerHTML='?';
   $('#amPhotoName').textContent='Aucune photo — initiale affichée sur la carte.';
@@ -2455,6 +2457,13 @@ function syncAdultFromAge(ageEl, chkEl){
 }
 syncAdultFromAge($('#amAge'), $('#am18'));
 syncAdultFromAge($('#meAge'), $('#me18'));
+$('#amAgeSel').addEventListener('change',e=>{
+  const v=e.target.value;
+  if(v===''){ $('#amAge').value=''; $('#am18').checked=true; }
+  else if(v==='none'){ $('#amAge').value=''; $('#am18').checked=false; }
+  else { $('#amAge').value=v; $('#am18').checked=false; }
+});
+$('#btnGenProv').onclick=()=>{ const b=$('#btnCreateMember'); if(b) b.click(); };
 /* « + Ajouter un membre » : affiché uniquement dans la vue Membres (#btnAddMemberFromView) */
 $('#amPhoto').addEventListener('change',async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -2473,7 +2482,10 @@ function fileToSmallDataURL(file){
   });
 }
 $('#btnCreateMember').onclick=async()=>{
-  const phone=$('#amPhone').value.trim();
+  let phone=$('#amPhone').value.trim();
+  const pd=phone.replace(/\D/g,'');
+  if(/^6\d{8}$/.test(pd)) phone='212'+pd;
+  else if(pd) phone=pd;
   if(!phone){ authError('#amError','Le numéro de téléphone est obligatoire (seul champ requis).'); $('#amPhone').focus(); return; }
   if(!phoneValid(phone)){ authError('#amError','Numéro invalide (8 à 15 chiffres).'); return; }
   const ageRaw=$('#amAge').value.trim();
@@ -2484,7 +2496,7 @@ $('#btnCreateMember').onclick=async()=>{
   if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='pending'&&Date.now()<=i.expiresAt)){ authError('#amError','Une invitation est déjà en cours pour ce numéro. Voir « En attente de connexion » ci-dessous (vous pouvez y renvoyer un code).'); return; }
   try{
     const r=await apiFetch('/api/invite','POST',{phone, prenom:$('#amPrenom').value.trim()||null, nom:$('#amNom').value.trim()||null,
-      age, adult18, sexe:$('#amSexe').value||null, relation:$('#amRelation').value||null, photo:amPhotoData});
+      age, adult18, sexe:(document.querySelector('input[name="amSexeR"]:checked')||{}).value||null, relation:$('#amRelation').value||null, photo:amPhotoData});
     invitations.push(r.invite); saveJSON(LS_INV,invitations);
     showProvCode(r.invite); renderPending(); renderMembersView();
     addAlert('place',`Invitation créée pour ${inviteDisplayName(r.invite)}`,`Code provisoire valable 2 h · ${phone}`);

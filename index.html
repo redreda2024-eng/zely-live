@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=131">
+<link rel="stylesheet" href="css/styles.css?v=132">
 </head>
 <body>
 <div id="splash">
@@ -345,33 +345,66 @@
 </div>
 
 <div class="modal hidden" id="addMemberModal">
-  <div class="modal-card">
-    <button class="sheet-close" data-close="addMemberModal">×</button>
+  <div class="modal-card me-card2 am-card">
+    <div class="me-head am-head">
+      <img src="logo.png?v=23" alt="Zely Live" class="am-logo">
+      <span class="am-head-sep"></span>
+      <span class="me-head-ic">👥</span>
+      <h3>Ajouter un membre<br>de la famille</h3>
+      <button class="sheet-close me-close" data-close="addMemberModal">×</button>
+    </div>
     <div id="amStepForm">
-      <h3>Ajouter un membre de la famille</h3>
-      <p class="hint">Tous les champs sont facultatifs <b>sauf le numéro de téléphone</b>. Un code provisoire valable 2 heures sera généré pour sa première connexion.</p>
-      <div class="photo-row">
-        <div class="photo-preview" id="memberPhotoPreview">?</div>
-        <div>
-          <label class="ghost-btn photo-btn" for="amPhoto">📷 Photo (facultatif)</label>
+      <div class="am-info"><span class="am-info-ic">i</span><span><b>Tous les champs sont facultatifs sauf le numéro de téléphone.</b><br>Un code provisoire valable 2 heures sera généré pour sa première connexion.</span></div>
+      <div class="me-body am-body">
+        <div class="me-left am-photo-card">
+          <div class="photo-preview me-photo" id="memberPhotoPreview">?</div>
+          <label class="me-photo-btn" for="amPhoto">📷 Photo</label>
           <input type="file" id="amPhoto" accept="image/*" class="sr-only">
-          <p class="hint" id="amPhotoName">Aucune photo — initiale affichée sur la carte.</p>
+          <p class="hint" id="amPhotoName" style="text-align:center;margin:0">Aucune photo —<br>initiale affichée sur la carte.</p>
+        </div>
+        <div class="me-right">
+          <div class="me-name-row">
+            <label class="field-label" style="flex:1">👤 Prénom (facultatif)<input id="amPrenom" class="field" placeholder="Ex : Ahmed"></label>
+            <label class="field-label" style="flex:1">👤 Nom (facultatif)<input id="amNom" class="field" placeholder="Ex : Benali"></label>
+          </div>
+          <label class="field-label" style="margin-top:10px">🗓 Âge
+            <select id="amAgeSel" class="field">
+              <option value="" selected>18 ans ou plus</option>
+              <option value="17">17 ans</option><option value="16">16 ans</option><option value="15">15 ans</option>
+              <option value="14">14 ans</option><option value="13">13 ans</option><option value="12">12 ans</option>
+              <option value="11">11 ans</option><option value="10">10 ans</option><option value="9">9 ans</option>
+              <option value="8">8 ans</option><option value="7">7 ans</option><option value="6">6 ans</option><option value="5">5 ans</option>
+              <option value="none">Non précisé</option>
+            </select>
+          </label>
+          <input type="hidden" id="amAge"><input type="hidden" id="am18" checked>
+          <div class="field-label" style="margin-top:10px;margin-bottom:6px">⚧ Sexe (facultatif)</div>
+          <div class="me-sexe-row" role="radiogroup" aria-label="Sexe">
+            <label class="me-sexe-pill"><input type="radio" name="amSexeR" value="" checked><span>✓ Non précisé</span></label>
+            <label class="me-sexe-pill"><input type="radio" name="amSexeR" value="Femme"><span>♀ Femme</span></label>
+            <label class="me-sexe-pill"><input type="radio" name="amSexeR" value="Homme"><span>♂ Homme</span></label>
+            <label class="me-sexe-pill"><input type="radio" name="amSexeR" value="Autre"><span>••• Autre</span></label>
+          </div>
+          <label class="field-label" style="margin-top:12px">🔗 Lien avec vous (facultatif)
+            <select id="amRelation" class="field"><option>Membre</option><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option></select>
+          </label>
         </div>
       </div>
-      <label class="field-label">Prénom (facultatif)<input id="amPrenom" class="field" placeholder="Ex. Hugo"></label>
-      <label class="field-label">Nom (facultatif)<input id="amNom" class="field" placeholder="Ex. Martin"></label>
-      <div class="two-cols">
-        <div><label class="field-label" style="margin-bottom:2px">Âge<input id="amAge" class="field" type="number" min="0" max="120" placeholder="Ex. 14"></label><label class="check" style="margin-top:2px"><input type="checkbox" id="am18"> 18 ans ou plus</label></div>
-        <label class="field-label">Sexe (facultatif)
-          <select id="amSexe" class="field"><option value="">Non précisé</option><option>Femme</option><option>Homme</option><option>Autre</option></select>
-        </label>
+      <div class="am-phone-row">
+        <div class="am-phone-input">
+          <label class="field-label">📞 Numéro de téléphone *</label>
+          <div class="am-phone-field">
+            <span class="am-prefix">🇲🇦 +212 ▾</span>
+            <input id="amPhone" class="field" type="tel" inputmode="tel" placeholder="6 12 34 56 78" required>
+          </div>
+        </div>
+        <button class="am-gen-btn" id="btnGenProv" type="button">🛡 Générer le code provisoire<br>(2 h)</button>
       </div>
-      <label class="field-label">Lien avec vous (facultatif)
-        <select id="amRelation" class="field"><option>Fils</option><option>Fille</option><option>Conjoint·e</option><option>Parent</option><option>Frère / Sœur</option><option>Ami·e</option><option>Membre</option></select>
-      </label>
-      <label class="field-label">Numéro de téléphone *<input id="amPhone" class="field" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78" required></label>
       <p class="form-error hidden" id="amError"></p>
-      <button class="primary-btn wide" id="btnCreateMember">Générer le code provisoire (2 h)</button>
+      <div class="me-actions">
+        <button class="ghost-btn" data-close="addMemberModal" type="button">✕ Annuler</button>
+        <button class="primary-btn" id="btnCreateMember" type="button">✓ Enregistrer le membre</button>
+      </div>
     </div>
     <div id="amStepCode" class="hidden">
       <h3>Code provisoire créé</h3>
@@ -590,7 +623,6 @@
         <label class="field-label">📍 Adresse<input id="meAddress" class="field" placeholder="Saisissez une adresse (monde entier)"></label>
         <div class="me-addr-bar">
           <button class="ghost-btn" id="btnMePickAddr2" type="button">📍 Choisir sur la carte</button>
-          <span class="me-addr-def">🌐 Maroc par défaut</span>
         </div>
       </div>
     </div>
@@ -719,6 +751,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=131"></script>
+<script src="js/app.js?v=132"></script>
 </body>
 </html>
