@@ -736,10 +736,12 @@ function renderHistOverlays(){
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
   $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  const nowD=new Date();
+  const todayPts=m.history.filter(h=>{ const d=new Date(h.t); return d.getFullYear()===nowD.getFullYear()&&d.getMonth()===nowD.getMonth()&&d.getDate()===nowD.getDate(); });
   let dist=0, walkDist=0;
-  for(let i=1;i<m.history.length;i++){
-    const dSeg=haversine(m.history[i-1],m.history[i]); dist+=dSeg;
-    const t0=new Date(m.history[i-1].t).getTime(), t1=new Date(m.history[i].t).getTime();
+  for(let i=1;i<todayPts.length;i++){
+    const dSeg=haversine(todayPts[i-1],todayPts[i]); dist+=dSeg;
+    const t0=new Date(todayPts[i-1].t).getTime(), t1=new Date(todayPts[i].t).getTime();
     const dt=(t1-t0)/1000;
     if(dt>0 && dSeg<200){ const v=dSeg/dt; if(v>=0.3&&v<=3) walkDist+=dSeg; }
   }
@@ -752,7 +754,7 @@ function renderHistOverlays(){
   const events=[];
   places.forEach(pl=>{
     let inside=false;
-    m.history.forEach((hp,i)=>{
+    todayPts.forEach((hp,i)=>{
       const inn=haversine(hp,pl)<=pl.radius;
       if(inn&&!inside) events.push({t:hp.t, txt:`Arrivée à ${pl.name}`});
       if(!inn&&inside) events.push({t:hp.t, txt:`Départ de ${pl.name}`});
@@ -1483,9 +1485,8 @@ async function loadHistoryForSelected(){
   if(!m||!m.serverId||!authToken) return;
   try{
     const {history}=await apiFetch('/api/history/'+m.serverId);
-    const seen=new Set(m.history.map(h=>new Date(h.t).getTime()));
-    (history||[]).forEach(h=>{ const t=new Date(h.t).getTime(); if(!seen.has(t)){ m.history.push({lat:h.lat,lng:h.lng,t:new Date(h.t)}); seen.add(t); } });
-    m.history.sort((a,b)=>new Date(a.t)-new Date(b.t));
+    // Valeurs réelles uniquement : on remplace l'historique local (qui peut contenir des points de démo)
+    m.history=(history||[]).map(h=>({lat:h.lat,lng:h.lng,t:new Date(h.t)})).sort((a,b)=>new Date(a.t)-new Date(b.t));
     fillHistMembers(); renderHistOverlays();
   }catch(e){}
 }
