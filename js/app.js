@@ -720,7 +720,9 @@ function syncMarkers(){
 /* ---------------- Historique ---------------- */
 const histSel=$('#histMember');
 function fillHistMembers(){
+  const cur=histSel.value;
   histSel.innerHTML=MEMBERS.filter(inCircle).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  if(cur && MEMBERS.some(m=>m.id===cur&&inCircle(m))) histSel.value=cur;
 }
 function histPosFor(m, idx){
   const h=m.history; if(!h.length) return m.pos;
@@ -2451,9 +2453,6 @@ function showProvCode(inv){
   $('#amStepForm').classList.add('hidden'); $('#amStepCode').classList.remove('hidden');
   $('#provCodeValue').textContent=inv.code;
   $('#provCodeMeta').textContent=`Pour ${inviteDisplayName(inv)} · ${inv.phone} · valide jusqu’à ${fmtClock(inv.expiresAt)} (2 h)`;
-  const msg=`Rejoins notre famille sur Zely Live : installe l'app, choisis "Je suis un membre", entre ton numéro ${inv.phone} et le code provisoire ${inv.code} (valide 2 h, jusqu'à ${fmtClock(inv.expiresAt)}).`;
-  $('#btnCopyProvMsg').dataset.msg=msg;
-  $('#provSmsLink').href='sms:'+encodeURIComponent(phoneDigits(inv.phone))+'?&body='+encodeURIComponent(msg);
   state._lastProvInv=inv;
 }
 function syncAmButtons(){
@@ -2529,7 +2528,6 @@ $('#btnCreateMember').onclick=async()=>{
   }catch(e){ authError('#amError', e.message||'Création impossible (serveur injoignable).'); }
 };
 $('#btnCopyProvCode').onclick=async()=>{ const inv=state._lastProvInv; if(!inv) return; try{ await navigator.clipboard.writeText(inv.code);}catch(e){} toast('Code copié',inv.code); };
-$('#btnCopyProvMsg').onclick=async()=>{ try{ await navigator.clipboard.writeText($('#btnCopyProvMsg').dataset.msg||'');}catch(e){} toast('Message copié','Collez-le dans SMS / WhatsApp pour le membre.'); };
 
 /* ----- Parent : nommer son réseau / sa famille, renommer un membre ----- */
 const LS_CIRCLES='zely_circle_names', LS_LABELS='zely_member_labels';
