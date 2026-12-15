@@ -559,7 +559,8 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .ghost-btn{border-color:#e5eee8;border-radius:13px}
 #bottomNav{background:#fff;border-top:1px solid #e7eee9;padding:8px 4px calc(8px + env(safe-area-inset-bottom));gap:4px}
 #bottomNav button,#mapNav button{border-radius:14px;font-size:10px;font-weight:700;color:#78867e}
-#bottomNav button.active,#mapNav button.active{background:#eaf7ef;color:#087a45}
+#bottomNav button.active,#mapNav button.active{background:#e8f1fe;color:#0b4fd0;box-shadow:inset 0 -3px 0 #1668f2;border-radius:16px}
+#bottomNav button{color:#33507e}
 #bottomNav button span svg,#mapNav button span svg{width:22px;height:22px}
 #mapNav{background:#fff;border:1px solid #e6eee8;box-shadow:0 8px 28px rgba(18,65,42,.16);padding:6px 8px}
 #mapNav button{min-width:62px}
