@@ -736,8 +736,17 @@ function renderHistOverlays(){
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
   $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}) : '';
-  let dist=0; for(let i=1;i<m.history.length;i++) dist+=haversine(m.history[i-1],m.history[i]);
-  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>aujourd’hui</span></div><div><b>${m.history.length} pts</b><span>positions</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
+  let dist=0, walkDist=0;
+  for(let i=1;i<m.history.length;i++){
+    const dSeg=haversine(m.history[i-1],m.history[i]); dist+=dSeg;
+    const t0=new Date(m.history[i-1].t).getTime(), t1=new Date(m.history[i].t).getTime();
+    const dt=(t1-t0)/1000;
+    if(dt>0 && dSeg<200){ const v=dSeg/dt; if(v>=0.3&&v<=3) walkDist+=dSeg; }
+  }
+  const stride=(m.age!=null&&m.age<12)?0.5:0.75;
+  const steps=Math.round(walkDist/stride);
+  const kcal=Math.round((walkDist/1000)*68);
+  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>aujourd’hui</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
   // timeline des lieux du jour
   const tl=$('#histTimeline'); tl.innerHTML='<h3 class="section-title">Trajet du jour</h3>';
   const events=[];
