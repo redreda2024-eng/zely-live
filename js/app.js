@@ -2439,9 +2439,25 @@ $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
   const inp=document.getElementById(btn.dataset.pwdEye); if(!inp) return;
   const show=inp.type==='password';
   inp.type=show?'text':'password';
+  if(show) inp.dataset.manualShow='1'; else delete inp.dataset.manualShow;
+  if(inp._peekTimer){ clearTimeout(inp._peekTimer); inp._peekTimer=null; }
   btn.innerHTML=show?EYE_OPEN_SVG:EYE_OFF_SVG;
   btn.setAttribute('aria-label', show?'Masquer le mot de passe':'Afficher le mot de passe');
   inp.focus();
+});
+/* Frappe du mot de passe : affiche 1 seconde puis remasque (sauf si l'oeil est active manuellement). */
+$$('input[type=password]').forEach(inp=>{
+  inp.addEventListener('input',()=>{
+    if(inp.dataset.manualShow) return;
+    inp.type='text';
+    if(inp._peekTimer) clearTimeout(inp._peekTimer);
+    inp._peekTimer=setTimeout(()=>{ if(!inp.dataset.manualShow) inp.type='password'; inp._peekTimer=null; },1000);
+  });
+  inp.addEventListener('blur',()=>{
+    if(inp.dataset.manualShow) return;
+    if(inp._peekTimer){ clearTimeout(inp._peekTimer); inp._peekTimer=null; }
+    inp.type='password';
+  });
 });
 $('#btnLogout').onclick=logout;
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
