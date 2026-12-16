@@ -2441,23 +2441,35 @@ $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
   inp.type=show?'text':'password';
   if(show) inp.dataset.manualShow='1'; else delete inp.dataset.manualShow;
   if(inp._peekTimer){ clearTimeout(inp._peekTimer); inp._peekTimer=null; }
+  if(show&&inp._hidePeek) inp._hidePeek();
   btn.innerHTML=show?EYE_OPEN_SVG:EYE_OFF_SVG;
   btn.setAttribute('aria-label', show?'Masquer le mot de passe':'Afficher le mot de passe');
   inp.focus();
 });
-/* Frappe du mot de passe : affiche 1 seconde puis remasque (sauf si l'oeil est active manuellement). */
+/* Frappe du mot de passe : apercu 1 seconde en surcouche (le champ reste type=password,
+   donc ni perte de saisie ni fermeture du clavier mobile), puis remasque. */
 $$('input[type=password]').forEach(inp=>{
+  const wrap=inp.closest('.pwd-wrap');
+  const peek=wrap?wrap.querySelector('.pwd-peek'):null;
+  const hidePeek=()=>{ if(peek) peek.hidden=true; if(wrap) wrap.classList.remove('peeking'); };
+  inp._hidePeek=hidePeek;
+  const showPeek=()=>{
+    if(!peek||inp.dataset.manualShow||!inp.value) { hidePeek(); return; }
+    peek.textContent=inp.value;
+    const cs=getComputedStyle(inp);
+    peek.style.font=cs.font;
+    peek.style.left=(inp.offsetLeft+parseFloat(cs.paddingLeft||'12')+1)+'px';
+    peek.style.top=(inp.offsetTop+parseFloat(cs.paddingTop||'9')+1)+'px';
+    peek.hidden=false;
+    wrap.classList.add('peeking');
+  };
   inp.addEventListener('input',()=>{
     if(inp.dataset.manualShow) return;
-    inp.type='text';
+    showPeek();
     if(inp._peekTimer) clearTimeout(inp._peekTimer);
-    inp._peekTimer=setTimeout(()=>{ if(!inp.dataset.manualShow) inp.type='password'; inp._peekTimer=null; },1000);
+    inp._peekTimer=setTimeout(hidePeek,1000);
   });
-  inp.addEventListener('blur',()=>{
-    if(inp.dataset.manualShow) return;
-    if(inp._peekTimer){ clearTimeout(inp._peekTimer); inp._peekTimer=null; }
-    inp.type='password';
-  });
+  inp.addEventListener('blur',hidePeek);
 });
 $('#btnLogout').onclick=logout;
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };

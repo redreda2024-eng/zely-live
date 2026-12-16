@@ -159,6 +159,8 @@ button{font:inherit;cursor:pointer}
 .pwd-wrap input{padding-right:48px}
 .pwd-eye{position:absolute;right:8px;bottom:6px;width:36px;height:36px;border:none;background:none;font-size:19px;cursor:pointer;display:grid;place-items:center;border-radius:9px;line-height:1}
 .pwd-eye:hover{background:#eef7f2}
+.pwd-peek{position:absolute;z-index:3;pointer-events:none;color:#12325e;white-space:pre;overflow:hidden;max-width:calc(100% - 60px)}
+.pwd-wrap.peeking input{color:transparent!important;-webkit-text-fill-color:transparent!important}
 .pwd-eye svg{width:21px;height:21px;display:block}
 .auth-login-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#2fd673,#14a44a);border-radius:14px;box-shadow:0 6px 18px rgba(20,164,74,.35)}
 .auth-login-btn svg{width:21px;height:21px;flex:0 0 auto}

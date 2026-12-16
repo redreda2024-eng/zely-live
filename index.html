@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=178">
+<link rel="stylesheet" href="css/styles.css?v=179">
 </head>
 <body>
 <div id="splash">
@@ -247,7 +247,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=178" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=179" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">📍</span>
       <h3>Modifier le lieu</h3>
@@ -535,7 +535,7 @@
 <div class="modal hidden" id="settingsModal">
   <div class="modal-card set-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=178" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=179" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">⚙️</span>
       <h3>Paramètres</h3>
@@ -774,7 +774,7 @@
         <label class="field-label">Nom (facultatif)<input id="acctNom" class="field auth-input" placeholder="Ex. Diallo"></label>
       </div>
       <label class="field-label">Numéro de téléphone *<input id="parentPhone" class="field auth-input" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label>
-      <label class="field-label pwd-wrap">Mot de passe *<input id="acctPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"><button type="button" class="pwd-eye" data-pwd-eye="acctPassword" aria-label="Afficher le mot de passe" title="Afficher / masquer le mot de passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></label>
+      <label class="field-label pwd-wrap">Mot de passe *<input id="acctPassword" class="field auth-input" type="password" autocomplete="off" placeholder="6 caractères minimum"><span class="pwd-peek" hidden></span><button type="button" class="pwd-eye" data-pwd-eye="acctPassword" aria-label="Afficher le mot de passe" title="Afficher / masquer le mot de passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></label>
       <fieldset class="addr-box" id="acctAddrBox">
         <legend>Mon adresse *</legend>
         <label class="check addr-mode"><input type="radio" name="acctAddrMode" value="manuelle" checked> Saisir mon adresse</label>
@@ -822,7 +822,7 @@
       <p class="hint">Votre parent vous a donné un <b>code provisoire valable 2 heures</b>. Entrez le numéro de téléphone que votre parent a inscrit pour vous, puis ce code.</p>
       <label class="field-label">Votre numéro de téléphone *<input id="memberPhone" class="field auth-input" type="tel" inputmode="tel" placeholder="Ex. 07 98 76 54 32"></label>
       <label class="field-label" id="memberCodeRow">Code provisoire (2 h) *<input id="memberCode" class="field auth-input" type="text" autocapitalize="characters" placeholder="Ex. ZL-8K2PX9"></label>
-      <label class="field-label pwd-wrap">Mot de passe *<input id="memberPassword" class="field auth-input" type="password" autocomplete="current-password" placeholder="6 caractères minimum"><button type="button" class="pwd-eye" data-pwd-eye="memberPassword" aria-label="Afficher le mot de passe" title="Afficher / masquer le mot de passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></label>
+      <label class="field-label pwd-wrap">Mot de passe *<input id="memberPassword" class="field auth-input" type="password" autocomplete="off" placeholder="6 caractères minimum"><span class="pwd-peek" hidden></span><button type="button" class="pwd-eye" data-pwd-eye="memberPassword" aria-label="Afficher le mot de passe" title="Afficher / masquer le mot de passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></label>
       <p class="form-error hidden" id="memberError"></p>
       <button class="primary-btn wide" id="btnMemberJoin">Rejoindre ma famille</button>
     </div>
@@ -830,6 +830,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=178"></script>
+<script src="js/app.js?v=179"></script>
 </body>
 </html>
