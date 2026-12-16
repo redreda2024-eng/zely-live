@@ -475,7 +475,7 @@ async function handleApi(req,res,url){
       // me.hidePhotosOf = membres dont je vois l'emoji à la place de la photo.
       const hidden=new Set(Array.isArray(me.hiddenMembers)?me.hiddenMembers:[]);
       const hidePhotos=new Set(Array.isArray(me.hidePhotosOf)?me.hidePhotosOf:[]);
-      const members=DB.accounts.filter(a=>a.circleId===me.circleId).map(a=>{
+      const members=DB.accounts.filter(a=>a.circleId===me.circleId&&(a.id===me.id||!hidden.has(a.id)||isCircleOwner(me))).map(a=>{
         const isHidden=a.id!==me.id&&hidden.has(a.id);
         const pos=isHidden?null:(DB.positions[a.id]||null);
         const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;

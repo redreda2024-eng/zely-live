@@ -1962,9 +1962,14 @@ async function loadFamily(){
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
     });
+    // Purge : en mode connecté, MEMBERS = exactement la famille renvoyée par le serveur
+    // (supprime les membres démo/simulés résiduels et les doublons éventuels).
+    const seenSid=new Set();
     for(let i=MEMBERS.length-1;i>=1;i--){
       const m=MEMBERS[i];
-      if(m.serverId&&!keep.has(m.serverId)){
+      const isDup=m.serverId&&seenSid.has(m.serverId);
+      if(m.serverId) seenSid.add(m.serverId);
+      if((m.serverId&&!keep.has(m.serverId))||!m.serverId||isDup){
         if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; }
         if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
         if(state.selected===m.id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
