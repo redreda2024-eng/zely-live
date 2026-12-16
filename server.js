@@ -547,6 +547,7 @@ async function handleApi(req,res,url){
     }
     if(req.method==='GET' && route==='/api/places') return json(res,200,{places:DB.places[me.circleId]||[]});
     if(req.method==='POST' && route==='/api/places'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
       const b=await readBody(req);
       if(!Array.isArray(b.places)) return json(res,400,{error:'Liste de lieux invalide.'});
       const clean=b.places.slice(0,100).map(p=>{

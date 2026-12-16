@@ -519,6 +519,8 @@ const PLACE_PIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule
 function placeIconSvg(icon){ return PLACE_SVGS[icon] || PLACE_PIN_SVG; }
 function renderPlaces(){
   const wrap=$('#placeList'); wrap.innerHTML='';
+  const parent=isParentLike();
+  const addPlaceBtn=$('#btnAddPlace'); if(addPlaceBtn) addPlaceBtn.classList.toggle('hidden',!parent);
   places.forEach(p=>{
     const card=document.createElement('div'); card.className='place-card';
     card.innerHTML=`
@@ -526,13 +528,14 @@ function renderPlaces(){
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
         <span class="place-sep"></span>
         <h4 style="flex:1;margin:0">${p.name}</h4>
-        <button class="icon-btn place-del" data-act="del" title="Supprimer le lieu" aria-label="Supprimer le lieu">🗑</button>
+        ${parent?`<button class="icon-btn place-del" data-act="del" title="Supprimer le lieu" aria-label="Supprimer le lieu">🗑</button>
         <button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
-        <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>
+        <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
       </div>`;
-    card.querySelector('.switch input').onchange=e=>{ p.enabled=e.target.checked; savePlaces(); toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
+    const swInp=card.querySelector('.switch input');
+    if(swInp) swInp.onchange=e=>{ p.enabled=e.target.checked; savePlaces(); toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
     const editBtn=card.querySelector('[data-act=edit]');
-    editBtn.onclick=e=>{ e.stopPropagation(); openPlaceMembersModal(p); };
+    if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openPlaceMembersModal(p); };
     const delBtn=card.querySelector('[data-act=del]');
     if(delBtn) delBtn.onclick=e=>{ e.stopPropagation(); if(!confirm('Supprimer le lieu « '+p.name+' » ?')) return; places=places.filter(x=>x.id!==p.id); savePlaces(); drawPlaces(); renderPlaces(); toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.'); };
     // Bande cliquable : un toucher centre la carte sur le lieu
@@ -1116,6 +1119,7 @@ let pmPlaceId=null;
   num.addEventListener('change',e=>sync(e.target.value,null));
 })();
 function openPlaceMembersModal(p){
+  if(authToken&&!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un lieu.'); return; }
   pmPlaceId=p.id;
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
@@ -2689,6 +2693,7 @@ function renderMembersView(){
   const wrap=$('#membersViewList'); if(!wrap) return;
   const q=(($('#searchInput')||{}).value||'').toLowerCase().trim();
   const parent=isParentLike();
+  const addBtn=$('#btnAddMemberFromView'); if(addBtn) addBtn.classList.toggle('hidden',!parent);
   wrap.innerHTML='';
   let visible=0;
   MEMBERS.filter(inCircle).forEach(m=>{
