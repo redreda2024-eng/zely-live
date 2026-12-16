@@ -2758,9 +2758,8 @@ function fillEditForm(f){
         const hid=new Set((x.hiddenMembers||[]).map(String));
         const hph=new Set((x.hidePhotosOf||[]).map(String));
         const isHidden=hid.has(tgt.serverId), isPhoto=hph.has(tgt.serverId);
-        const row=document.createElement('div'); row.className='vis-row';
-        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
-          <label class="vis-sw"><input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="vis-track"></span></label>`;
+        const row=document.createElement('label'); row.className='member-check vis-card'; row.dataset.mid=x.id;
+        row.innerHTML=`<input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="pm-av mini" style="--c:${x.color}">${avatarInner(x)}</span><span class="pm-mname">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span><span class="pm-check">✓</span>`;
         vl.appendChild(row);
       });
     }
@@ -2780,9 +2779,8 @@ function fillEditForm(f){
       const tPhoto=new Set((tgt.hidePhotosOf||[]).map(String));
       MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
         const canSee=!tHidden.has(x.serverId)&&!tPhoto.has(x.serverId);
-        const row=document.createElement('div'); row.className='vis-row';
-        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
-          <label class="vis-sw"><input type="checkbox" data-sees="1" data-sid="${x.serverId}" ${canSee?'checked':''}><span class="vis-track"></span></label>`;
+        const row=document.createElement('label'); row.className='member-check vis-card'; row.dataset.mid=x.id;
+        row.innerHTML=`<input type="checkbox" data-sees="1" data-sid="${x.serverId}" ${canSee?'checked':''}><span class="pm-av mini" style="--c:${x.color}">${avatarInner(x)}</span><span class="pm-mname">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span><span class="pm-check">✓</span>`;
         sl.appendChild(row);
       });
       const whoLab=$('#meVisWhoLabel'), seesLab=$('#meVisSeesLabel'), nm=tgt.fn||tgt.name||'Ce membre';

@@ -817,6 +817,17 @@ html,body{background:#f4f8f5;color:var(--ink)}
 #memberEditModal .vis-row{padding:6px 10px}
 #memberEditModal .vis-av{width:28px;height:28px}
 #memberEditModal .me-actions{padding:12px 18px 14px}
+/* Listes de visibilite en cartes horizontales cliquables (comme Modifier le lieu) */
+.vis-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px 10px;margin-top:20px}
+.vis-cards .member-check{position:relative;overflow:visible;display:flex;flex-direction:column;align-items:center;gap:5px;border:1.5px solid #d7e3f5;border-radius:14px;padding:10px 6px 8px;font-size:12.5px;font-weight:700;background:#fff;cursor:pointer;text-align:center;min-width:0}
+.vis-cards .member-check input{position:absolute;opacity:0;pointer-events:none}
+.vis-cards .pm-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800;background:var(--c);overflow:hidden;flex:0 0 auto;border:3px solid #fff;box-shadow:0 0 0 1.5px #cfdef3,0 2px 8px rgba(11,47,102,.16)}
+.vis-cards .pm-av img,.vis-cards .pm-av .avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.vis-cards .pm-av .emoji-avatar{width:100%;height:100%;border-radius:50%;font-size:22px}
+.vis-cards .pm-mname{color:#12325e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.vis-cards .pm-check{display:none;position:absolute;top:-10px;right:-10px;width:26px;height:26px;border-radius:50%;background:#1668f2;color:#fff;font-size:14px;font-weight:900;place-items:center;line-height:1;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(11,47,102,.3);z-index:3}
+.vis-cards .member-check:has(input:checked){border-color:#1668f2;background:#f2f7ff}
+.vis-cards .member-check:has(input:checked) .pm-check{display:grid}
 .me-sexe-btn{width:100%;text-align:left;border:1.5px solid #d7e3f5;background:#fff;color:#12325e;font-weight:700;font-size:13.5px;border-radius:11px;padding:9px 12px;cursor:pointer}
 .me-sexe-list{display:flex;flex-direction:column;gap:6px;margin-top:7px}
 .me-sexe-list .me-sexe-pill span{width:100%}
