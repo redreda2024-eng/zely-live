@@ -473,8 +473,10 @@ a.prov-sms{text-decoration:none;display:grid;place-items:center;color:var(--ink)
 .grp-avatar img{width:100%;height:100%;object-fit:cover;border-radius:0!important;display:block}
 .avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .emoji-avatar{width:100%;height:100%;display:grid;place-items:center;font-size:24px;line-height:1;border-radius:50%;user-select:none}
-.pin-avatar .emoji-avatar{font-size:23px}
-.rail-btn .emoji-avatar{font-size:20px}
+.initials-avatar{width:100%;height:100%;display:grid;place-items:center;font-size:17px;font-weight:800;letter-spacing:.02em;line-height:1;border-radius:50%;user-select:none;font-family:Nunito,system-ui,sans-serif}
+.vis-av .initials-avatar,.mini .initials-avatar{font-size:11px}
+.pin-avatar .emoji-avatar,.pin-avatar .initials-avatar{font-size:15px}
+.rail-btn .emoji-avatar,.rail-btn .initials-avatar{font-size:14px}
 .pin-avatar{overflow:hidden}
 .sheet-avatar{overflow:hidden}
 .rail-btn{overflow:hidden;padding:0}
@@ -878,7 +880,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .vis-cards .member-check input{position:absolute;opacity:0;pointer-events:none}
 .vis-cards .pm-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800;background:var(--c);overflow:hidden;flex:0 0 auto;border:3px solid #fff;box-shadow:0 0 0 1.5px #cfdef3,0 2px 8px rgba(11,47,102,.16)}
 .vis-cards .pm-av img,.vis-cards .pm-av .avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-.vis-cards .pm-av .emoji-avatar{width:100%;height:100%;border-radius:50%;font-size:22px}
+.vis-cards .pm-av .emoji-avatar,.vis-cards .pm-av .initials-avatar{width:100%;height:100%;border-radius:50%;font-size:17px}
 .vis-cards .pm-mname{color:#12325e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .vis-cards .pm-check{display:none;position:absolute;top:-10px;right:-10px;width:26px;height:26px;border-radius:50%;background:#1668f2;color:#fff;font-size:14px;font-weight:900;place-items:center;line-height:1;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(11,47,102,.3);z-index:3}
 .vis-cards .member-check:has(input:checked){border-color:#1668f2;background:#f2f7ff}
@@ -982,7 +984,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .pm-members .member-check input{position:absolute;opacity:0;pointer-events:none}
 .pm-members .pm-av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:800;background:var(--c);overflow:hidden;flex:0 0 auto;border:3px solid #fff;box-shadow:0 0 0 1.5px #cfdef3,0 2px 8px rgba(11,47,102,.16)}
 .pm-members .pm-av img,.pm-members .pm-av .avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-.pm-members .pm-av .emoji-avatar{width:100%;height:100%;border-radius:50%;font-size:26px}
+.pm-members .pm-av .emoji-avatar,.pm-members .pm-av .initials-avatar{width:100%;height:100%;border-radius:50%;font-size:19px}
 .pm-mname{color:#12325e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .pm-check{display:none;position:absolute;top:-10px;right:-10px;width:26px;height:26px;border-radius:50%;background:#1668f2;color:#fff;font-size:14px;font-weight:900;place-items:center;line-height:1;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(11,47,102,.3);z-index:3}
 .pm-members .member-check:has(input:checked){border-color:#1668f2;background:#f2f7ff}
@@ -1012,7 +1014,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 #placeMembersModal .pm-members{gap:13px 8px;margin-top:15px}
 #placeMembersModal .pm-members .member-check{padding:9px 6px 7px;gap:4px;font-size:12.5px}
 #placeMembersModal .pm-members .pm-av{width:44px;height:44px}
-#placeMembersModal .pm-members .pm-av .emoji-avatar{font-size:21px}
+#placeMembersModal .pm-members .pm-av .emoji-avatar,#placeMembersModal .pm-members .pm-av .initials-avatar{font-size:16px}
 #placeMembersModal .pm-note{margin-top:8px;font-size:12px}
 #placeMembersModal .pm-actions{margin-top:10px}
 #placeMembersModal .pm-cancel,#placeMembersModal .pm-save{padding:10px}

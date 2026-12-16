@@ -153,18 +153,20 @@ function avatarInner(m, forPin){
   const oe=forPin?' onerror="this.remove()"':'';
   if(m && m.photo) return `<img class="avatar-photo" src="${m.photo}" alt=""${oe}>`;
   const e=emojiAvatarFor(m);
-  return `<span class="emoji-avatar" style="background:${e.bg}" aria-hidden="true">${e.emoji}</span>`;
+  return `<span class="initials-avatar" style="background:${e.bg};color:${e.fg}" aria-hidden="true">${e.initials}</span>`;
 }
 function emojiAvatarFor(m){
+  // Avatar par defaut facon ChatGPT : initiales sobres sur fond doux (pas d'emoji).
   const key=String((m&&(m.serverId||m.id||m.fn||m.name))||'');
   let h=0; for(let i=0;i<key.length;i++) h=(h*31+key.charCodeAt(i))>>>0;
-  const sex=(m&&m.sexe)||''; const age=(m&&m.age!=null)?+m.age:null;
-  let list;
-  if(/femme/i.test(sex)) list=(age!=null&&age<25)?['😮','😂','😢','🥰']:['🥰','😂','😮','😢'];
-  else if(/homme/i.test(sex)) list=(age!=null&&age<25)?['😮','😂','😎','😢']:['😂','😮','😢','😎'];
-  else list=['😂','😮','😢','🥰','😎','🤩'];
-  const bgs=['#ffe0e6','#dbeafe','#fef3c7','#dcfce7','#ede9fe','#ffedd5','#e0f2fe'];
-  return { emoji:list[h%list.length], bg:bgs[h%bgs.length] };
+  const full=String((m&&(m.fn||m.name))||'?').trim();
+  const words=full.split(/\s+/).filter(Boolean);
+  let initials='?';
+  if(words.length===1) initials=words[0].slice(0,2).toUpperCase();
+  else if(words.length>1) initials=(words[0][0]+words[words.length-1][0]).toUpperCase();
+  const pairs=[{bg:'#e0e7ff',fg:'#3730a3'},{bg:'#dcfce7',fg:'#166534'},{bg:'#fef3c7',fg:'#92400e'},{bg:'#ffe4e6',fg:'#9f1239'},{bg:'#ede9fe',fg:'#5b21b6'},{bg:'#e0f2fe',fg:'#075985'},{bg:'#f3f4f6',fg:'#374151'},{bg:'#ffedd5',fg:'#9a3412'}];
+  const p=pairs[h%pairs.length];
+  return { initials, bg:p.bg, fg:p.fg };
 }
 function fallbackPhoto(m){
   const key=String((m&&(m.serverId||m.id||m.fn||m.name))||'');
