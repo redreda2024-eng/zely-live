@@ -616,7 +616,7 @@ function renderDrivers(){
 
 /* ---------------- Fiche membre ---------------- */
 function selectMember(id, fly=false){
-  state.selected=id;
+  state.selected=id; state.focusId=id;
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
   if(fly){
     // Clic sur la photo/ligne d'un membre : fermer la page (Membres, etc.) et afficher la carte centrée sur lui
@@ -665,7 +665,7 @@ function hideQuickMember(){
 }
 function quickSelectMember(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
-  state.selected=id;
+  state.selected=id; state.focusId=id;
   renderMembers();
   if(m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),15), {duration:.7});
   else toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.');
@@ -731,7 +731,7 @@ function syncMarkers(){
 const histSel=$('#histMember');
 function fillHistMembers(){
   const cur=histSel.value;
-  histSel.innerHTML=MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  histSel.innerHTML=MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe&&(isParentLike()||m.id==='vous')).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
   if(cur && MEMBERS.some(m=>m.id===cur&&inCircle(m))) histSel.value=cur;
 }
 function histPosFor(m, idx){
@@ -1021,7 +1021,7 @@ function switchView(name){
   $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
   const mp=$('#mapPlusMenu'); if(mp&&name==='accueil') mp.classList.remove('open');
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
-  if(name==='accueil'){ const you=MEMBERS[0]; if(you&&you.real) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
+  if(name==='accueil'){ const you=MEMBERS[0]; const foc=state.focusId||state.selected; if(you&&you.real&&(!foc||foc==='vous')) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique' && !state._keepHist){ exitHist(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); loadAlertsServer(); }
@@ -1076,6 +1076,7 @@ function syncSettingsUI(){
   $('#setLeave').checked=state.settings.leaveAlerts; $('#setPerimeter').checked=state.settings.perimeterAlerts;
   $('#setPhoneOff').checked=state.settings.phoneOffAlerts;
   $('#perimeterKm').value=String(state.settings.perimeterKm);
+  const rc=$('#btnRenameCircle'); if(rc) rc.classList.toggle('hidden',!isParentLike());
   updateBellState();
 }
 $('#btnSaveSettings').onclick=()=>{
@@ -1720,7 +1721,11 @@ function locateRealNow(silent){
   if(!silent) toast('⌖ Localisation…','Demande de votre position réelle au GPS.');
   navigator.geolocation.getCurrentPosition(p=>{
     applyRealFix(p);
-    map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8});
+    // Rester sur la vue choisie : centrage sur soi uniquement si l'utilisateur regarde sa propre
+    // position (ou demande explicite non silencieuse). Sinon, le fix GPS met juste a jour le marqueur.
+    const followSelf=!silent||!state.focusId||state.focusId==='vous';
+    if(!silent) state.focusId='vous';
+    if(followSelf) map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8});
   }, geoError, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
 }
 map.on('click',()=>{ if(state.pickingPlace) return; });

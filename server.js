@@ -502,6 +502,8 @@ async function handleApi(req,res,url){
     if(req.method==='GET' && histMatch){
       const target=DB.accounts.find(a=>a.id===histMatch[1]&&a.circleId===me.circleId);
       if(!target) return json(res,404,{error:'Membre introuvable.'});
+      // Historique verrouille : un membre ne consulte que le sien ; le Parent voit tout le cercle.
+      if(!isCircleOwner(me)&&target.id!==me.id) return json(res,403,{error:'Historique réservé au Parent ou au membre concerné.'});
       return json(res,200,{history:(DB.history[target.id]||[]).slice(-500)});
     }
     const posReqMatch=route.match(/^\/api\/members\/([\w-]+)\/request-position$/);
