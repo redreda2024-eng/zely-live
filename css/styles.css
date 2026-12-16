@@ -836,6 +836,10 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .set-km-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .set-km-row button{border:1.5px solid #d7e3f5;background:#fff;color:#12325e;font-weight:800;font-size:13px;border-radius:99px;padding:9px 14px;cursor:pointer}
 .set-km-row button.active{background:linear-gradient(180deg,#1668f2,#0753d8);color:#fff;border-color:#1668f2}
+.set-km-slider{display:flex;align-items:center;gap:12px;margin-top:8px}
+.set-km-slider input[type=range]{flex:1;min-width:0;accent-color:#1668f2;height:28px}
+.set-km-val{flex:0 0 auto;background:#e3edfd;color:#0b4fd0;font-weight:800;font-size:13px;border-radius:10px;padding:8px 12px;min-width:66px;text-align:center}
+.set-km-scale{display:flex;justify-content:space-between;font-size:11px;color:#7a8a80;font-weight:700;margin-top:1px;padding-right:78px}
 .set-green{background:#f2fbf4;border-color:#cdeed6}
 .set-green-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .set-account-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}

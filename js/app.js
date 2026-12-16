@@ -1075,24 +1075,20 @@ function syncSettingsUI(){
   $('#setDriving').checked=state.settings.driving; $('#setArrive').checked=state.settings.arriveAlerts;
   $('#setLeave').checked=state.settings.leaveAlerts; $('#setPerimeter').checked=state.settings.perimeterAlerts;
   $('#setPhoneOff').checked=state.settings.phoneOffAlerts;
-  $('#perimeterKm').value=String(state.settings.perimeterKm);
+  const pr0=$('#perimeterRange'); if(pr0) pr0.value=Math.max(20,Math.min(2000,Math.round((state.settings.perimeterKm||2)*1000)));
   const rc=$('#btnRenameCircle'); if(rc) rc.classList.toggle('hidden',!isParentLike());
   syncPerimeterPills();
   updateBellState();
 }
 function syncPerimeterPills(){
-  const sel=$('#perimeterKm'); if(!sel) return;
-  $$('#perimeterKmPills button').forEach(b=>{
-    const on=b.dataset.km===sel.value;
-    b.classList.toggle('active',on);
-    b.textContent=b.dataset.km.replace('.',',')+' km'+(on?' ✓':'');
-  });
+  const rg=$('#perimeterRange'), vl=$('#perimeterVal'); if(!rg) return;
+  const m=Math.max(20,Math.min(2000,Math.round(+rg.value||2000)));
+  if(+rg.value!==m) rg.value=m;
+  if(vl) vl.textContent=fmtDist(m);
 }
 (function initSettingsMock(){
-  $$('#perimeterKmPills button').forEach(b=>b.onclick=()=>{
-    const sel=$('#perimeterKm'); if(sel) sel.value=b.dataset.km;
-    syncPerimeterPills();
-  });
+  const rg0=$('#perimeterRange');
+  if(rg0) rg0.addEventListener('input',syncPerimeterPills);
   $$('.set-side-btn').forEach(btn=>btn.onclick=()=>{
     $$('.set-side-btn').forEach(x=>x.classList.toggle('active',x===btn));
     const t=document.getElementById(btn.dataset.setscroll);
@@ -1103,7 +1099,7 @@ function syncPerimeterPills(){
 $('#btnSaveSettings').onclick=()=>{
   state.settings.sound=$('#setSound').checked; state.settings.battery=$('#setBatteryAlerts').checked; state.settings.driving=$('#setDriving').checked;
   state.settings.arriveAlerts=$('#setArrive').checked; state.settings.leaveAlerts=$('#setLeave').checked;
-  state.settings.perimeterAlerts=$('#setPerimeter').checked; state.settings.perimeterKm=parseFloat($('#perimeterKm').value)||2;
+  state.settings.perimeterAlerts=$('#setPerimeter').checked; state.settings.perimeterKm=(Math.max(20,Math.min(2000,Math.round(+($('#perimeterRange')?.value||2000)))))/1000;
   state.settings.phoneOffAlerts=$('#setPhoneOff').checked;
   saveSettings(); updateBellState();
   for(const k in perimeterInside) delete perimeterInside[k];

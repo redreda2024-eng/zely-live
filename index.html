@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=175">
+<link rel="stylesheet" href="css/styles.css?v=176">
 </head>
 <body>
 <div id="splash">
@@ -247,7 +247,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=175" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=176" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">📍</span>
       <h3>Modifier le lieu</h3>
@@ -535,7 +535,7 @@
 <div class="modal hidden" id="settingsModal">
   <div class="modal-card set-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=175" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=176" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">⚙️</span>
       <h3>Paramètres</h3>
@@ -585,17 +585,11 @@
             <label class="check"><input type="checkbox" id="setPhoneOff" checked> Alertes « Téléphone éteint » — notification si le téléphone d’un membre est éteint</label>
           </div>
           <div class="field-label" style="margin-top:10px">Kilométrage du périmètre (distance max. avant alerte)</div>
-          <div class="set-km-row" id="perimeterKmPills">
-            <button type="button" data-km="0.5">0,5 km</button>
-            <button type="button" data-km="1">1 km</button>
-            <button type="button" data-km="2" class="active">2 km ✓</button>
-            <button type="button" data-km="5">5 km</button>
-            <button type="button" data-km="10">10 km</button>
+          <div class="set-km-slider">
+            <input type="range" id="perimeterRange" min="20" max="2000" step="10" value="2000" aria-label="Kilométrage du périmètre">
+            <span class="set-km-val" id="perimeterVal">2 km</span>
           </div>
-          <select id="perimeterKm" class="field hidden" aria-label="Kilométrage du périmètre">
-            <option value="0.5">0,5 km</option><option value="1">1 km</option><option value="2" selected>2 km</option>
-            <option value="5">5 km</option><option value="10">10 km</option>
-          </select>
+          <div class="set-km-scale"><span>20 m</span><span>2 km</span></div>
           <p class="hint">ⓘ Le rayon de chaque lieu (Maison, École…) se règle à sa création : l’alerte « quitter » se déclenche quand le membre sort de ce périmètre.</p>
         </section>
         <section class="set-card set-green">
@@ -836,6 +830,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=175"></script>
+<script src="js/app.js?v=176"></script>
 </body>
 </html>
