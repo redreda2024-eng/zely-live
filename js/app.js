@@ -3435,7 +3435,15 @@ function renderAgenda(){
   });
   const up=$('#agUpcoming');
   if(up){
-    const upcoming=[...events, ...birthdaysYear(new Date().getFullYear()), ...birthdaysYear(new Date().getFullYear()+1)]
+    const upBdays=[];
+    const nowY=new Date().getFullYear();
+    MEMBERS.forEach(m=>{
+      if(!m.birthday||!/^\d{4}-\d{2}-\d{2}$/.test(String(m.birthday))) return;
+      let dk=nowY+'-'+String(m.birthday).slice(5);
+      if(dk<today) dk=(nowY+1)+'-'+String(m.birthday).slice(5);
+      upBdays.push({ id:'bday:'+m.id+':'+dk, date:dk, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'), color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday });
+    });
+    const upcoming=[...events, ...upBdays]
       .filter(e=>e.date>=today)
       .sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time))).slice(0,10);
     if(!upcoming.length){
