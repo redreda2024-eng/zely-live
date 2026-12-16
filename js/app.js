@@ -2073,10 +2073,22 @@ function urlBase64ToUint8Array(base64String){
   for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
   return out;
 }
+let _updChecking=false,_updLast=0;
+async function checkAppUpdate(){
+  if(_updChecking||Date.now()-_updLast<30000) return; _updChecking=true; _updLast=Date.now();
+  try{
+    const cur=(document.querySelector('script[src*="app.js"]')?.src||'').match(/v=(\d+)/)?.[1]||'0';
+    const html=await (await fetch('/index.html?t='+Date.now(),{cache:'no-store'})).text();
+    const nv=html.match(/app\.js\?v=(\d+)/)?.[1];
+    if(nv&&+nv>+cur){ try{ toast('🔄 Nouvelle version','Mise à jour en cours…'); }catch(e){} setTimeout(()=>location.reload(),600); }
+  }catch(e){}
+  _updChecking=false;
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkAppUpdate(); });
 async function subscribePush(){
   if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=113',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=164',{updateViaCache:'none'});
     if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
     if(Notification.permission!=='granted') return;
     const {key}=await apiFetch('/api/push/key');
@@ -3105,6 +3117,7 @@ syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
 else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); setTimeout(()=>locateRealNow(true),2000); startRealSync();
   /* iPhone/iPad : pas de bandeau batterie (retire - la saisie manuelle reste dans Parametres). */
+  setTimeout(checkAppUpdate,4000);
 }
 setTimeout(()=>hideSplash(),7000); // sécurité : le splash ne reste jamais bloqué
 setInterval(tick,1000);
