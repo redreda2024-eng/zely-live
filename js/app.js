@@ -2735,6 +2735,10 @@ function fillEditForm(f){
   ensureRelationOption($('#meRelation'), f.relation||'Membre');
   $('#mePhone').value=f.phone||'';
   $('#meAddress').value=f.address||'';
+  // Telephone/Adresse retires de l'edition d'un compte membre (le Parent les renseigne a l'invitation)
+  const hideBottom=!!(editingTarget&&editingTarget.kind==='member'&&editingTarget.id!=='vous');
+  const bgEl=$('#meBottomGrid'); if(bgEl) bgEl.classList.toggle('hidden',hideBottom);
+  const asEl=$('#meAddrStatus'); if(asEl) asEl.classList.toggle('hidden',hideBottom);
   $('#meAgeBlock').classList.add('hidden'); // Âge et 18+ retirés de la fiche membre
   editAddr=(f.addressLat!=null)?{text:f.address||'',lat:f.addressLat,lng:f.addressLng}:null;
   $('#meAddrStatus').textContent='Saisissez une adresse (monde entier) ou choisissez sur la carte — Maroc par défaut.';
@@ -3100,14 +3104,7 @@ renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatR
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
 else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); setTimeout(()=>locateRealNow(true),2000); startRealSync();
-  /* iPhone/iPad (Safari, Opera, Chrome iOS) : le navigateur ne peut pas lire la batterie.
-     Rappel unique pour inviter à saisir le niveau, sinon la famille verrait « n.d. ». */
-  if(!('getBattery' in navigator)){
-    setTimeout(()=>{
-      let has=false; try{ has=localStorage.getItem('zely_manual_battery')!=null; }catch(e){}
-      if(!has) toast('🔋 Batterie de votre iPhone','Paramètres → Batterie de mon téléphone : saisissez le niveau pour que votre famille le voie.');
-    },6000);
-  }
+  /* iPhone/iPad : pas de bandeau batterie (retire - la saisie manuelle reste dans Parametres). */
 }
 setTimeout(()=>hideSplash(),7000); // sécurité : le splash ne reste jamais bloqué
 setInterval(tick,1000);
