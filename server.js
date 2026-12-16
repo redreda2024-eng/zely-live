@@ -471,7 +471,9 @@ async function handleApi(req,res,url){
       }
       const prevPos=DB.positions[me.id];
       (DB.history[me.id]=DB.history[me.id]||[]).push(pos);
-      if(DB.history[me.id].length>1000) DB.history[me.id].splice(0,DB.history[me.id].length-1000);
+      // Conservation 7 jours (comme l'historique affiche), plafond 20 000 points
+      { const hl=DB.history[me.id]; const cutoff7=Date.now()-7*864e5;
+        while(hl.length&&(hl[0].t<cutoff7||hl.length>20000)) hl.shift(); }
       // Precision : un fix nettement moins precis n'ecrase pas une position recente bien meilleure
       // (evite les sauts de plusieurs dizaines de metres), sauf si la personne a vraiment bouge.
       const worseThanKept=prevPos&&prevPos.t&&Date.now()-prevPos.t<10*60000&&prevPos.accuracy!=null&&pos.accuracy!=null
@@ -552,7 +554,7 @@ async function handleApi(req,res,url){
       if(!target) return json(res,404,{error:'Membre introuvable.'});
       // Historique verrouille : un membre ne consulte que le sien ; le Parent voit tout le cercle.
       if(!isCircleOwner(me)&&target.id!==me.id) return json(res,403,{error:'Historique réservé au Parent ou au membre concerné.'});
-      return json(res,200,{history:(DB.history[target.id]||[]).slice(-500)});
+      return json(res,200,{history:(DB.history[target.id]||[]).filter(x=>x.t>=Date.now()-7*864e5).slice(-20000)});
     }
     const posReqMatch=route.match(/^\/api\/members\/([\w-]+)\/request-position$/);
     if(posReqMatch && req.method==='POST'){

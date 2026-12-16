@@ -432,7 +432,12 @@ function checkDrivingEvents(m){
 /* ---------------- Rendu : membres ---------------- */
 function addrOf(m){
   if(m.posUnknown) return 'Position inconnue';
-  if(m.real) return m.realAddr || `GPS ${m.pos.lat.toFixed(5)}, ${m.pos.lng.toFixed(5)}`;
+  if(m.real){
+    if(m.realAddr) return m.realAddr;
+    // Pas d'adresse connue : nom du lieu le plus proche plutot que des coordonnees brutes.
+    const near=m.pos?nearestPlaceName(m.pos.lat,m.pos.lng):null;
+    return near?('Près de '+near.name):'Position GPS';
+  }
   return addrFor(m.pos.lat,m.pos.lng);
 }
 function posAgeMin(m){ return (m&&m.updatedAt)?Math.max(0,(Date.now()-m.updatedAt)/60000):null; }
@@ -695,9 +700,10 @@ function fillQuickMember(m){
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
   $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:posAgeText(m);
-  const qAddr='📍 '+addrOf(m);
-  $('#quickAddr').textContent=qAddr;
-  if(m.pos) weatherFor(m).then(w=>{ if(w&&state.selected===m.id) $('#quickAddr').textContent=qAddr+' · '+w.ic+' '+w.t+'°'; });
+  // Meteo mise en valeur ; plus de coordonnees GPS brutes.
+  const addrLine=addrOf(m);
+  $('#quickAddr').innerHTML=`<span class="q-weather" id="qWeather" hidden></span>${addrLine?`<span class="q-addr-txt">📍 ${escHtml(addrLine)}</span>`:''}`;
+  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.textContent=w.ic+' '+w.t+'°'; el.hidden=false; } });
 }
 
 /* ---------------- Marqueurs ---------------- */
@@ -737,13 +743,16 @@ function histDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padSta
 function renderHistDays(){
   const wrap=$('#histDays'); if(!wrap) return;
   if(!state.histDay) state.histDay=histDayKey(new Date());
+  const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||null;
+  const withData=new Set((m&&m.history||[]).map(h=>histDayKey(new Date(h.t))));
   const chips=[];
   for(let i=6;i>=0;i--){
     const d=new Date(); d.setDate(d.getDate()-i);
     const key=histDayKey(d);
     const lab=d.toLocaleDateString('fr-FR',{weekday:'short'});
     const dm=d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
-    chips.push(`<button type="button" class="hist-day${key===state.histDay?' active':''}" data-day="${key}"><span>${lab}</span><b>${dm}</b></button>`);
+    const has=withData.has(key);
+    chips.push(`<button type="button" class="hist-day${key===state.histDay?' active':''}${has?'':' empty'}" data-day="${key}" title="${has?'Positions enregistrées':'Aucune position ce jour'}"><span>${lab}</span><b>${dm}</b></button>`);
   }
   wrap.innerHTML=chips.join('');
   wrap.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
@@ -780,9 +789,11 @@ function renderHistOverlays(){
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
   const dayLabel=new Date(dayKey+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-  $('#histTime').textContent = p&&p.t
-    ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
-    : dayLabel+' · '+(state.histHour!=null?state.histHour:24)+' h';
+  $('#histTime').textContent = !pts.length
+    ? dayLabel+' · aucune position enregistrée'
+    : (p&&p.t
+      ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+      : dayLabel+' · '+(state.histHour!=null?state.histHour:24)+' h');
   const todayPts=pts;
   let dist=0, walkDist=0;
   for(let i=1;i<todayPts.length;i++){
@@ -1576,8 +1587,7 @@ async function loadHistoryForSelected(){
     m.history=(history||[]).map(h=>({lat:h.lat,lng:h.lng,t:new Date(h.t)})).sort((a,b)=>new Date(a.t)-new Date(b.t));
     fillHistMembers(); renderHistOverlays();
   }catch(e){}
-}
-$('#histRange').oninput=e=>{
+}$('#histRange').oninput=e=>{
   state.histHour=+e.target.value; state.histIdx=100;
   const hv=$('#histHourVal'); if(hv) hv.textContent=state.histHour+' h';
   renderHistOverlays();

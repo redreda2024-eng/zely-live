@@ -1058,3 +1058,9 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .hist-hours input[type=range]{flex:1;min-width:0}
 .hist-hour-val{flex:0 0 auto;font-weight:800;font-size:12.5px;color:#0b4fd0;background:#e3edfd;border-radius:9px;padding:4px 8px;min-width:44px;text-align:center}
 .chat-x{margin-left:auto;flex:0 0 auto}
+
+/* Fiche rapide : meteo mise en valeur, sans coordonnees GPS */
+.q-weather{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#e0f2fe,#dbeafe);color:#075985;font-weight:800;font-size:15px;border-radius:99px;padding:4px 10px;margin-right:6px;vertical-align:middle}
+.q-weather[hidden]{display:none}
+.q-addr .q-addr-txt{vertical-align:middle}
+.hist-day.empty{opacity:.55}
