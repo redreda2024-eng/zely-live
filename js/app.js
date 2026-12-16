@@ -502,7 +502,7 @@ function renderMembers(){
 }
 function renderRail(){
   const rail=$('#avatarRail'); rail.innerHTML='';
-  MEMBERS.filter(inCircle).forEach(m=>{
+  MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).forEach(m=>{
     const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
     b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${battTxt(m)}</span>`;
     b.onclick=()=>quickSelectMember(m.id); rail.appendChild(b);
@@ -696,7 +696,7 @@ function fillQuickMember(m){
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
   MEMBERS.forEach(m=>{
-    if(!inCircle(m)||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; } return; }
+    if(!inCircle(m)||m.hiddenFromMe||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; } return; }
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
       markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
@@ -728,7 +728,7 @@ function syncMarkers(){
 const histSel=$('#histMember');
 function fillHistMembers(){
   const cur=histSel.value;
-  histSel.innerHTML=MEMBERS.filter(inCircle).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  histSel.innerHTML=MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
   if(cur && MEMBERS.some(m=>m.id===cur&&inCircle(m))) histSel.value=cur;
 }
 function histPosFor(m, idx){
@@ -1924,8 +1924,8 @@ async function loadFamily(){
     members.forEach(a=>{
       if(self&&a.id===self.id) return; keep.add(a.id);
       const fullName=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
-      const addrPos=(a.address&&a.address.lat!=null)?{lat:a.address.lat,lng:a.address.lng}:null;
-      const pos=a.position?{lat:a.position.lat,lng:a.position.lng}:addrPos;
+      const addrPos=(!a.hiddenFromMe&&a.address&&a.address.lat!=null)?{lat:a.address.lat,lng:a.address.lng}:null;
+      const pos=a.hiddenFromMe?null:(a.position?{lat:a.position.lat,lng:a.position.lng}:addrPos);
       const unknown=!pos;
       let m=MEMBERS.find(x=>x.serverId===a.id);
       if(!m){
@@ -1937,13 +1937,13 @@ async function loadFamily(){
           batterySource:a.batterySource||null, batteryAt:a.batteryAt||null,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
-          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
         MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(a.position) pushHist(m,a.position);
       } else {
         const wasRealM=m.real;
         Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
-          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
@@ -1956,10 +1956,9 @@ async function loadFamily(){
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
     });
-    const selfHidden=new Set(self&&Array.isArray(self.hiddenMembers)?self.hiddenMembers.map(String):[]);
     for(let i=MEMBERS.length-1;i>=1;i--){
       const m=MEMBERS[i];
-      if(m.serverId&&(!keep.has(m.serverId)||selfHidden.has(String(m.serverId)))){
+      if(m.serverId&&!keep.has(m.serverId)){
         if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; }
         if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
         if(state.selected===m.id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
@@ -2691,19 +2690,19 @@ function renderMembersView(){
     row.innerHTML=`
       <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${m.offline?'off':(m.paused?'still':(m.speed>=40?'driving':''))}"></span></div>
       <div class="m-main">
-        <div class="m-name">${m.name} <span class="m-rel">${isYou?'Vous':m.rel}</span></div>
-        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+addrOf(m)}</div>
+        <div class="m-name">${m.name} <span class="m-rel">${isYou?'Vous':m.rel}</span>${m.hiddenFromMe?' <span class="m-hidden-badge">Masqué sur la carte</span>':''}</div>
+        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${m.hiddenFromMe?'Masqué sur la carte — reste modifiable ici':statusText(m)+(m.offline?'':' · '+addrOf(m))}</div>
         <div class="m-status">${sub}</div>
       </div>
       <div class="m-meta">
-        <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
-        <span>${battTxt(m)}</span>
-        ${battBarHtml(m)}
+        <span>${m.hiddenFromMe?'masqué':(m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous')}</span>
+        <span>${m.hiddenFromMe?'—':battTxt(m)}</span>
+        ${m.hiddenFromMe?'':battBarHtml(m)}
       </div>
       ${(parent||isYou)?`<div class="row-actions">
         <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
       </div>`:''}`;
-    row.onclick=e=>{ if(e.target.closest('[data-act]')) return; selectMember(m.id,true); };
+    row.onclick=e=>{ if(e.target.closest('[data-act]')) return; if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
     const editBtn=row.querySelector('[data-act=edit]');
     if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openMemberEditForMember(m); };
     wrap.appendChild(row);

@@ -298,7 +298,8 @@ test('visibilite : le Parent masque un membre a un autre (photo puis complet), a
   const p2 = await api('PATCH', '/api/members/' + S.membre.id, { hiddenMembers: [S.parent.id], hidePhotosOf: [] }, S.tokParent);
   assert.equal(p2.status, 200);
   const fam2 = await api('GET', '/api/family', null, S.tokMembre);
-  assert.ok(!fam2.body.members.some(a => a.id === S.parent.id), 'parent totalement invisible pour le membre');
+  const par2 = fam2.body.members.find(a => a.id === S.parent.id);
+  assert.ok(par2 && par2.hiddenFromMe === true && par2.position === null, 'parent masque sur la carte pour le membre, mais toujours dans la liste');
   const famP = await api('GET', '/api/family', null, S.tokParent);
   assert.ok(famP.body.members.some(a => a.id === S.membre.id), 'le Parent voit toujours le membre');
   const denied = await api('PATCH', '/api/members/' + S.parent.id, { hiddenMembers: [S.membre.id] }, S.tokMembre);

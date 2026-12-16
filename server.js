@@ -475,15 +475,16 @@ async function handleApi(req,res,url){
       // me.hidePhotosOf = membres dont je vois l'emoji à la place de la photo.
       const hidden=new Set(Array.isArray(me.hiddenMembers)?me.hiddenMembers:[]);
       const hidePhotos=new Set(Array.isArray(me.hidePhotosOf)?me.hidePhotosOf:[]);
-      const members=DB.accounts.filter(a=>a.circleId===me.circleId&&a.id===me.id||(a.circleId===me.circleId&&!hidden.has(a.id))).map(a=>{
-        const pos=DB.positions[a.id]||null;
+      const members=DB.accounts.filter(a=>a.circleId===me.circleId).map(a=>{
+        const isHidden=a.id!==me.id&&hidden.has(a.id);
+        const pos=isHidden?null:(DB.positions[a.id]||null);
         const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;
         const man=(a.battery&&a.battery.level!=null&&Date.now()-a.battery.t<48*3600*1000)
           ?{level:a.battery.level,t:a.battery.t,source:(a.battery.via==='raccourci'?'raccourci':'manuel')}:null;
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
-        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, position:pos, battery, batterySource:battery?battery.source:null,
-          batteryAt:battery?battery.t:null, online:!!(pos&&Date.now()-pos.t<5*60*1000) };
+        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden,
+          batteryAt:isHidden?null:(battery?battery.t:null), online:!!(pos&&Date.now()-pos.t<5*60*1000) };
       });
       return json(res,200,{circle:circleOf(me),members});
     }
