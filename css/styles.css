@@ -828,6 +828,47 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .vis-cards .pm-check{display:none;position:absolute;top:-10px;right:-10px;width:26px;height:26px;border-radius:50%;background:#1668f2;color:#fff;font-size:14px;font-weight:900;place-items:center;line-height:1;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(11,47,102,.3);z-index:3}
 .vis-cards .member-check:has(input:checked){border-color:#1668f2;background:#f2f7ff}
 .vis-cards .member-check:has(input:checked) .pm-check{display:grid}
+/* Optimisation affichage complet PC + telephone (Modifier un membre) */
+#memberEditModal .me-head{padding:10px 54px 10px 16px}
+#memberEditModal .me-head h3{font-size:17px}
+#memberEditModal .me-for{font-size:11.5px}
+#memberEditModal .me-body{gap:10px;padding:10px 16px 0}
+#memberEditModal .me-photo{width:84px;height:84px;font-size:26px}
+#memberEditModal .me-left{gap:6px}
+#memberEditModal .me-photo-btn{font-size:12px;padding:7px 12px}
+#memberEditModal .me-remove-btn{font-size:12px;padding:7px 12px}
+#memberEditModal .field-label{margin-top:6px!important;font-size:13px}
+#memberEditModal .me-card2 .field{padding:7px 10px;font-size:13.5px;margin-top:4px}
+#memberEditModal .me-sexe-btn{padding:7px 10px;font-size:13px}
+#memberEditModal .me-sexe-list{margin-top:5px;gap:5px}
+#memberEditModal .vis-tabs{margin:9px 16px 0}
+#memberEditModal .vis-tab{padding:7px 6px;font-size:12.5px}
+#memberEditModal .me-vis{margin:8px 16px 0;padding:10px 12px}
+#memberEditModal .me-vis h4{font-size:15px;margin:0 0 2px}
+#memberEditModal .me-vis .hint{display:none}
+#memberEditModal .vis-cards{gap:14px 8px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+#memberEditModal .vis-cards .pm-av{width:40px;height:40px}
+#memberEditModal .vis-cards .member-check{padding:8px 4px 6px;font-size:12px}
+#memberEditModal .me-bottom-grid{gap:10px;padding:8px 16px 0}
+#memberEditModal .me-addr-bar{margin-top:6px}
+#memberEditModal .me-actions{gap:10px;padding:10px 16px 12px}
+#memberEditModal .me-actions .ghost-btn,#memberEditModal .me-actions .primary-btn{padding:10px 8px;font-size:13px}
+@media (max-width:640px){
+  #memberEditModal .me-body{grid-template-columns:1fr;gap:8px;padding:10px 14px 0}
+  #memberEditModal .me-left{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}
+  #memberEditModal .me-photo{width:62px;height:62px;font-size:20px;flex:0 0 auto}
+  #memberEditModal .me-photo-btn,#memberEditModal .me-remove-btn{font-size:11.5px;padding:7px 10px}
+  #memberEditModal .me-right{display:flex;flex-direction:column;gap:2px}
+  #memberEditModal .me-bottom-grid{grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px 0}
+  #memberEditModal .me-actions{flex-direction:row;padding:10px 14px 12px}
+  #memberEditModal .me-actions .ghost-btn{flex:0 0 42%}
+  #memberEditModal .vis-tabs{margin:9px 14px 0}
+  #memberEditModal .me-vis{margin:8px 14px 0}
+}
+@media (max-height:680px){
+  #memberEditModal .me-photo{width:72px;height:72px}
+  #memberEditModal .vis-cards .pm-av{width:36px;height:36px}
+}
 .me-sexe-btn{width:100%;text-align:left;border:1.5px solid #d7e3f5;background:#fff;color:#12325e;font-weight:700;font-size:13.5px;border-radius:11px;padding:9px 12px;cursor:pointer}
 .me-sexe-list{display:flex;flex-direction:column;gap:6px;margin-top:7px}
 .me-sexe-list .me-sexe-pill span{width:100%}
