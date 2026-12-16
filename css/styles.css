@@ -1242,3 +1242,41 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #app.map-full #mapNav #mapPlusMenu button .mp-ic svg{width:16px!important;height:16px!important}
   #app.map-full #mapNav #mapPlusMenu button.mp-sos{border-color:#f6c6c6!important;background:#fdeeee!important}
 }
+
+/* PC : le menu Plus s'ouvre dans la meme barre, sur la meme ligne que Carte / Plus */
+@media (min-width:901px){
+  #app.map-full #mapNav{
+    flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;
+    max-width:calc(100vw - 24px)!important;overflow-x:auto!important;overflow-y:visible!important;
+    scrollbar-width:none;-ms-overflow-style:none;
+  }
+  #app.map-full #mapNav::-webkit-scrollbar{display:none!important;height:0!important}
+  #app.map-full #mapNav #mapPlusMenu.open{
+    position:static!important;display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;
+    background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;margin:0!important;
+    width:auto!important;max-width:none!important;min-width:0!important;
+    left:auto!important;bottom:auto!important;transform:none!important;
+    overflow:visible!important;max-height:none!important;gap:4px!important;
+  }
+  #app.map-full #mapNav #mapPlusMenu .mp-head{display:contents!important}
+  #app.map-full #mapNav #mapPlusMenu .mp-ver{display:none!important}
+  #app.map-full #mapNav #mapPlusMenu .mp-head img{display:none!important}
+  #app.map-full #mapNav #mapPlusMenu #mpClose{
+    order:99;margin-left:2px!important;width:28px!important;height:28px!important;flex:0 0 28px!important;
+  }
+  #app.map-full #mapNav #mapPlusMenu button{
+    flex:0 0 auto!important;width:auto!important;min-width:0!important;
+    padding:6px 8px!important;border-radius:12px!important;gap:6px!important;
+    font-size:12px!important;font-family:Nunito,sans-serif!important;font-weight:700!important;
+    flex-direction:row!important;align-items:center!important;white-space:nowrap!important;
+    border:1px solid #e6efe9!important;box-shadow:0 1px 4px rgba(15,60,35,.05)!important;background:#fff!important;
+  }
+  #app.map-full #mapNav #mapPlusMenu button .mp-txt{font-size:12px!important;font-weight:700!important;font-family:Nunito,sans-serif!important;flex:0 0 auto!important;overflow:visible!important;text-overflow:clip!important}
+  #app.map-full #mapNav #mapPlusMenu button .mp-chev{display:none!important}
+  #app.map-full #mapNav #mapPlusMenu button .mp-ic{width:26px!important;height:26px!important}
+  #app.map-full #mapNav #mapPlusMenu button .mp-ic svg{width:14px!important;height:14px!important}
+  #app.map-full #mapNav #mapPlusMenu button.mp-sos{border-color:#f6c6c6!important;background:#fdeeee!important}
+  #app.map-full #mapNav button{min-width:62px!important;padding:7px 9px!important;font-size:12px!important;border-radius:16px!important}
+  #app.map-full #mapNav #btnMapPlus span{font-size:22px!important}
+  #app.map-full #mapNav button span svg{width:22px!important;height:22px!important}
+}
