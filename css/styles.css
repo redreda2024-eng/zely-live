@@ -801,7 +801,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .me-actions .primary-btn{flex:1;margin-top:0;background:linear-gradient(180deg,#1668f2,#0753d8);border-radius:13px;font-size:15px;box-shadow:0 8px 20px rgba(10,80,220,.3)}
 #memberEditModal .modal-card{max-height:94dvh;overflow:hidden}
 .mp-ver{font-size:11px;color:#7a8a80;padding:2px 14px 6px;font-weight:700}
-#memberEditModal.me-hide-bottom #meBottomGrid,#memberEditModal.me-hide-bottom #meAddrStatus{display:none!important}
+#memberEditModal.me-hide-bottom #meBottomGrid,#memberEditModal.me-hide-bottom #meAddrStatus,#memberEditModal.me-hide-bottom #meSexeBlock,#memberEditModal.me-hide-bottom #meLienBlock{display:none!important}
 .vis-tabs{display:flex;gap:8px;margin:12px 18px 0}
 .vis-tab{flex:1;border:1.5px solid #d7e3f5;background:#f5f8fd;color:#0b2f66;font-weight:800;font-size:13px;border-radius:11px;padding:10px 8px;cursor:pointer}
 .vis-tab.active{background:linear-gradient(180deg,#1668f2,#0753d8);color:#fff;border-color:#1668f2;box-shadow:0 4px 12px rgba(10,80,220,.25)}

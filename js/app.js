@@ -2752,6 +2752,8 @@ function fillEditForm(f){
   const hideBottom=!!(editingTarget&&editingTarget.kind==='member');
   const bgEl=$('#meBottomGrid'); if(bgEl) bgEl.classList.toggle('hidden',hideBottom);
   const modEl=document.getElementById('memberEditModal'); if(modEl) modEl.classList.toggle('me-hide-bottom',hideBottom);
+  const sxEl=document.getElementById('meSexeBlock'); if(sxEl) sxEl.classList.toggle('hidden',hideBottom);
+  const lnEl=document.getElementById('meLienBlock'); if(lnEl) lnEl.classList.toggle('hidden',hideBottom);
   const asEl=$('#meAddrStatus'); if(asEl) asEl.classList.toggle('hidden',hideBottom);
   $('#meAgeBlock').classList.add('hidden'); // Âge et 18+ retirés de la fiche membre
   editAddr=(f.addressLat!=null)?{text:f.address||'',lat:f.addressLat,lng:f.addressLng}:null;
