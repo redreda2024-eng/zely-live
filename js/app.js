@@ -1077,8 +1077,29 @@ function syncSettingsUI(){
   $('#setPhoneOff').checked=state.settings.phoneOffAlerts;
   $('#perimeterKm').value=String(state.settings.perimeterKm);
   const rc=$('#btnRenameCircle'); if(rc) rc.classList.toggle('hidden',!isParentLike());
+  syncPerimeterPills();
   updateBellState();
 }
+function syncPerimeterPills(){
+  const sel=$('#perimeterKm'); if(!sel) return;
+  $$('#perimeterKmPills button').forEach(b=>{
+    const on=b.dataset.km===sel.value;
+    b.classList.toggle('active',on);
+    b.textContent=b.dataset.km.replace('.',',')+' km'+(on?' ✓':'');
+  });
+}
+(function initSettingsMock(){
+  $$('#perimeterKmPills button').forEach(b=>b.onclick=()=>{
+    const sel=$('#perimeterKm'); if(sel) sel.value=b.dataset.km;
+    syncPerimeterPills();
+  });
+  $$('.set-side-btn').forEach(btn=>btn.onclick=()=>{
+    $$('.set-side-btn').forEach(x=>x.classList.toggle('active',x===btn));
+    const t=document.getElementById(btn.dataset.setscroll);
+    if(t) t.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  syncPerimeterPills();
+})();
 $('#btnSaveSettings').onclick=()=>{
   state.settings.sound=$('#setSound').checked; state.settings.battery=$('#setBatteryAlerts').checked; state.settings.driving=$('#setDriving').checked;
   state.settings.arriveAlerts=$('#setArrive').checked; state.settings.leaveAlerts=$('#setLeave').checked;

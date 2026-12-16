@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=174">
+<link rel="stylesheet" href="css/styles.css?v=175">
 </head>
 <body>
 <div id="splash">
@@ -247,7 +247,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=174" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=175" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">📍</span>
       <h3>Modifier le lieu</h3>
@@ -533,70 +533,119 @@
 </div>
 
 <div class="modal hidden" id="settingsModal">
-  <div class="modal-card">
-    <button class="sheet-close" data-close="settingsModal">×</button>
-    <h3>Paramètres</h3>
-    <button class="ghost-btn wide" id="btnSettingsPremium" style="color:#b45309;background:#fffbe6;border-color:#fde68a">◆ Zely Premium — voir les offres</button>
-    <h4 style="margin:4px 0 6px">Réseau familial</h4>
-    <label class="field-label" for="circleSelect">Choisir le réseau affiché
-      <select id="circleSelect" class="field">
-        <option value="famille">🏠 Cercle Famille Moreau</option>
-        <option value="amis">👥 Amis proches</option>
-        <option value="travail">💼 Travail</option>
-      </select>
-    </label>
-    <button class="ghost-btn wide" id="btnRenameCircle" style="margin-top:8px">✎ Renommer ce réseau</button>
-    <p class="hint">Le nom du réseau s’affiche sur la carte, dans Membres et dans les messages.</p>
-    <hr>
-    <h4 style="margin:4px 0 6px">Alertes et notifications</h4>
-    <label class="check"><input type="checkbox" id="setSound" checked> Sons de notification</label>
-    <label class="check"><input type="checkbox" id="setBatteryAlerts" checked> Alertes batterie faible (&lt; 20 %)</label>
-    <label class="check"><input type="checkbox" id="setDriving" checked> Détection de conduite</label>
-    <label class="check"><input type="checkbox" id="setArrive" checked> Alertes d’arrivée aux lieux</label>
-    <label class="check"><input type="checkbox" id="setLeave" checked> Alertes « Quitter un lieu » (départ du lieu désigné)</label>
-    <label class="check"><input type="checkbox" id="setPerimeter" checked> Alertes « Quitter le périmètre » autour de la Maison</label>
-    <label class="check"><input type="checkbox" id="setPhoneOff" checked> Alertes « Téléphone éteint » — notification si le téléphone d’un membre est éteint</label>
-    <label class="field-label">Kilométrage du périmètre (distance max. avant alerte)
-      <select id="perimeterKm" class="field">
-        <option value="0.5">0,5 km</option><option value="1">1 km</option><option value="2" selected>2 km</option>
-        <option value="5">5 km</option><option value="10">10 km</option>
-      </select>
-    </label>
-    <p class="hint">Le rayon de chaque lieu (Maison, École…) se règle à sa création : l’alerte « quitter » se déclenche quand le membre sort de ce périmètre.</p>
-    <label class="field-label">Contacts d’urgence (recevront les SOS)
-      <input id="emergencyContacts" class="field" value="Maman, Papa">
-    </label>
-    <label class="field-label">Notifications du téléphone (en haut de l’écran, même si l’app est en arrière-plan)
-      <button class="ghost-btn wide" id="btnSysNotif" style="margin-top:6px">🔔 Activer les notifications du téléphone</button>
-    </label>
-    <p class="hint" id="sysNotifStatus">Non activées.</p>
-    <button class="primary-btn wide" id="btnSaveSettings">Enregistrer</button>
-    <hr>
-    <h4 style="margin:4px 0 6px">Localisation</h4>
-    <button class="ghost-btn wide" id="btnSettingsGeo">⌖ Activer ma position GPS réelle</button>
-    <p class="hint">Utilise le GPS du PC ou du téléphone (position réelle, précision, adresse). Sur téléphone, la page doit être en HTTPS.</p>
-    <p class="hint">⚠️ Le pass <strong>*6</strong> (réseaux sociaux) ne couvre <strong>pas</strong> les applications de localisation : pour un suivi en temps réel dans Zely Live, il faut une connexion Internet (<strong>*3</strong>, forfait data ou Wi-Fi).</p>
-    <label class="field-label">Batterie de mon téléphone (%)
-      <input id="myBatteryInput" class="field" type="number" min="0" max="100" step="1" placeholder="Ex. 34">
-    </label>
-    <p class="hint" id="myBatteryStatus">Automatique sur Android/Chrome. Sur iPhone, lisez le pourcentage dans iOS et saisissez-le ici : la famille verra ce niveau.</p>
-    <div id="batteryShortcutBox" class="hidden" style="background:#f6faf7;border:1px solid #dcebe2;border-radius:14px;padding:12px;margin-top:10px">
-      <h4 style="margin:0 0 6px">⚡ Batterie automatique sur iPhone (Raccourci)</h4>
-      <p class="hint" style="margin-top:0">1) Appels « + » → <strong>Nouveau raccourci</strong>, nommez-le « Zely Batterie ». Recherche d'action : « Obtenir le niveau de la batterie » (niveau en %).<br>2) Ajoutez « Obtenir le contenu de l'URL » : URL = adresse ci-dessous ; Méthode = <strong>POST</strong> ; En-têtes : clé <strong>Authorization</strong>, valeur <strong>Bearer jeton…</strong> (préfixe « Bearer » + un espace + le jeton) ; Corps de la requête = <strong>JSON</strong>, ajoutez le champ <strong>level</strong> avec pour valeur le résultat de l'action batterie.<br>3) Testez : touchez ▶ — la famille doit voir le % (source « raccourci »).<br>4) Automatisez : Raccourcis → onglet <strong>Automatisation</strong> → « + » → <strong>Batterie</strong> → « Passe sous 50 % » (ou « Est égal à 20 % ») → cocher « Exécuter immédiatement » → choisir le raccourci « Zely Batterie ». Ajoutez si besoin une 2ᵉ automatisation à 20 % pour être prévenu avant l'extinction.</p>
-      <label class="field-label">Adresse du serveur
-        <input id="batteryShortcutUrl" class="field" readonly>
-      </label>
-      <label class="field-label">Jeton personnel
-        <input id="batteryShortcutToken" class="field" readonly>
-      </label>
-      <button class="ghost-btn wide" id="btnCopyBatteryShortcut">Copier adresse + jeton</button>
+  <div class="modal-card set-card2">
+    <div class="me-head pm-head">
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=175" alt="zelylive"></span>
+      <span class="pm-head-sep"></span>
+      <span class="pm-head-pin">⚙️</span>
+      <h3>Paramètres</h3>
+      <button class="me-close" data-close="settingsModal" type="button">×</button>
     </div>
-    <hr>
-    <h4 style="margin:4px 0 6px">Compte</h4>
-    <p class="hint" id="accountInfo">Non connecté</p>
-    <button class="ghost-btn wide" id="btnLogout" style="color:#dc2626">Se déconnecter</button>
-    <hr>
-    <p class="hint">Confidentialité : on ne partage qu’avec votre cercle. La Bulle masque la position précise. Hors cercle = aucun accès.</p>
+    <div class="set-body">
+      <aside class="set-side">
+        <button type="button" class="set-side-btn active" data-setscroll="setSecMain">⚙️ Paramètres</button>
+        <button type="button" class="set-side-btn" data-setscroll="setSecGeo">📍 Localisation</button>
+        <button type="button" class="set-side-btn" data-setscroll="setSecBatt">🔋 Batterie</button>
+        <button type="button" class="set-side-btn" data-setscroll="setSecAccount">👤 Compte</button>
+        <div class="set-side-art">
+          <img src="/family-avatar.png?v=52" alt="">
+          <strong>Zelylive</strong>
+          <span>Toujours proches,<br>en toute confiance</span>
+        </div>
+      </aside>
+      <div class="set-main" id="setMainScroll">
+        <section class="set-card set-premium" id="setSecMain">
+          <span class="set-premium-ic">👑</span>
+          <div class="set-premium-txt"><strong>Zely Premium</strong><span>Accédez à plus de fonctionnalités</span></div>
+          <button class="set-premium-btn" id="btnSettingsPremium" type="button">Voir les offres ›</button>
+        </section>
+        <section class="set-card">
+          <h4>👥 Réseau familial</h4>
+          <label class="field-label" for="circleSelect">Choisir le réseau affiché :
+            <span class="set-reseau-row">
+              <select id="circleSelect" class="field">
+                <option value="famille">🏠 Cercle Famille Moreau</option>
+                <option value="amis">👥 Amis proches</option>
+                <option value="travail">💼 Travail</option>
+              </select>
+              <button class="ghost-btn set-rename" id="btnRenameCircle" type="button">✎ Renommer ce réseau</button>
+            </span>
+          </label>
+          <p class="hint">ⓘ Le nom du réseau s’affiche sur la carte, dans Membres et dans les messages.</p>
+        </section>
+        <section class="set-card">
+          <h4>🔔 Alertes et notifications</h4>
+          <div class="set-toggles">
+            <label class="check"><input type="checkbox" id="setSound" checked> Sons de notification</label>
+            <label class="check"><input type="checkbox" id="setArrive" checked> Alertes d’arrivée aux lieux</label>
+            <label class="check"><input type="checkbox" id="setBatteryAlerts" checked> Alertes batterie faible (&lt; 20 %)</label>
+            <label class="check"><input type="checkbox" id="setLeave" checked> Alertes « Quitter un lieu » (départ du lieu désigné)</label>
+            <label class="check"><input type="checkbox" id="setDriving" checked> Détection de conduite</label>
+            <label class="check"><input type="checkbox" id="setPerimeter" checked> Alertes « Quitter le périmètre » autour de la Maison</label>
+            <label class="check"><input type="checkbox" id="setPhoneOff" checked> Alertes « Téléphone éteint » — notification si le téléphone d’un membre est éteint</label>
+          </div>
+          <div class="field-label" style="margin-top:10px">Kilométrage du périmètre (distance max. avant alerte)</div>
+          <div class="set-km-row" id="perimeterKmPills">
+            <button type="button" data-km="0.5">0,5 km</button>
+            <button type="button" data-km="1">1 km</button>
+            <button type="button" data-km="2" class="active">2 km ✓</button>
+            <button type="button" data-km="5">5 km</button>
+            <button type="button" data-km="10">10 km</button>
+          </div>
+          <select id="perimeterKm" class="field hidden" aria-label="Kilométrage du périmètre">
+            <option value="0.5">0,5 km</option><option value="1">1 km</option><option value="2" selected>2 km</option>
+            <option value="5">5 km</option><option value="10">10 km</option>
+          </select>
+          <p class="hint">ⓘ Le rayon de chaque lieu (Maison, École…) se règle à sa création : l’alerte « quitter » se déclenche quand le membre sort de ce périmètre.</p>
+        </section>
+        <section class="set-card set-green">
+          <div class="set-green-grid">
+            <div>
+              <h4>👥 Contacts d’urgence</h4>
+              <div class="hint" style="margin:2px 0 6px">Recevront les SOS</div>
+              <input id="emergencyContacts" class="field" value="Maman, Papa" aria-label="Contacts d'urgence">
+            </div>
+            <div>
+              <h4>🔔 Notifications du téléphone</h4>
+              <div class="hint" style="margin:2px 0 6px">(même si l’app est en arrière-plan)</div>
+              <button class="ghost-btn wide" id="btnSysNotif" type="button">🔔 Activer les notifications du téléphone</button>
+            </div>
+          </div>
+          <p class="hint" id="sysNotifStatus">Non activées.</p>
+        </section>
+        <section class="set-card" id="setSecGeo">
+          <h4>◎ Localisation</h4>
+          <button class="ghost-btn wide" id="btnSettingsGeo" type="button">⌖ Activer ma position GPS réelle</button>
+          <p class="hint">Utilise le GPS du PC ou du téléphone (position réelle, précision, adresse). Sur téléphone, la page doit être en HTTPS.</p>
+          <p class="hint" style="background:#fff8e6;border:1px solid #fde68a;border-radius:10px;padding:8px 10px">⚠️ Le pass <strong>*6</strong> (réseaux sociaux) ne couvre <strong>pas</strong> les applications de localisation : pour un suivi en temps réel dans Zely Live, il faut une connexion Internet (<strong>*3</strong>, forfait data ou Wi-Fi).</p>
+        </section>
+        <section class="set-card" id="setSecBatt">
+          <h4>🔋 Batterie de mon téléphone (%)</h4>
+          <input id="myBatteryInput" class="field" type="number" min="0" max="100" step="1" placeholder="Ex. 34" aria-label="Batterie de mon téléphone">
+          <p class="hint" id="myBatteryStatus">Automatique sur Android/Chrome. Sur iPhone, lisez le pourcentage dans iOS et saisissez-le ici : la famille verra ce niveau.</p>
+          <div id="batteryShortcutBox" class="hidden" style="background:#f6faf7;border:1px solid #dcebe2;border-radius:14px;padding:12px;margin-top:10px">
+            <h4 style="margin:0 0 6px">⚡ Batterie automatique sur iPhone (Raccourci)</h4>
+            <p class="hint" style="margin-top:0">1) Appels « + » → <strong>Nouveau raccourci</strong>, nommez-le « Zely Batterie ». Recherche d'action : « Obtenir le niveau de la batterie » (niveau en %).<br>2) Ajoutez « Obtenir le contenu de l'URL » : URL = adresse ci-dessous ; Méthode = <strong>POST</strong> ; En-têtes : clé <strong>Authorization</strong>, valeur <strong>Bearer jeton…</strong> (préfixe « Bearer » + un espace + le jeton) ; Corps de la requête = <strong>JSON</strong>, ajoutez le champ <strong>level</strong> avec pour valeur le résultat de l'action batterie.<br>3) Testez : touchez ▶ — la famille doit voir le % (source « raccourci »).<br>4) Automatisez : Raccourcis → onglet <strong>Automatisation</strong> → « + » → <strong>Batterie</strong> → « Passe sous 50 % » (ou « Est égal à 20 % ») → cocher « Exécuter immédiatement » → choisir le raccourci « Zely Batterie ». Ajoutez si besoin une 2ᵉ automatisation à 20 % pour être prévenu avant l'extinction.</p>
+            <label class="field-label">Adresse du serveur
+              <input id="batteryShortcutUrl" class="field" readonly>
+            </label>
+            <label class="field-label">Jeton personnel
+              <input id="batteryShortcutToken" class="field" readonly>
+            </label>
+            <button class="ghost-btn wide" id="btnCopyBatteryShortcut">Copier adresse + jeton</button>
+          </div>
+        </section>
+        <section class="set-card" id="setSecAccount">
+          <h4>👤 Compte</h4>
+          <div class="set-account-row">
+            <p class="hint" id="accountInfo" style="margin:0">Non connecté</p>
+            <button class="set-logout" id="btnLogout" type="button">⤴ Se déconnecter</button>
+          </div>
+          <p class="hint">🛡️ Confidentialité : on ne partage qu’avec votre cercle. La Bulle masque la position précise. Hors cercle = aucun accès.</p>
+          <button class="primary-btn wide" id="btnSaveSettings">💾 Enregistrer</button>
+        </section>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -787,6 +836,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=174"></script>
+<script src="js/app.js?v=175"></script>
 </body>
 </html>
