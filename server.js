@@ -8,9 +8,10 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
-let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[],reminderSent:{}};
+let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[],reminderSent:{},events:[]};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 DB.reminderSent=DB.reminderSent||{};
+DB.events=DB.events||[];
 let saveTimer=null;
 function saveDB(){
   if(saveTimer) clearTimeout(saveTimer);
@@ -616,6 +617,40 @@ async function handleApi(req,res,url){
           memberIds:Array.isArray(p.memberIds)?p.memberIds.filter(x=>typeof x==='string').slice(0,50):[] };
       }).filter(Boolean);
       DB.places[me.circleId]=clean; saveDB();
+      return json(res,200,{ok:true});
+    }
+    /* Agenda familial : evenements par cercle, visibles par tous ou par membres choisis. */
+    if(req.method==='GET' && route==='/api/events'){
+      const list=(DB.events||[]).filter(e=>e.circleId===me.circleId &&
+        (e.visibleTo==='all' || e.createdBy===me.id || (Array.isArray(e.visibleTo)&&e.visibleTo.includes(me.id))));
+      list.sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
+      return json(res,200,{events:list});
+    }
+    if(req.method==='POST' && route==='/api/events'){
+      const b=await readBody(req);
+      const date=String(b.date||'');
+      const time=String(b.time||'');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(res,400,{error:'Date invalide (AAAA-MM-JJ).'});
+      if(!/^\d{2}:\d{2}$/.test(time)) return json(res,400,{error:'Heure invalide (HH:MM).'});
+      const title=String(b.title||'').trim().slice(0,200);
+      if(!title) return json(res,400,{error:'Le titre de l’événement est obligatoire.'});
+      const ids=new Set((DB.accounts||[]).filter(a=>a.circleId===me.circleId).map(a=>a.id));
+      let visibleTo=b.visibleTo==='all'?'all':(Array.isArray(b.visibleTo)?b.visibleTo.filter(x=>ids.has(x)).slice(0,100):[me.id]);
+      if(!visibleTo.length) visibleTo=[me.id];
+      if(visibleTo!=='all' && visibleTo.length>=ids.size) visibleTo='all';
+      const color=/^#[0-9a-fA-F]{6}$/.test(String(b.color||''))?String(b.color):'#1668f2';
+      const reminder=[0,15,60,1440].includes(+b.reminder)?+b.reminder:null;
+      const ev={id:uid('ev'),circleId:me.circleId,date,time,title,visibleTo,color,reminder,createdBy:me.id,createdAt:Date.now()};
+      DB.events.push(ev); if(DB.events.length>5000) DB.events.splice(0,DB.events.length-5000);
+      saveDB();
+      return json(res,201,{event:ev});
+    }
+    if(req.method==='DELETE' && route.startsWith('/api/events/')){
+      const id=decodeURIComponent(route.slice('/api/events/'.length));
+      const ev=(DB.events||[]).find(e=>e.id===id&&e.circleId===me.circleId);
+      if(!ev) return json(res,404,{error:'Événement introuvable.'});
+      if(ev.createdBy!==me.id && !isCircleOwner(me)) return json(res,403,{error:'Suppression réservée à l’auteur ou au Parent.'});
+      DB.events=DB.events.filter(e=>e.id!==id); saveDB();
       return json(res,200,{ok:true});
     }
     if(req.method==='POST' && route==='/api/messages'){

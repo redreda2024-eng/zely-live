@@ -52,6 +52,7 @@ const state = {
   bubble:null, // {radiusKm, expiresAt}
   alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', reply:null, settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
+  agEvents:[], agMode:'month', agCursor:null, agColor:'#1668f2', agEditingId:null,
 };
 let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
 const insidePlace = {}; // `${memberId}:${placeId}` -> bool
@@ -1115,6 +1116,7 @@ function switchView(name){
   if(name==='accueil'){ const you=MEMBERS[0]; const foc=state.focusId||state.selected; if(you&&you.real&&(!foc||foc==='vous')) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique' && !state._keepHist){ exitHist(); }
+  if(name==='agenda'){ renderAgenda(); loadAgendaEvents(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); loadAlertsServer(); }
   if(name==='messages'){ state.unreadMsg=0; updateBadge(); closeChatToList(); }
   if(name==='membres'){ renderMembersView(); }
@@ -2240,11 +2242,12 @@ async function loadMessagesServer(after){  if(!authToken) return;
 function startRealSync(){
   stopRealSync();
   state.chat=[]; lastMsgT=0; lastAlertT=0; saveChat();
-  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0); loadAlertsServer();
+  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0); loadAlertsServer(); loadAgendaEvents();
   realTimers.push(setInterval(loadFamily,5000));
   realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT),5000));
   realTimers.push(setInterval(loadAlertsServer,5000));
   realTimers.push(setInterval(loadInvitesServer,30000));
+  realTimers.push(setInterval(loadAgendaEvents,30000));
 }
 function urlBase64ToUint8Array(base64String){
   const padding='='.repeat((4-base64String.length%4)%4);
@@ -2285,7 +2288,7 @@ function enterRealApp(message){
   startRealSync();
   subscribePush();
   setTimeout(()=>hideSplash(),900);
-  try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
+  try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','agenda','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
   setTimeout(()=>{ const y=MEMBERS[0]; if(!(y.real||y._addrCentered)) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);
@@ -3331,6 +3334,203 @@ function deleteMemberById(id){
   toast('🗑 Membre supprimé',`${display} a été retiré de la famille.`);
 }
 $('#btnAddMemberFromView').onclick=()=>{ resetAddMemberForm(); openModal('addMemberModal'); };
+
+/* ---------------- Agenda familial ---------------- */
+const LS_AGENDA='zely_agenda_events_v1';
+try{ const rawAg=JSON.parse(localStorage.getItem(LS_AGENDA)||'null'); if(Array.isArray(rawAg)) state.agEvents=rawAg; }catch(e){}
+state.agCursor=new Date();
+function agendaSaveLocal(){ try{ localStorage.setItem(LS_AGENDA, JSON.stringify((state.agEvents||[]).slice(-500))); }catch(e){} }
+function agKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function agTodayKey(){ return agKey(new Date()); }
+function agParseKey(k){ const [y,m,d]=String(k).split('-').map(Number); return new Date(y||new Date().getFullYear(),(m||1)-1,d||1); }
+function agWeekStart(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const off=(x.getDay()+6)%7; x.setDate(x.getDate()-off); return x; }
+function agMemberAcct(m){ return m.serverId || (m.id==='vous' ? (state.myAccountId || (MEMBERS[0]&&MEMBERS[0].serverId) || 'vous') : m.id); }
+function agVisibleMembers(){ return MEMBERS.filter(m=>inCircle(m) && !m.hiddenFromMe); }
+function agEventVisible(ev){
+  if(!authToken) return true;
+  const me=state.myAccountId||MEMBERS[0].serverId;
+  if(ev.visibleTo==='all') return true;
+  if(Array.isArray(ev.visibleTo)) return ev.createdBy===me || ev.visibleTo.includes(me) || ev.visibleTo.includes(agMemberAcct(MEMBERS[0]));
+  return true;
+}
+async function loadAgendaEvents(){
+  if(!authToken) return;
+  try{
+    const r=await apiFetch('/api/events');
+    if(Array.isArray(r.events)){
+      state.agEvents=r.events; agendaSaveLocal();
+      if(document.querySelector('.view.active[data-view="agenda"]')) renderAgenda();
+    }
+  }catch(e){}
+}
+function renderAgenda(){
+  const grid=$('#agGrid'); if(!grid) return;
+  if(!(state.agCursor instanceof Date)) state.agCursor=new Date();
+  const cur=state.agCursor;
+  const mode=state.agMode||'month';
+  $$('.ag-mode').forEach(b=>b.classList.toggle('active',b.dataset.agmode===mode));
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  let label=cap(cur.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
+  if(mode==='week'){
+    const mon=agWeekStart(cur); const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+    label=cap(mon.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' – '+sun.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}));
+  } else if(mode==='day'){
+    label=cap(cur.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  }
+  const lbl=$('#agMonthLabel'); if(lbl) lbl.textContent=label;
+  const wd=document.querySelector('.ag-weekdays'); if(wd) wd.style.display=(mode==='day')?'none':'';
+  const events=(state.agEvents||[]).filter(agEventVisible);
+  const byDay=s=>events.filter(e=>e.date===s).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+  const today=agTodayKey();
+  let days=[];
+  if(mode==='month'){
+    const first=new Date(cur.getFullYear(),cur.getMonth(),1);
+    const startOff=(first.getDay()+6)%7;
+    const dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
+    const total=Math.ceil((startOff+dim)/7)*7;
+    for(let i=0;i<total;i++) days.push(new Date(cur.getFullYear(),cur.getMonth(),1-startOff+i));
+  } else if(mode==='week'){
+    const mon=agWeekStart(cur);
+    for(let i=0;i<7;i++){ const d=new Date(mon); d.setDate(mon.getDate()+i); days.push(d); }
+  } else {
+    days=[new Date(cur.getFullYear(),cur.getMonth(),cur.getDate())];
+  }
+  grid.className='ag-grid mode-'+mode;
+  grid.innerHTML=days.map(d=>{
+    const key=agKey(d); const evs=byDay(key);
+    const other=mode==='month' && d.getMonth()!==cur.getMonth();
+    const chips=evs.slice(0,3).map(ev=>`<span class="ag-chip" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}">${escHtml(ev.title)}</span>`).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
+    return `<div class="ag-cell${other?' other':''}${key===today?' today':''}" data-date="${key}" role="button" tabindex="0" title="Ajouter un événement le ${d.toLocaleDateString('fr-FR')}"><span class="ag-daynum">${d.getDate()}</span><div class="ag-events">${chips}</div></div>`;
+  }).join('');
+  grid.querySelectorAll('.ag-chip').forEach(ch=>ch.onclick=e=>{
+    e.stopPropagation(); const ev=events.find(x=>x.id===ch.dataset.ev);
+    if(ev){ state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev); }
+  });
+  grid.querySelectorAll('.ag-cell').forEach(c=>{
+    c.onclick=()=>openAgendaEventModal(c.dataset.date,null);
+    c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAgendaEventModal(c.dataset.date,null); } };
+  });
+  const up=$('#agUpcoming');
+  if(up){
+    const upcoming=events.filter(e=>e.date>=today).sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time))).slice(0,8);
+    if(!upcoming.length){
+      up.innerHTML='<p class="ag-empty">Aucun événement à venir.<br>Touchez une date du calendrier pour en ajouter un.</p>';
+    } else {
+      up.innerHTML=upcoming.map(ev=>{
+        const d=agParseKey(ev.date);
+        const day=d.toLocaleDateString('fr-FR',{day:'2-digit'});
+        const mon=d.toLocaleDateString('fr-FR',{month:'short'});
+        return `<button type="button" class="ag-up-item" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}"><span class="ag-up-date"><b>${day}</b><small>${mon}</small></span><span class="ag-up-main"><strong>${escHtml(ev.title)}</strong><small>${escHtml(ev.time)}</small></span><span class="ag-up-chev">›</span></button>`;
+      }).join('');
+      up.querySelectorAll('.ag-up-item').forEach(b=>b.onclick=()=>{
+        const ev=events.find(x=>x.id===b.dataset.ev);
+        if(ev){ state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev); }
+      });
+    }
+  }
+}
+function openAgendaEventModal(dateKey, ev){
+  state.agEditingId=ev?ev.id:null;
+  $('#agEventModalTitle').textContent=ev?'Modifier l’événement':'Ajouter un événement';
+  const err=$('#agEventError'); if(err){ err.textContent=''; err.style.display='none'; }
+  $('#agEventDate').value=(ev&&ev.date)||dateKey||agTodayKey();
+  $('#agEventTime').value=(ev&&ev.time)||'09:00';
+  $('#agEventTitle').value=ev?ev.title:'';
+  $('#agEventReminder').value=(ev&&ev.reminder!=null)?String(ev.reminder):'';
+  state.agColor=(ev&&ev.color)||'#1668f2';
+  $$('.ag-color').forEach(b=>b.classList.toggle('active',String(b.dataset.color).toLowerCase()===state.agColor.toLowerCase()));
+  const del=$('#btnAgendaDelete'); if(del) del.classList.toggle('hidden',!ev);
+  const memWrap=$('#agEventMembers');
+  const mems=agVisibleMembers();
+  const all=!ev || ev.visibleTo==='all';
+  const visSet=ev&&Array.isArray(ev.visibleTo)?new Set(ev.visibleTo):null;
+  if(memWrap){
+    memWrap.innerHTML=mems.map(m=>{
+      const aid=agMemberAcct(m);
+      const checked=all || (visSet?visSet.has(aid):false);
+      return `<label class="ag-vis-member"><input type="checkbox" class="ag-vis-check" data-account="${escHtml(aid)}"${checked?' checked':''}><span class="ag-vis-av m-avatar" style="--c:${m.color||'#2563eb'}">${avatarInner(m)}</span><span class="ag-vis-name">${escHtml(m.fn||m.name||'Membre')}</span></label>`;
+    }).join('');
+  }
+  $('#agEventAll').checked=all;
+  openModal('agendaEventModal');
+  setTimeout(()=>{ const t=$('#agEventTitle'); if(t) t.focus(); },80);
+}
+async function saveAgendaEvent(){
+  const date=$('#agEventDate').value, time=$('#agEventTime').value, title=$('#agEventTitle').value.trim();
+  const errEl=$('#agEventError');
+  const showErr=m=>{ if(errEl){ errEl.textContent=m; errEl.style.display='block'; } };
+  if(errEl){ errEl.textContent=''; errEl.style.display='none'; }
+  if(!date) return showErr('Choisissez une date.');
+  if(!time) return showErr('Choisissez une heure.');
+  if(!title) return showErr('Écrivez le nom de l’événement.');
+  const checks=$$('.ag-vis-check');
+  const chosen=checks.filter(c=>c.checked).map(c=>c.dataset.account);
+  const allChk=$('#agEventAll').checked;
+  if(!allChk && !chosen.length) return showErr('Cochez « Tous les membres » ou choisissez au moins un membre.');
+  const visibleTo=(allChk||(checks.length&&chosen.length>=checks.length))?'all':chosen;
+  const remVal=$('#agEventReminder').value;
+  const payload={date,time,title,visibleTo,color:state.agColor||'#1668f2',reminder:remVal===''?null:+remVal};
+  const btn=$('#btnAgendaSave'); if(btn) btn.disabled=true;
+  try{
+    const oldId=state.agEditingId;
+    let ev;
+    if(authToken){
+      try{ const r=await apiFetch('/api/events','POST',payload); ev=r.event; }
+      catch(e){ if(btn) btn.disabled=false; return showErr(e.message||'Enregistrement impossible.'); }
+    } else {
+      ev={...payload,id:'ev_local_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),createdBy:agMemberAcct(MEMBERS[0]),createdAt:Date.now()};
+    }
+    if(oldId){
+      const old=state.agEvents.find(e=>e.id===oldId);
+      state.agEvents=state.agEvents.filter(e=>e.id!==oldId);
+      if(old && authToken && !/^ev_local_/.test(oldId)){
+        try{ await apiFetch('/api/events/'+encodeURIComponent(oldId),'DELETE'); }catch(e){}
+      }
+    }
+    state.agEvents.push(ev); agendaSaveLocal();
+    state.agCursor=agParseKey(ev.date);
+    closeModal('agendaEventModal');
+    renderAgenda();
+    toast('📅 Événement enregistré', title+' · '+time);
+  } finally { if(btn) btn.disabled=false; }
+}
+async function deleteAgendaEvent(){
+  const id=state.agEditingId; if(!id) return;
+  const ev=state.agEvents.find(e=>e.id===id);
+  if(authToken && ev && !/^ev_local_/.test(id)){
+    try{ await apiFetch('/api/events/'+encodeURIComponent(id),'DELETE'); }
+    catch(e){ const el=$('#agEventError'); if(el){ el.textContent=e.message||'Suppression impossible.'; el.style.display='block'; } return; }
+  }
+  state.agEvents=state.agEvents.filter(e=>e.id!==id);
+  agendaSaveLocal(); closeModal('agendaEventModal'); renderAgenda();
+  toast('🗑 Événement supprimé','');
+}
+(function initAgenda(){
+  const add=$('#btnAgendaAdd'); if(add) add.onclick=()=>openAgendaEventModal(agTodayKey(),null);
+  $$('.ag-mode').forEach(b=>b.onclick=()=>{ state.agMode=b.dataset.agmode||'month'; renderAgenda(); });
+  const prev=$('#agPrev'), next=$('#agNext');
+  const shift=dir=>{
+    if(!(state.agCursor instanceof Date)) state.agCursor=new Date();
+    const cur=state.agCursor;
+    if(state.agMode==='month') state.agCursor=new Date(cur.getFullYear(),cur.getMonth()+dir,1);
+    else if(state.agMode==='week') state.agCursor=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+7*dir);
+    else state.agCursor=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+dir);
+    renderAgenda();
+  };
+  if(prev) prev.onclick=()=>shift(-1);
+  if(next) next.onclick=()=>shift(1);
+  const saveBtn=$('#btnAgendaSave'); if(saveBtn) saveBtn.onclick=saveAgendaEvent;
+  const delBtn=$('#btnAgendaDelete'); if(delBtn) delBtn.onclick=deleteAgendaEvent;
+  $$('.ag-color').forEach(b=>b.onclick=()=>{ state.agColor=b.dataset.color||'#1668f2'; $$('.ag-color').forEach(x=>x.classList.toggle('active',x===b)); });
+  document.addEventListener('change',e=>{
+    if(e.target&&e.target.classList){
+      if(e.target.id==='agEventAll'){ $$('.ag-vis-check').forEach(c=>c.checked=e.target.checked); }
+      else if(e.target.classList.contains('ag-vis-check')){
+        const all=$$('.ag-vis-check'); const chk=$('#agEventAll'); if(chk) chk.checked=all.length>0&&all.every(c=>c.checked);
+      }
+    }
+  });
+})();
 
 /* ---------------- Démarrage ---------------- */
 drawPlaces(); drawPerimeter(); syncSettingsUI(); updateSysNotifStatus(); renderPlaces(); renderDrivers(); renderAlerts(); renderPending(); updateNetUI();

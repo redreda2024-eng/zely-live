@@ -305,6 +305,23 @@ test('visibilite : le Parent masque un membre a un autre (photo puis complet), a
   assert.equal(denied.status, 403);
 });
 
+test('agenda : creation d un evenement familial visible par les membres choisis', async () => {
+  const bad = await api('POST', '/api/events', { date: 'nimporte', time: '09:00', title: 'Test' }, S.tokParent);
+  assert.equal(bad.status, 400);
+  const created = await api('POST', '/api/events', { date: '2026-12-20', time: '14:30', title: 'Rendez-vous médical', visibleTo: [S.membre.id], color: '#1668f2', reminder: 15 }, S.tokParent);
+  assert.equal(created.status, 201);
+  assert.equal(created.body.event.title, 'Rendez-vous médical');
+  const listM = await api('GET', '/api/events', null, S.tokMembre);
+  assert.equal(listM.status, 200);
+  assert.ok(listM.body.events.some(e => e.id === created.body.event.id), 'evenement visible par le membre choisi');
+  const created2 = await api('POST', '/api/events', { date: '2026-12-21', time: '10:00', title: 'Privé parent', visibleTo: [S.parent.id] }, S.tokParent);
+  assert.equal(created2.status, 201);
+  const listM2 = await api('GET', '/api/events', null, S.tokMembre);
+  assert.ok(!listM2.body.events.some(e => e.id === created2.body.event.id), 'evenement non visible par les autres');
+  const del = await api('DELETE', '/api/events/' + created.body.event.id, null, S.tokParent);
+  assert.equal(del.status, 200);
+});
+
 test('anniversaire : le Parent enregistre la date d un membre, elle est visible et validee', async () => {
   const r = await api('PATCH', '/api/members/' + S.membre.id, { birthday: '2012-05-20' }, S.tokParent);
   assert.equal(r.status, 200);
