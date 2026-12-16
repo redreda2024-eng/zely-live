@@ -2455,7 +2455,8 @@ $$('input[type=password]').forEach(inp=>{
   inp._hidePeek=hidePeek;
   const showPeek=()=>{
     if(!peek||inp.dataset.manualShow||!inp.value) { hidePeek(); return; }
-    peek.textContent=inp.value;
+    // Principe iPhone : seul le dernier caractere tape s'affiche, les autres restent masques.
+    peek.textContent='•'.repeat(Math.max(0,inp.value.length-1))+inp.value.slice(-1);
     const cs=getComputedStyle(inp);
     peek.style.font=cs.font;
     peek.style.left=(inp.offsetLeft+parseFloat(cs.paddingLeft||'12')+1)+'px';
@@ -2465,11 +2466,15 @@ $$('input[type=password]').forEach(inp=>{
   };
   inp.addEventListener('input',()=>{
     if(inp.dataset.manualShow) return;
-    showPeek();
-    if(inp._peekTimer) clearTimeout(inp._peekTimer);
-    inp._peekTimer=setTimeout(hidePeek,1000);
+    const grew=inp.value.length>(inp._prevLen||0);
+    inp._prevLen=inp.value.length;
+    if(grew){
+      showPeek();
+      if(inp._peekTimer) clearTimeout(inp._peekTimer);
+      inp._peekTimer=setTimeout(hidePeek,1000);
+    } else hidePeek();
   });
-  inp.addEventListener('blur',hidePeek);
+  inp.addEventListener('blur',()=>{ hidePeek(); inp._prevLen=inp.value.length; });
 });
 $('#btnLogout').onclick=logout;
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
