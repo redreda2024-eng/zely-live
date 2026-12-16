@@ -2727,6 +2727,7 @@ function fillEditForm(f){
   setEditPhotoUI(f.photo);
   $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
   const sexeRadio=document.querySelector(`input[name="meSexeR"][value="${CSS.escape(f.sexe||'')}"]`)||document.querySelector('input[name="meSexeR"][value=""]'); if(sexeRadio) sexeRadio.checked=true;
+  syncSexeBtn(); const sl0=$('#meSexeList'); if(sl0) sl0.classList.add('hidden'); const sb0=$('#meSexeBtn'); if(sb0) sb0.textContent=sb0.textContent.replace(/[▴▾]\s*$/,'').trim()+' ▾';
   ensureRelationOption($('#meRelation'), f.relation||'Membre');
   $('#mePhone').value=f.phone||'';
   $('#meAddress').value=f.address||'';
@@ -2804,6 +2805,25 @@ function initVisTabs(){
   if(bs) bs.onclick=()=>setVisTab(false);
 }
 initVisTabs();
+function syncSexeBtn(){
+  const btn=$('#meSexeBtn'); if(!btn) return;
+  const cur=document.querySelector('input[name="meSexeR"]:checked');
+  const lab=cur?(cur.closest('label')?.querySelector('span')?.textContent||'').trim():'✓ Non précisé';
+  btn.textContent=lab+' ▾';
+}
+function initSexeDropdown(){
+  const btn=$('#meSexeBtn'), list=$('#meSexeList'); if(!btn||!list) return;
+  btn.onclick=()=>{
+    const open=list.classList.toggle('hidden')===false;
+    btn.textContent=btn.textContent.replace(/[▴▾]\s*$/,'').trim()+(open?' ▴':' ▾');
+  };
+  $$('input[name="meSexeR"]').forEach(r=>r.addEventListener('change',()=>{
+    syncSexeBtn(); list.classList.add('hidden');
+    btn.textContent=btn.textContent.replace(/[▴▾]\s*$/,'').trim()+' ▾';
+  }));
+  syncSexeBtn();
+}
+initSexeDropdown();
 function collectVisibility(){
   // Vue inversée (« Qui peut voir X ») : pour chaque autre membre, mode see | photo | hide vis-à-vis de la cible.
   const rowsBySid={};
