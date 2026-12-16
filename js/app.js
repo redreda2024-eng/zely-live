@@ -1866,7 +1866,7 @@ function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); 
 async function apiFetch(path,method,body){
   const r=await fetch(path,{method:method||'GET',headers:{'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error||('Erreur serveur '+r.status));
+  if(!r.ok){ const err=new Error(j.error||('Erreur serveur '+r.status)); err.status=r.status; throw err; }
   return j;
 }
 function stopRealSync(){ realTimers.forEach(clearInterval); realTimers=[]; }
@@ -1955,9 +1955,10 @@ async function loadFamily(){
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
     });
+    const selfHidden=new Set(self&&Array.isArray(self.hiddenMembers)?self.hiddenMembers.map(String):[]);
     for(let i=MEMBERS.length-1;i>=1;i--){
       const m=MEMBERS[i];
-      if(m.serverId&&!keep.has(m.serverId)){
+      if(m.serverId&&(!keep.has(m.serverId)||selfHidden.has(String(m.serverId)))){
         if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; }
         if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
         if(state.selected===m.id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
@@ -1971,7 +1972,10 @@ async function loadFamily(){
       if(you.real||you._addrCentered) map.setView([you.pos.lat,you.pos.lng],15);
       else fitFamily();
     }
-  }catch(e){ /* serveur injoignable : on garde l'état actuel */ }
+  }catch(e){
+    if(e&&e.status===401&&!window.__zelyAuthOut){ window.__zelyAuthOut=true; try{ toast('Session expirée','Reconnectez-vous pour recharger la famille.'); }catch(_){} logout(); }
+    /* sinon serveur injoignable : on garde l'état actuel */
+  }
 }
 async function loadPlacesServer(){
   if(!authToken) return;

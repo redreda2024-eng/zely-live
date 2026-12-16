@@ -113,7 +113,16 @@ function publicAccount(a){
   if(pub.device&&typeof pub.device==='object'){ const {ua,...dv}=pub.device; pub.device=dv; }
   return pub;
 }
-function accountByPhone(phone){ const d=digits(phone); return DB.accounts.find(a=>digits(a.phone)===d); }
+function accountByPhone(phone){
+  const d=digits(phone);
+  const exact=DB.accounts.find(a=>digits(a.phone)===d); if(exact) return exact;
+  // Variantes d'indicatif : +212 6… ≡ 06… (même numéro national)
+  const variants=[];
+  if(d.startsWith('212')&&d.length===12) variants.push('0'+d.slice(3));
+  if(d.startsWith('0')) variants.push('212'+d.slice(1));
+  for(const v of variants){ const f=DB.accounts.find(a=>digits(a.phone)===v); if(f) return f; }
+  return undefined;
+}
 function makeToken(accountId){
   const t=crypto.randomBytes(24).toString('hex');
   const h=crypto.createHash('sha256').update(t).digest('hex');
