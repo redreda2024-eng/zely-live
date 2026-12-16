@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=185">
+<link rel="stylesheet" href="css/styles.css?v=186">
 </head>
 <body>
 <div id="splash">
@@ -112,7 +112,11 @@
           <button class="primary-btn" id="btnPlayHist">▶ Afficher sur carte</button>
           <span id="histTime">Aujourd’hui · 08:00</span>
         </div>
-        <input type="range" id="histRange" min="0" max="100" value="100">
+        <div class="hist-days" id="histDays" role="group" aria-label="Jour à afficher"></div>
+        <div class="hist-hours">
+          <input type="range" id="histRange" min="0" max="24" step="1" value="24" aria-label="Heure de fin">
+          <span class="hist-hour-val" id="histHourVal">24 h</span>
+        </div>
         <div class="hist-stats" id="histStats"></div>
         <div id="histTimeline"></div>
       </section>
@@ -131,6 +135,7 @@
               <strong id="chatHeadName">Toute la famille</strong>
               <span id="chatHeadHint">Discussion de groupe</span>
             </div>
+            <button class="icon-btn chat-x" id="btnChatClose" aria-label="Fermer la conversation" title="Fermer">✕</button>
           </div>
           <div id="chatBox"></div>
           <div id="chatReplyBar" class="hidden">
@@ -248,7 +253,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=185" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=186" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">📍</span>
       <h3>Modifier le lieu</h3>
@@ -536,7 +541,7 @@
 <div class="modal hidden" id="settingsModal">
   <div class="modal-card set-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=185" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=186" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">⚙️</span>
       <h3>Paramètres</h3>
@@ -834,6 +839,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=185"></script>
+<script src="js/app.js?v=186"></script>
 </body>
 </html>

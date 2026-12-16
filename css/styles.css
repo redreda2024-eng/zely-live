@@ -1046,3 +1046,15 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .bd-main span{color:#5a718c;font-size:12px}
 .m-weather{color:#0b4fd0;font-weight:700;white-space:nowrap}
 .m-weather:empty{display:none}
+
+/* Historique : 7 derniers jours + ligne des heures */
+.hist-days{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.hist-day{display:flex;flex-direction:column;align-items:center;gap:1px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 9px;cursor:pointer;font-size:11px;color:#33503f;line-height:1.2}
+.hist-day b{font-size:12.5px}
+.hist-day span{opacity:.75;text-transform:capitalize}
+.hist-day.active{background:var(--green);border-color:var(--green);color:#fff}
+.hist-day.active span{opacity:.9}
+.hist-hours{display:flex;align-items:center;gap:10px}
+.hist-hours input[type=range]{flex:1;min-width:0}
+.hist-hour-val{flex:0 0 auto;font-weight:800;font-size:12.5px;color:#0b4fd0;background:#e3edfd;border-radius:9px;padding:4px 8px;min-width:44px;text-align:center}
+.chat-x{margin-left:auto;flex:0 0 auto}

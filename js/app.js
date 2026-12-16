@@ -48,7 +48,7 @@ const OBJECTS = [];
 
 /* ---------------- État ---------------- */
 const state = {
-  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100,
+  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100, histDay:null, histHour:24,
   bubble:null, // {radiusKm, expiresAt}
   alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', reply:null, settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
@@ -733,10 +733,30 @@ function syncMarkers(){
 
 /* ---------------- Historique ---------------- */
 const histSel=$('#histMember');
+function histDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function renderHistDays(){
+  const wrap=$('#histDays'); if(!wrap) return;
+  if(!state.histDay) state.histDay=histDayKey(new Date());
+  const chips=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const key=histDayKey(d);
+    const lab=d.toLocaleDateString('fr-FR',{weekday:'short'});
+    const dm=d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+    chips.push(`<button type="button" class="hist-day${key===state.histDay?' active':''}" data-day="${key}"><span>${lab}</span><b>${dm}</b></button>`);
+  }
+  wrap.innerHTML=chips.join('');
+  wrap.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
+    state.histDay=b.dataset.day; state.histHour=24; state.histIdx=100;
+    const r=$('#histRange'); if(r) r.value=24; const hv=$('#histHourVal'); if(hv) hv.textContent='24 h';
+    renderHistDays(); renderHistOverlays();
+  });
+}
 function fillHistMembers(){
   const cur=histSel.value;
   histSel.innerHTML=MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe&&(isParentLike()||m.id==='vous')).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
   if(cur && MEMBERS.some(m=>m.id===cur&&inCircle(m))) histSel.value=cur;
+  renderHistDays();
 }
 function histPosFor(m, idx){
   const h=m.history; if(!h.length) return m.pos;
@@ -745,18 +765,25 @@ function histPosFor(m, idx){
 function renderHistOverlays(){
   if(!state.histMode) return;
   const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
-  const cutoff=Date.now()-7*864e5;
-  const srcPts=m.history.filter(h=>new Date(h.t).getTime()>=cutoff);
-  const pts=srcPts.length?srcPts:m.history;
+  const dayKey=state.histDay||histDayKey(new Date());
+  const maxMin=(state.histHour!=null?state.histHour:24)*60;
+  const dayPts=m.history.filter(h=>{
+    const d=new Date(h.t);
+    if(histDayKey(d)!==dayKey) return false;
+    return d.getHours()*60+d.getMinutes()<=maxMin;
+  });
+  const pts=dayPts;
   const idx=Math.round(state.histIdx/100*Math.max(0,pts.length-1));
   const p=pts.length?pts[Math.max(0,Math.min(pts.length-1,idx))]:m.pos;
   const past=pts.slice(0,idx+1).map(x=>[x.lat,x.lng]);
   if(trailLine){ map.removeLayer(trailLine); }
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
-  $('#histTime').textContent = p.t ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
-  const nowD=new Date();
-  const todayPts=pts.filter(h=>{ const d=new Date(h.t); return d.getFullYear()===nowD.getFullYear()&&d.getMonth()===nowD.getMonth()&&d.getDate()===nowD.getDate(); });
+  const dayLabel=new Date(dayKey+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  $('#histTime').textContent = p&&p.t
+    ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+    : dayLabel+' · '+(state.histHour!=null?state.histHour:24)+' h';
+  const todayPts=pts;
   let dist=0, walkDist=0;
   for(let i=1;i<todayPts.length;i++){
     const dSeg=haversine(todayPts[i-1],todayPts[i]); dist+=dSeg;
@@ -767,9 +794,9 @@ function renderHistOverlays(){
   const stride=(m.age!=null&&m.age<12)?0.5:0.75;
   const steps=Math.round(walkDist/stride);
   const kcal=Math.round((walkDist/1000)*68);
-  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>aujourd’hui</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
+  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>${dayKey===histDayKey(new Date())?'aujourd’hui':dayLabel.toLowerCase()}</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
   // timeline des lieux du jour
-  const tl=$('#histTimeline'); tl.innerHTML='<h3 class="section-title">Trajet du jour</h3>';
+  const tl=$('#histTimeline'); tl.innerHTML=`<h3 class="section-title">Trajet du ${dayLabel}</h3>`;
   const events=[];
   places.forEach(pl=>{
     let inside=false;
@@ -1009,6 +1036,7 @@ function closeChatToList(){
   renderConvList();
 }
 $('#btnChatBack').onclick=closeChatToList;
+$('#btnChatClose').onclick=()=>{ closeChatToList(); switchView('accueil'); };
 function updateChatHint(){ /* remplacé par l'en-tête de conversation */ }
 (function initChat(){
   let stored=null;
@@ -1538,7 +1566,7 @@ $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); to
 $('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
 /* Historique contrôles */
-histSel.onchange=()=>{ renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
+histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); state.histHour=24; state.histIdx=100; renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
 async function loadHistoryForSelected(){
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||null;
   if(!m||!m.serverId||!authToken) return;
@@ -1549,7 +1577,11 @@ async function loadHistoryForSelected(){
     fillHistMembers(); renderHistOverlays();
   }catch(e){}
 }
-$('#histRange').oninput=e=>{ state.histIdx=+e.target.value; renderHistOverlays(); };
+$('#histRange').oninput=e=>{
+  state.histHour=+e.target.value; state.histIdx=100;
+  const hv=$('#histHourVal'); if(hv) hv.textContent=state.histHour+' h';
+  renderHistOverlays();
+};
 $('#btnPlayHist').onclick=()=>{
   // Pas de Pause : (re)joue le trajet en ~2 secondes, puis le trajet reste affiche.
   state.histIdx=0;
@@ -1815,7 +1847,6 @@ function tick(){
   // lecture historique
   if(state.histPlaying && state.histMode){
     state.histIdx=Math.min(100,state.histIdx+50);
-    $('#histRange').value=state.histIdx;
     if(state.histIdx>=100){ state.histPlaying=false; $('#btnPlayHist').textContent='▶ Afficher sur carte'; }
   }
 }
