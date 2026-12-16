@@ -50,6 +50,22 @@ function pushAlert(circleId, type, title, body, extra){
   if(DB.alerts.length>1500) DB.alerts.splice(0,DB.alerts.length-1500);
   return a;
 }
+/* Audience des notifications : le Parent (proprietaire du cercle) recoit tout
+   (membres + lui-meme) ; un membre ne recoit que les alertes le concernant
+   (accountId === lui-meme), jamais celles des autres membres. */
+function circleOwnerId(circleId){ const c=DB.circles&&DB.circles[circleId]; return c?c.ownerId:null; }
+function alertAudience(circleId, subjectId, actorId){
+  const owner=circleOwnerId(circleId);
+  return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId&&x.id!==owner));
+}
+function sendPushToAudience(circleId, subjectId, actorId, payload){
+  if(!webpush) return;
+  alertAudience(circleId,subjectId,actorId).forEach(x=>{
+    (DB.subs[x.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+      if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+    }));
+  });
+}
 /* Chien de garde : un membre suivi qui n'émet plus de position (téléphone fermé/veille)
    génère une alerte « Aucun signal » — sinon un départ de la maison passe inaperçu. */
 let lastWatchdogAt=0;
@@ -68,9 +84,7 @@ function silentWatchdog(){
     pushAlert(a.circleId,'phoneoff','📵 Aucun signal',body,{accountId:a.id});
     if(webpush){
       const payload=JSON.stringify({title:'📵 Aucun signal — '+name,body:body,url:'/?view=alertes',tag:'silent-'+a.id});
-      DB.accounts.filter(x=>x.circleId===a.circleId&&x.id!==a.id).forEach(x=>{
-        (DB.subs[x.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(()=>{}));
-      });
+      sendPushToAudience(a.circleId,a.id,null,payload);
     }
   });
   if(changed) saveDB();
@@ -295,12 +309,14 @@ async function handleApi(req,res,url){
       }
       const after=+url.searchParams.get('after')||0;
       let list=(DB.alerts||[]).filter(a=>a.circleId===me.circleId);
+      // Un membre ne voit que ses propres alertes ; le Parent (proprietaire) voit tout le cercle.
+      if(!isCircleOwner(me)) list=list.filter(a=>a.accountId===me.id);
       list = after? list.filter(a=>a.t>after) : list.slice(-120);
       list.sort((a,b)=>b.t-a.t);
       return json(res,200,{alerts:list});
     }
     if(req.method==='DELETE' && route==='/api/alerts'){
-      DB.alerts=(DB.alerts||[]).filter(a=>a.circleId!==me.circleId); saveDB();
+      DB.alerts=(DB.alerts||[]).filter(a=>a.circleId!==me.circleId||(!isCircleOwner(me)&&a.accountId===me.id)); saveDB();
       return json(res,200,{ok:true});
     }
     if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),circle:circleOf(me)});
@@ -446,13 +462,7 @@ async function handleApi(req,res,url){
               body:geoBody,
               url:'/?view=alertes', tag:'geo-'+p.id+'-'+me.id
             });
-            DB.accounts.filter(a=>a.circleId===me.circleId&&a.id!==me.id).forEach(a=>{
-              (DB.subs[a.id]||[]).forEach(sub=>{
-                webpush.sendNotification(sub,payload).catch(err=>{
-                  if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
-                });
-              });
-            });
+            sendPushToAudience(me.circleId,me.id,me.id,payload);
           }
         });
       }catch(e){ console.error('geofence:',e.message); }
@@ -570,13 +580,7 @@ async function handleApi(req,res,url){
       saveDB();
       if(webpush){
         const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages',tag:'zely-'+msg.id});
-        DB.accounts.filter(a=>a.circleId===me.circleId&&a.id!==me.id&&(msg.to==='all'||msg.to===a.id)).forEach(a=>{
-          (DB.subs[a.id]||[]).forEach(sub=>{
-            webpush.sendNotification(sub,payload).catch(err=>{
-              if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
-            });
-          });
-        });
+        sendPushToAudience(me.circleId,me.id,me.id,payload);
       }
       return json(res,201,{message:msg});
     }
