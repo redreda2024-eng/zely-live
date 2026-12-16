@@ -2946,7 +2946,7 @@ function renderBirthdays(){
   const wrap=$('#birthdaySection'); if(!wrap) return;
   const list=MEMBERS.filter(m=>m.birthday).map(m=>({m,days:daysToBirthday(m.birthday)})).sort((a,b)=>a.days-b.days);
   if(!list.length){ wrap.innerHTML=''; return; }
-  wrap.innerHTML='<h3 class="section-title">🎂 Anniversaires</h3><div class="bd-list">'+list.map(({m,days})=>{
+  wrap.innerHTML='<div class="bd-banner-wrap"><img class="bd-banner" src="birthday-banner.png?v=193" alt="Anniversaire"></div><div class="bd-list">'+list.map(({m,days})=>{
     const dt=new Date(); dt.setDate(dt.getDate()+days);
     const lab=days===0?'Aujourd’hui !':(days===1?'Demain':'dans '+days+' j');
     return `<div class="bd-item"><span class="bd-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</span>

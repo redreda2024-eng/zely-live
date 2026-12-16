@@ -1072,3 +1072,8 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .tl-trip .tl-main b{color:#12325e;font-size:13.5px}
 .tl-trip .tl-main small{color:#5a718c;font-size:11.5px}
 .tl-empty{font-size:12.5px;color:#5a718c;padding:10px 0}
+
+/* Banniere anniversaire bleue et doree */
+.bd-banner-wrap{margin:2px 0 10px;border-radius:14px;overflow:hidden;border:1px solid #e3edfd;background:#fff}
+.bd-banner{display:block;width:100%;height:auto}
+.bd-banner-mini{display:block;height:38px;width:auto;max-width:100%;object-fit:contain;margin-bottom:6px;border-radius:8px}
