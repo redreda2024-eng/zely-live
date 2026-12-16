@@ -291,6 +291,7 @@ button{font:inherit;cursor:pointer}
 #mapwrap{flex:1;position:relative;min-width:0}
 #map{position:absolute;inset:0;background:#dcebe2;z-index:1}
 .pin{position:relative}
+.pin::after{content:'';position:absolute;left:50%;top:41px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#fff;filter:drop-shadow(0 1px 1px rgba(18,48,35,.35))}
 .pin-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);background:var(--c);position:relative;overflow:hidden;flex:0 0 auto}
 .pin-avatar img{position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:cover!important}
 .pin-avatar .pin-init{font-weight:800;font-size:16px;color:#28794a}

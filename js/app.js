@@ -197,7 +197,7 @@ function pinIcon(m, opts={}){
   const label = m.offline ? 'éteint'
     : stale ? (age<60 ? 'il y a '+age+' min' : 'il y a '+(Math.round(age/6)/10)+' h')
     : ((m.battery!=null)?initial+' · '+m.battery+'%':initial);
-  return L.divIcon({ className:'', iconSize:[42,54], iconAnchor:[21,42],
+  return L.divIcon({ className:'', iconSize:[42,48], iconAnchor:[21,48],
     html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
@@ -1703,9 +1703,13 @@ function applyRealFix(pos){
   const prev=you._lastFix;
   if(prev&&you.real&&Date.now()-prev.t<120000){
     const dPrev=haversine({lat:rawLat,lng:rawLng},prev);
-    if(dPrev<400&&spd<25){
+    const dt=Math.max(1,(Date.now()-prev.t)/1000);
+    const vImp=dPrev/dt; // vitesse implicite (m/s) : evite un retard quand la personne marche/roule
+    if(dPrev<400&&spd<25&&vImp<2.5){
       const pv=prev.acc*prev.acc, nv=acc*acc;
       let w=pv/(pv+nv); w=Math.max(0.15,Math.min(0.9,w));
+      if(acc<=prev.acc) w=Math.max(w,0.75); // fix meilleur : on le suit davantage
+      if(vImp>0.6) w=Math.max(w,0.8);        // deplacement reel : pas de retard
       lat=rawLat*w+prev.lat*(1-w); lng=rawLng*w+prev.lng*(1-w);
     }
   }
