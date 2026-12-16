@@ -2089,7 +2089,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkApp
 async function subscribePush(){
   if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=164',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=167',{updateViaCache:'none'});
     if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
     if(Notification.permission!=='granted') return;
     const {key}=await apiFetch('/api/push/key');
@@ -2751,6 +2751,7 @@ function fillEditForm(f){
   // Telephone/Adresse retires de l'edition d'un compte membre (le Parent les renseigne a l'invitation)
   const hideBottom=!!(editingTarget&&editingTarget.kind==='member');
   const bgEl=$('#meBottomGrid'); if(bgEl) bgEl.classList.toggle('hidden',hideBottom);
+  const modEl=document.getElementById('memberEditModal'); if(modEl) modEl.classList.toggle('me-hide-bottom',hideBottom);
   const asEl=$('#meAddrStatus'); if(asEl) asEl.classList.toggle('hidden',hideBottom);
   $('#meAgeBlock').classList.add('hidden'); // Âge et 18+ retirés de la fiche membre
   editAddr=(f.addressLat!=null)?{text:f.address||'',lat:f.addressLat,lng:f.addressLng}:null;
