@@ -84,10 +84,10 @@ function zelyNowParts(){
 }
 function hmMin(hm){ const [h,m]=String(hm||'00:00').split(':').map(Number); return h*60+m; }
 function dueWindow(timeStr, hm){ const t=hmMin(timeStr), n=hmMin(hm); return n>=t && n<t+10; } // fenetre 10 min (rattrapage)
-/* 🎂 Anniversaires : notification a 8h (heure du Maroc) le jour de l'anniversaire de chaque membre. */
+/* 🎂 Anniversaires : notification a 10h (heure du Maroc) le jour de l'anniversaire de chaque membre. */
 function birthdayReminders(){
   const {date,hm}=zelyNowParts();
-  if(!dueWindow('08:00',hm)) return;
+  if(!dueWindow('10:00',hm)) return;
   let changed=false;
   (DB.accounts||[]).forEach(a=>{
     if(!a.birthday||String(a.birthday).slice(5)!==date.slice(5)) return;
