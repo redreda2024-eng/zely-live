@@ -2753,18 +2753,57 @@ function fillEditForm(f){
       const vt=$('#meVisTitle');
       if(vt) vt.textContent='👁 Qui peut voir '+(tgt.fn||tgt.name||'ce membre');
       vl.innerHTML='';
-      MEMBERS.filter(x=>inCircle(x)&&x.serverId).forEach(x=>{
+      MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
         const hid=new Set((x.hiddenMembers||[]).map(String));
         const hph=new Set((x.hidePhotosOf||[]).map(String));
         const isHidden=hid.has(tgt.serverId), isPhoto=hph.has(tgt.serverId);
         const row=document.createElement('div'); row.className='vis-row';
-        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':(x.id===tgt.id?(x.fn||x.name)+' (membre)':x.name))}</span></span>
+        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
           <label class="vis-sw"><input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="vis-track"></span></label>`;
         vl.appendChild(row);
       });
     }
   }
+  // Vue directe (« X peut voir … ») : les membres que la cible peut voir
+  const sb=$('#meSeesBlock'), sl=$('#meSeesList');
+  if(sb&&sl){
+    const tgt=MEMBERS.find(x=>editingTarget&&editingTarget.kind==='member'&&x.id===editingTarget.id);
+    const showSees=!!(tgt&&tgt.id!=='vous'&&!tgt.dyn&&tgt.serverId&&typeof isParentLike==='function'&&isParentLike());
+    sb.classList.toggle('hidden',!showSees);
+    const tabs=$('#meVisTabs'); if(tabs) tabs.classList.toggle('hidden',!showSees);
+    if(showSees){
+      const st=$('#meSeesTitle');
+      if(st) st.textContent='👁 '+(tgt.fn||tgt.name||'Ce membre')+' peut voir';
+      sl.innerHTML='';
+      const tHidden=new Set((tgt.hiddenMembers||[]).map(String));
+      const tPhoto=new Set((tgt.hidePhotosOf||[]).map(String));
+      MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
+        const canSee=!tHidden.has(x.serverId)&&!tPhoto.has(x.serverId);
+        const row=document.createElement('div'); row.className='vis-row';
+        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
+          <label class="vis-sw"><input type="checkbox" data-sees="1" data-sid="${x.serverId}" ${canSee?'checked':''}><span class="vis-track"></span></label>`;
+        sl.appendChild(row);
+      });
+      const whoLab=$('#meVisWhoLabel'), seesLab=$('#meVisSeesLabel'), nm=tgt.fn||tgt.name||'Ce membre';
+      if(whoLab) whoLab.textContent='Qui peut voir '+nm;
+      if(seesLab) seesLab.textContent=nm+' peut voir';
+      setVisTab(true);
+    }
+  }
 }
+function setVisTab(who){
+  const vb=$('#meVisibilityBlock'), sb=$('#meSeesBlock'), bw=$('#btnVisWho'), bs=$('#btnVisSees');
+  if(vb) vb.classList.toggle('hidden',!who);
+  if(sb) sb.classList.toggle('hidden',!!who);
+  if(bw) bw.classList.toggle('active',!!who);
+  if(bs) bs.classList.toggle('active',!who);
+}
+function initVisTabs(){
+  const bw=$('#btnVisWho'), bs=$('#btnVisSees');
+  if(bw) bw.onclick=()=>setVisTab(true);
+  if(bs) bs.onclick=()=>setVisTab(false);
+}
+initVisTabs();
 function collectVisibility(){
   // Vue inversée (« Qui peut voir X ») : pour chaque autre membre, mode see | photo | hide vis-à-vis de la cible.
   const rowsBySid={};
@@ -2786,6 +2825,18 @@ async function applyVisibilityToViewers(targetServerId){
     await apiFetch('/api/members/'+r.sid,'PATCH',{hiddenMembers:hid,hidePhotosOf:ph});
     vm.hiddenMembers=hid; vm.hidePhotosOf=ph;
   }
+}
+async function applySeesVisibility(tgt){
+  // « X peut voir … » : ecrit hiddenMembers/hidePhotosOf sur le compte de la cible.
+  if(!tgt||!tgt.serverId||!$('#meSeesList')) return;
+  const hidden=[], seen=new Set();
+  $$('#meSeesList input[type=checkbox]').forEach(cb=>{
+    seen.add(cb.dataset.sid);
+    if(!cb.checked) hidden.push(cb.dataset.sid);
+  });
+  const ph=(tgt.hidePhotosOf||[]).filter(id=>hidden.includes(id));
+  await apiFetch('/api/members/'+tgt.serverId,'PATCH',{hiddenMembers:hidden,hidePhotosOf:ph});
+  tgt.hiddenMembers=hidden; tgt.hidePhotosOf=ph;
 }
 function openMemberEditForMember(m){
   if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
@@ -2924,7 +2975,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
       if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
       else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
-      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){ await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); await applyVisibilityToViewers(mm.serverId); } }
+      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){ await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); await applyVisibilityToViewers(mm.serverId); await applySeesVisibility(mm); } }
       closeModal('memberEditModal');
       await loadFamily(); await loadInvitesServer();
       renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();

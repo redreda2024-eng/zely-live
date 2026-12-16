@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=155">
+<link rel="stylesheet" href="css/styles.css?v=156">
 </head>
 <body>
 <div id="splash">
@@ -246,7 +246,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=155" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=156" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">📍</span>
       <h3>Modifier le lieu</h3>
@@ -634,11 +634,21 @@
         </label>
       </div>
     </div>
+    <div id="meVisTabs" class="hidden vis-tabs">
+      <button type="button" id="btnVisWho" class="vis-tab active">👁 <span id="meVisWhoLabel">Qui peut voir</span></button>
+      <button type="button" id="btnVisSees" class="vis-tab">👁 <span id="meVisSeesLabel">Peut voir</span></button>
+    </div>
     <div id="meVisibilityBlock" class="hidden me-vis">
       <h4 id="meVisTitle">👁 Qui peut voir ce membre</h4>
       <p class="hint" style="margin-top:0">Réservé au Parent. Activez <strong>qui peut voir ce membre</strong> : activé = photo + position visibles ; désactivé = cette personne ne voit pas du tout ce membre.</p>
       <div class="vis-head"><span>Membre</span><span>Peut voir</span></div>
       <div id="meVisibilityList"></div>
+    </div>
+    <div id="meSeesBlock" class="hidden me-vis">
+      <h4 id="meSeesTitle">👁 Ce membre peut voir</h4>
+      <p class="hint" style="margin-top:0">Réservé au Parent. Activez <strong>les membres que cette personne peut voir</strong> : activé = photo + position visibles pour elle ; désactivé = elle ne voit pas du tout ce membre.</p>
+      <div class="vis-head"><span>Membre</span><span>Peut voir</span></div>
+      <div id="meSeesList"></div>
     </div>
     <div class="me-bottom-grid">
       <div>
@@ -776,6 +786,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=155"></script>
+<script src="js/app.js?v=156"></script>
 </body>
 </html>
