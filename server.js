@@ -430,9 +430,18 @@ async function handleApi(req,res,url){
         me.lastBattAlertAt=Date.now();
         pushAlert(me.circleId,'battery','🔋 Batterie faible',fullNamePos+' est à '+pos.battery+'%.',{accountId:me.id});
       }
-      DB.positions[me.id]=pos;
+      const prevPos=DB.positions[me.id];
       (DB.history[me.id]=DB.history[me.id]||[]).push(pos);
       if(DB.history[me.id].length>1000) DB.history[me.id].splice(0,DB.history[me.id].length-1000);
+      // Precision : un fix nettement moins precis n'ecrase pas une position recente bien meilleure
+      // (evite les sauts de plusieurs dizaines de metres), sauf si la personne a vraiment bouge.
+      const worseThanKept=prevPos&&prevPos.t&&Date.now()-prevPos.t<10*60000&&prevPos.accuracy!=null&&pos.accuracy!=null
+        && pos.accuracy>Math.max(30,prevPos.accuracy*2.5) && haversineSrv(pos,prevPos)<150;
+      if(worseThanKept){
+        saveDB();
+        return json(res,200,{ok:true,position:prevPos,keptBetter:true});
+      }
+      DB.positions[me.id]=pos;
       // Géofencing serveur : entrée/sortie de rayon -> push aux autres membres du cercle (avec distance)
       try{
         DB.geoState=DB.geoState||{};

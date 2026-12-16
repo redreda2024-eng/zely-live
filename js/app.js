@@ -1693,9 +1693,23 @@ async function maybeGeoAddress(lat,lng){
   if(state.selected==='vous') updateSheet();
 }
 function applyRealFix(pos){
-  const lat=pos.coords.latitude, lng=pos.coords.longitude;
+  const rawLat=pos.coords.latitude, rawLng=pos.coords.longitude;
   const acc=Math.max(5,Math.round(pos.coords.accuracy||30));
   const you=MEMBERS[0];
+  // Lissage par ponderation d'incertitude : un fix precis ne saute pas, un fix imprecis
+  // ne deplace pas brutalement le marqueur. En mouvement rapide, on fait confiance au nouveau fix.
+  let lat=rawLat, lng=rawLng;
+  const spd=pos.coords.speed!=null?Math.abs(pos.coords.speed)*3.6:0;
+  const prev=you._lastFix;
+  if(prev&&you.real&&Date.now()-prev.t<120000){
+    const dPrev=haversine({lat:rawLat,lng:rawLng},prev);
+    if(dPrev<400&&spd<25){
+      const pv=prev.acc*prev.acc, nv=acc*acc;
+      let w=pv/(pv+nv); w=Math.max(0.15,Math.min(0.9,w));
+      lat=rawLat*w+prev.lat*(1-w); lng=rawLng*w+prev.lng*(1-w);
+    }
+  }
+  you._lastFix={lat,lng,acc,t:Date.now()};
   // 1) ENVOI AU SERVEUR EN PREMIER : aucune autre logique ne peut l'empêcher.
   try{ sendPositionToServer(lat,lng,acc,you.speed||0); }catch(e){}
   try{
@@ -1828,7 +1842,7 @@ function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-d
 /* ---------------- API serveur (mode réel) ---------------- */
 const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
-let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
+let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastPosSentAcc=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
 const geoState={active:false,error:null,lastFixAt:0};
 if(navigator.getBattery) navigator.getBattery().then(b=>{
   const upd=()=>{ devBattery=Math.round(b.level*100); MEMBERS[0].battery=devBattery; MEMBERS[0].batterySource='gps'; MEMBERS[0].batteryAt=Date.now(); if(authToken) publishBatteryAuto(devBattery); };
@@ -2161,8 +2175,11 @@ function enterRealApp(message){
 async function sendPositionToServer(lat,lng,acc,speed){
   if(!authToken) return;
   const now=Date.now();
+  // Un fix netrement moins precis n'ecrase pas un envoi recent bien meilleur (evite les sauts),
+  // sauf si le membre a vraiment bouge (> 120 m).
   if(lastPosSent&&now-lastPosSentAt<8000&&haversine({lat,lng},lastPosSent)<25) return;
-  lastPosSentAt=now; lastPosSent={lat,lng};
+  if(lastPosSent&&lastPosSentAcc!=null&&acc>Math.max(30,lastPosSentAcc*2.5)&&now-lastPosSentAt<30000&&haversine({lat,lng},lastPosSent)<120) return;
+  lastPosSentAt=now; lastPosSent={lat,lng}; lastPosSentAcc=acc;
   try{ await apiFetch('/api/positions','POST',{lat,lng,accuracy:acc,speed,battery:devBattery,device:deviceInfo()}); }catch(e){}
 }
 
