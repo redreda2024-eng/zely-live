@@ -305,6 +305,18 @@ test('visibilite : le Parent masque un membre a un autre (photo puis complet), a
   assert.equal(denied.status, 403);
 });
 
+test('anniversaire : le Parent enregistre la date d un membre, elle est visible et validee', async () => {
+  const r = await api('PATCH', '/api/members/' + S.membre.id, { birthday: '2012-05-20' }, S.tokParent);
+  assert.equal(r.status, 200);
+  const fam = await api('GET', '/api/family', null, S.tokParent);
+  const m = fam.body.members.find(a => a.id === S.membre.id);
+  assert.equal(m.birthday, '2012-05-20', 'anniversaire enregistre et renvoye');
+  const bad = await api('PATCH', '/api/members/' + S.membre.id, { birthday: 'pas-une-date' }, S.tokParent);
+  assert.equal(bad.status, 200);
+  const fam2 = await api('GET', '/api/family', null, S.tokParent);
+  assert.ok(!fam2.body.members.find(a => a.id === S.membre.id).birthday, 'date invalide effacee');
+});
+
 test('inscription parent : nom facultatif accepte', async () => {
   const r = await api('POST', '/api/auth/signup', { phone: '0699999998', password: 'abc12345', prenom: 'SansNom', adult18: true });
   assert.equal(r.status, 201);

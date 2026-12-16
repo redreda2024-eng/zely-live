@@ -695,7 +695,9 @@ function fillQuickMember(m){
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
   $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:posAgeText(m);
-  $('#quickAddr').textContent='📍 '+addrOf(m);
+  const qAddr='📍 '+addrOf(m);
+  $('#quickAddr').textContent=qAddr;
+  if(m.pos) weatherFor(m).then(w=>{ if(w&&state.selected===m.id) $('#quickAddr').textContent=qAddr+' · '+w.ic+' '+w.t+'°'; });
 }
 
 /* ---------------- Marqueurs ---------------- */
@@ -1964,7 +1966,7 @@ async function loadFamily(){
         if(state.session.role!==serverRole){ state.session.role=serverRole; saveJSON(LS_SESSION,state.session); }
       }
       Object.assign(you,{serverId:self.id, fn:self.prenom||self.nom||you.fn, name:'Vous', rel:'Vous',
-        photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe, device:self.device||you.device||null});
+        photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe, birthday:self.birthday||null, device:self.device||you.device||null});
       if(self.address&&self.address.text) you.addr=self.address.text;
       if(self.battery&&self.battery.level!=null){ you.battery=self.battery.level; you.batterySource=self.battery.source; you.batteryAt=self.battery.t; }
       if(self.position&&self.position.battery!=null){ you.battery=self.position.battery; you.batterySource='gps'; you.batteryAt=self.position.t; }
@@ -1995,14 +1997,14 @@ async function loadFamily(){
           battery:(a.battery&&a.battery.level!=null)?a.battery.level:((a.position&&a.position.battery!=null)?a.position.battery:null),
           batterySource:a.batterySource||null, batteryAt:a.batteryAt||null,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
-          addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe,
+          addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, birthday:a.birthday||null,
           photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
         MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(a.position) pushHist(m,a.position);
       } else {
         const wasRealM=m.real;
         Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
-          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, driver:!!a.adult18, device:a.device||m.device||null});
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, birthday:a.birthday||null, driver:!!a.adult18, device:a.device||m.device||null});
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
@@ -2048,6 +2050,31 @@ async function loadPlacesServer(){
     if(Array.isArray(pl)){ places=pl; try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
       drawPlaces(); drawPerimeter(); renderPlaces(); }
   }catch(e){}
+}
+/* ---------------- Meteo de la ville de chaque membre ---------------- */
+const _weatherCache={};
+const WMO_IC={0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌦',56:'🌦',57:'🌦',61:'🌧',63:'🌧',65:'🌧',66:'🌧',67:'🌧',71:'🌨',73:'🌨',75:'🌨',77:'🌨',80:'🌦',81:'🌧',82:'🌧',85:'🌨',86:'🌨',95:'⛈',96:'⛈',99:'⛈'};
+async function weatherFor(m){
+  if(!m||!m.pos) return null;
+  const key=(Math.round(m.pos.lat*100)/100)+','+(Math.round(m.pos.lng*100)/100);
+  const c=_weatherCache[key]; if(c&&Date.now()-c.t<30*60000) return c.w;
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${m.pos.lat}&longitude=${m.pos.lng}&current=temperature_2m,weather_code&timezone=auto`);
+    if(!r.ok) return null;
+    const j=await r.json(); const cur=j.current||{};
+    if(cur.temperature_2m==null) return null;
+    const w={t:Math.round(cur.temperature_2m),ic:WMO_IC[cur.weather_code]||'🌡'};
+    _weatherCache[key]={t:Date.now(),w};
+    return w;
+  }catch(e){ return null; }
+}
+async function updateWeatherChips(){
+  const els=$$('[data-weather]'); if(!els.length) return;
+  for(const el of els){
+    const m=MEMBERS.find(x=>x.id===el.dataset.weather); if(!m||!m.pos) continue;
+    const w=await weatherFor(m);
+    if(w&&el.isConnected) el.textContent=w.ic+' '+w.t+'°';
+  }
 }
 async function loadInvitesServer(){
   if(!authToken||!isParentLike()) return;
@@ -2797,6 +2824,7 @@ function renderMembersView(){
       </div>
       <div class="m-meta">
         <span>${m.hiddenFromMe?'masqué':(m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous')}</span>
+        <span class="m-weather" data-weather="${m.id}"></span>
         <span>${m.hiddenFromMe?'—':battTxt(m)}</span>
         ${m.hiddenFromMe?'':battBarHtml(m)}
       </div>
@@ -2809,7 +2837,32 @@ function renderMembersView(){
     wrap.appendChild(row);
   });
   $('#membersViewCount').textContent=visible;
+  renderBirthdays();
+  updateWeatherChips();
   renderMembersPending();
+}
+function daysToBirthday(bd){
+  const [,mo,da]=String(bd).split('-').map(Number);
+  const now=new Date(); now.setHours(0,0,0,0);
+  let d=new Date(now.getFullYear(),mo-1,da);
+  if(d<now) d=new Date(now.getFullYear()+1,mo-1,da);
+  return Math.round((d-now)/864e5);
+}
+function ageTurning(bd){
+  const y=+String(bd).slice(0,4);
+  const d=new Date(); d.setDate(d.getDate()+daysToBirthday(bd));
+  return d.getFullYear()-y;
+}
+function renderBirthdays(){
+  const wrap=$('#birthdaySection'); if(!wrap) return;
+  const list=MEMBERS.filter(m=>m.birthday).map(m=>({m,days:daysToBirthday(m.birthday)})).sort((a,b)=>a.days-b.days);
+  if(!list.length){ wrap.innerHTML=''; return; }
+  wrap.innerHTML='<h3 class="section-title">🎂 Anniversaires</h3><div class="bd-list">'+list.map(({m,days})=>{
+    const dt=new Date(); dt.setDate(dt.getDate()+days);
+    const lab=days===0?'Aujourd’hui !':(days===1?'Demain':'dans '+days+' j');
+    return `<div class="bd-item"><span class="bd-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</span>
+      <div class="bd-main"><strong>${escHtml(m.fn||m.name)}</strong><span>${dt.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} · ${ageTurning(m.birthday)} ans · ${lab}</span></div></div>`;
+  }).join('')+'</div>';
 }
 function renderMembersPending(){
   const sec=$('#membersPendingSection'), list=$('#membersPendingList'); if(!sec) return;
@@ -2843,6 +2896,8 @@ function fillEditForm(f){
   $('#meTitleFor').textContent=f.title;
   setEditPhotoUI(f.photo);
   $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
+  const bdEl=$('#meBirthday'); if(bdEl) bdEl.value=f.birthday||'';
+  const bbEl=$('#meBirthdayBlock'); if(bbEl) bbEl.classList.toggle('hidden', !!(editingTarget&&editingTarget.kind==='invite'));
   const sexeRadio=document.querySelector(`input[name="meSexeR"][value="${CSS.escape(f.sexe||'')}"]`)||document.querySelector('input[name="meSexeR"][value=""]'); if(sexeRadio) sexeRadio.checked=true;
   syncSexeBtn(); const sl0=$('#meSexeList'); if(sl0) sl0.classList.add('hidden'); const sb0=$('#meSexeBtn'); if(sb0) sb0.textContent=sb0.textContent.replace(/[▴▾]\s*$/,'').trim()+' ▾';
   ensureRelationOption($('#meRelation'), f.relation||'Membre');
@@ -2993,7 +3048,7 @@ function openMemberEditForMember(m){
     const lab=memberLabels['vous']||{};
     const addrObj=(acct&&acct.address)?acct.address:(invOwn?{text:invOwn.address,lat:invOwn.addrLat,lng:invOwn.addrLng}:(lab.address?{text:lab.address,lat:lab.addrLat,lng:lab.addrLng}:null));
     fillEditForm({ title:'Vous', prenom:(acct&&acct.prenom)||lab.prenom||m.fn, nom:(acct&&acct.nom)||lab.nom||'',
-      age:m.age, adult18:m.adult18, sexe:m.sexe, relation:'Vous', phone:m.phone||(acct&&acct.phone)||'', photo:acct?acct.photo:(m.photo||lab.photo),
+      age:m.age, adult18:m.adult18, sexe:m.sexe, relation:'Vous', phone:m.phone||(acct&&acct.phone)||'', photo:acct?acct.photo:(m.photo||lab.photo), birthday:(acct&&acct.birthday)||m.birthday||null,
       address:addrObj?addrObj.text:'', addressLat:addrObj?addrObj.lat:null, addressLng:addrObj?addrObj.lng:null });
     $('#meAgeBlock').classList.add('hidden');
     openModal('memberEditModal'); return;
@@ -3001,7 +3056,7 @@ function openMemberEditForMember(m){
   const lab=memberLabels[m.id]||{};
   const parts=String(m.name).trim().split(/\s+/);
   fillEditForm({ title:m.name, prenom:lab.prenom||m.fn||parts[0], nom:lab.nom||(parts.length>1?parts.slice(1).join(' '):''),
-    age:m.age, adult18:m.adult18, sexe:m.sexe, relation:m.rel, phone:m.phone, photo:m.photo,
+    age:m.age, adult18:m.adult18, sexe:m.sexe, relation:m.rel, phone:m.phone, photo:m.photo, birthday:m.birthday||null,
     hiddenMembers:m.hiddenMembers||[], hidePhotosOf:m.hidePhotosOf||[],
     address:lab.address||m.address||'', addressLat:(lab.addrLat!=null?lab.addrLat:m.addrLat), addressLng:(lab.addrLng!=null?lab.addrLng:m.addrLng) });
   openModal('memberEditModal');
@@ -3114,7 +3169,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
   const fn=prenom||nom||'Membre', name=[prenom,nom].filter(Boolean).join(' ')||fn;
   if(authToken){
     try{
-      const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
+      const payload={prenom,nom,age,adult18,sexe,birthday:$('#meBirthday')?.value||null,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
       if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
       else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
       else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){ await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); await applyVisibilityToViewers(mm.serverId); await applySeesVisibility(mm); } }

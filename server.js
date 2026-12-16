@@ -8,8 +8,9 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
-let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[]};
+let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[],reminderSent:{}};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
+DB.reminderSent=DB.reminderSent||{};
 let saveTimer=null;
 function saveDB(){
   if(saveTimer) clearTimeout(saveTimer);
@@ -56,7 +57,7 @@ function pushAlert(circleId, type, title, body, extra){
 function circleOwnerId(circleId){ const c=DB.circles&&DB.circles[circleId]; return c?c.ownerId:null; }
 function alertAudience(circleId, subjectId, actorId){
   const owner=circleOwnerId(circleId);
-  return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId&&x.id!==owner));
+  return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId));
 }
 function sendPushToAudience(circleId, subjectId, actorId, payload){
   if(!webpush) return;
@@ -66,6 +67,43 @@ function sendPushToAudience(circleId, subjectId, actorId, payload){
     }));
   });
 }
+function sendPushCircle(circleId, payload){
+  if(!webpush) return;
+  (DB.accounts||[]).filter(x=>x.circleId===circleId).forEach(x=>{
+    (DB.subs[x.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+      if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+    }));
+  });
+}
+/* Heure locale de la famille (Maroc) : fuseau Africa/Casablanca, quel que soit le serveur. */
+function zelyNowParts(){
+  const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  const p={}; fmt.formatToParts(new Date()).forEach(x=>{ if(x.type!=='literal') p[x.type]=x.value; });
+  if(p.hour==='24') p.hour='00';
+  return {date:`${p.year}-${p.month}-${p.day}`, hm:`${p.hour}:${p.minute}`};
+}
+function hmMin(hm){ const [h,m]=String(hm||'00:00').split(':').map(Number); return h*60+m; }
+function dueWindow(timeStr, hm){ const t=hmMin(timeStr), n=hmMin(hm); return n>=t && n<t+10; } // fenetre 10 min (rattrapage)
+/* 🎂 Anniversaires : notification a 8h (heure du Maroc) le jour de l'anniversaire de chaque membre. */
+function birthdayReminders(){
+  const {date,hm}=zelyNowParts();
+  if(!dueWindow('08:00',hm)) return;
+  let changed=false;
+  (DB.accounts||[]).forEach(a=>{
+    if(!a.birthday||String(a.birthday).slice(5)!==date.slice(5)) return;
+    const key='bday:'+a.id+':'+date;
+    if(DB.reminderSent[key]) return;
+    DB.reminderSent[key]=Date.now(); changed=true;
+    const name=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
+    sendPushCircle(a.circleId,JSON.stringify({title:'🎂 Anniversaire',body:name+' fête son anniversaire aujourd’hui !',url:'/?view=membres',tag:key}));
+  });
+  const cut=Date.now()-60*864e5;
+  Object.keys(DB.reminderSent).forEach(k=>{ if(DB.reminderSent[k]<cut){ delete DB.reminderSent[k]; changed=true; } });
+  if(changed) saveDB();
+}
+setInterval(birthdayReminders,60*1000);
+setTimeout(birthdayReminders,5000);
+
 /* Chien de garde : un membre suivi qui n'émet plus de position (téléphone fermé/veille)
    génère une alerte « Aucun signal » — sinon un départ de la maison passe inaperçu. */
 let lastWatchdogAt=0;
@@ -365,7 +403,8 @@ async function handleApi(req,res,url){
     }
     if(req.method==='PATCH' && route==='/api/me'){
       const b=await readBody(req);
-      for(const k of ['prenom','nom','photo','age','adult18','sexe','address','relation']) if(k in b) me[k]=b[k];
+      for(const k of ['prenom','nom','photo','age','adult18','sexe','address','relation','birthday']) if(k in b) me[k]=b[k];
+      if(me.birthday && !/^\d{4}-\d{2}-\d{2}$/.test(String(me.birthday))) me.birthday=null;
       if(b.battery!=null){
         const lvl=+b.battery;
         if(!Number.isFinite(lvl)||lvl<0||lvl>100) return json(res,400,{error:'Niveau de batterie invalide (0 à 100).'});
@@ -492,7 +531,7 @@ async function handleApi(req,res,url){
           ?{level:a.battery.level,t:a.battery.t,source:(a.battery.via==='raccourci'?'raccourci':'manuel')}:null;
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
-        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden,
+        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, birthday:isHidden?null:a.birthday, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden,
           batteryAt:isHidden?null:(battery?battery.t:null), online:!!(pos&&Date.now()-pos.t<5*60*1000) };
       });
       return json(res,200,{circle:circleOf(me),members});
@@ -540,7 +579,8 @@ async function handleApi(req,res,url){
           if(dup) return json(res,409,{error:'Ce numéro est déjà utilisé par un autre membre de la famille.'});
           target.phone=d;
         }
-        for(const k of ['prenom','nom','photo','age','adult18','sexe','relation','address']) if(k in b) target[k]=b[k];
+        for(const k of ['prenom','nom','photo','age','adult18','sexe','relation','address','birthday']) if(k in b) target[k]=b[k];
+        if(target.birthday && !/^\d{4}-\d{2}-\d{2}$/.test(String(target.birthday))) target.birthday=null;
         // Visibilité (Parent uniquement) : listes d'ids du même cercle, hors soi-même
         const cleanIds=(v)=>Array.isArray(v)?[...new Set(v.map(String).filter(id=>id!==target.id&&DB.accounts.some(a=>a.id===id&&a.circleId===me.circleId)))].slice(0,50):null;
         const hList=cleanIds(b.hiddenMembers); if(hList) target.hiddenMembers=hList;
@@ -593,7 +633,12 @@ async function handleApi(req,res,url){
       saveDB();
       if(webpush){
         const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages',tag:'zely-'+msg.id});
-        sendPushToAudience(me.circleId,me.id,me.id,payload);
+        // Push aux DESTINATAIRES uniquement : jamais a l'expediteur.
+        (DB.accounts||[]).filter(a=>a.circleId===me.circleId&&a.id!==me.id&&(msg.to==='all'||msg.to===a.id)).forEach(a=>{
+          (DB.subs[a.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+            if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+          }));
+        });
       }
       return json(res,201,{message:msg});
     }

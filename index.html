@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=183">
+<link rel="stylesheet" href="css/styles.css?v=184">
 </head>
 <body>
 <div id="splash">
@@ -75,6 +75,7 @@
       <section class="view" data-view="membres">
         <div class="view-head"><h2>Membres</h2><button class="primary-btn" id="btnAddMemberFromView">+ Ajouter un membre</button></div>
         <p class="hint">Réseau <strong id="membersNetworkName">Famille Moreau</strong> · touchez un membre pour sa fiche. Le Parent peut modifier ou supprimer un membre.</p>
+        <div id="birthdaySection"></div>
         <h3 class="section-title">Dans le cercle <span class="count" id="membersViewCount">0</span></h3>
         <div id="membersViewList"></div>
         <div id="membersPendingSection" class="hidden">
@@ -247,7 +248,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=183" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=184" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">📍</span>
       <h3>Modifier le lieu</h3>
@@ -535,7 +536,7 @@
 <div class="modal hidden" id="settingsModal">
   <div class="modal-card set-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=183" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=184" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin">⚙️</span>
       <h3>Paramètres</h3>
@@ -663,6 +664,9 @@
             <input id="mePrenom" class="field" placeholder="Prénom">
             <input id="meNom" class="field" placeholder="Nom (facultatif)">
           </span>
+        </label>
+        <label class="field-label" id="meBirthdayBlock" style="margin-top:8px">🎂 Anniversaire
+          <input id="meBirthday" class="field" type="date">
         </label>
         <div id="meAgeBlock" class="hidden"><input id="meAge" type="number" min="0" max="120"><input type="checkbox" id="me18"></div>
         <div id="meSexeBlock">
@@ -830,6 +834,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=183"></script>
+<script src="js/app.js?v=184"></script>
 </body>
 </html>
