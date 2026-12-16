@@ -700,9 +700,20 @@ function fillQuickMember(m){
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
   $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:posAgeText(m);
-  // Meteo mise en valeur ; plus de coordonnees GPS brutes.
-  const addrLine=addrOf(m);
-  $('#quickAddr').innerHTML=`<span class="q-weather" id="qWeather" hidden></span>${addrLine?`<span class="q-addr-txt">📍 ${escHtml(addrLine)}</span>`:''}`;
+  // Meteo mise en valeur ; jamais de coordonnees GPS ni de libelle "Position GPS".
+  let addrLine='';
+  if(m.pos && !m.posUnknown){
+    if(m.real){
+      const near=nearestPlaceName(m.pos.lat,m.pos.lng);
+      addrLine=m.realAddr || (near?'Près de '+near.name:'');
+    } else {
+      addrLine=addrFor(m.pos.lat,m.pos.lng);
+    }
+  }
+  const qAddrEl=$('#quickAddr');
+  qAddrEl.innerHTML=`<span class="q-weather" id="qWeather" hidden></span>${addrLine?`<span class="q-addr-txt">📍 ${escHtml(addrLine)}</span>`:''}`;
+  qAddrEl.classList.toggle('hidden', !addrLine && !m.pos);
+  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.textContent=w.ic+' '+w.t+'°'; el.hidden=false; } });
   if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.textContent=w.ic+' '+w.t+'°'; el.hidden=false; } });
 }
 
