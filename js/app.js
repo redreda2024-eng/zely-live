@@ -2753,12 +2753,12 @@ function fillEditForm(f){
       const vt=$('#meVisTitle');
       if(vt) vt.textContent='👁 Qui peut voir '+(tgt.fn||tgt.name||'ce membre');
       vl.innerHTML='';
-      MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
+      MEMBERS.filter(x=>inCircle(x)&&x.serverId).forEach(x=>{
         const hid=new Set((x.hiddenMembers||[]).map(String));
         const hph=new Set((x.hidePhotosOf||[]).map(String));
         const isHidden=hid.has(tgt.serverId), isPhoto=hph.has(tgt.serverId);
         const row=document.createElement('div'); row.className='vis-row';
-        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></span>
+        row.innerHTML=`<span class="vis-who"><span class="m-avatar vis-av" style="--c:${x.color}">${avatarInner(x)}</span><span class="vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':(x.id===tgt.id?x.name+' (membre)':x.name))}</span></span>
           <label class="vis-sw"><input type="checkbox" data-vis="see" data-sid="${x.serverId}" ${(!isHidden&&!isPhoto)?'checked':''}><span class="vis-track"></span></label>`;
         vl.appendChild(row);
       });
