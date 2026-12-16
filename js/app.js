@@ -6,6 +6,7 @@
    publiée sur le serveur et à recharger la page (évite les onglets figés sur une
    ancienne version en cache). */
 const APP_VERSION = (document.currentScript && (String(document.currentScript.src).match(/[?&]v=(\d+)/) || [])[1]) || null;
+document.addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('mpVersion'); if(el&&APP_VERSION) el.textContent='Zely Live v'+APP_VERSION; });
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const ACCEL = 12; // simulation accélérée : 1 s réelle = 12 s simulées
@@ -2748,7 +2749,7 @@ function fillEditForm(f){
   $('#mePhone').value=f.phone||'';
   $('#meAddress').value=f.address||'';
   // Telephone/Adresse retires de l'edition d'un compte membre (le Parent les renseigne a l'invitation)
-  const hideBottom=!!(editingTarget&&editingTarget.kind==='member'&&editingTarget.id!=='vous');
+  const hideBottom=!!(editingTarget&&editingTarget.kind==='member');
   const bgEl=$('#meBottomGrid'); if(bgEl) bgEl.classList.toggle('hidden',hideBottom);
   const asEl=$('#meAddrStatus'); if(asEl) asEl.classList.toggle('hidden',hideBottom);
   $('#meAgeBlock').classList.add('hidden'); // Âge et 18+ retirés de la fiche membre
