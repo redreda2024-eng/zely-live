@@ -817,21 +817,58 @@ function renderHistOverlays(){
   const steps=Math.round(walkDist/stride);
   const kcal=Math.round((walkDist/1000)*68);
   $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>${dayKey===histDayKey(new Date())?'aujourd’hui':dayLabel.toLowerCase()}</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
-  // timeline des lieux du jour
-  const tl=$('#histTimeline'); tl.innerHTML=`<h3 class="section-title">Trajet du ${dayLabel}</h3>`;
-  const events=[];
-  places.forEach(pl=>{
-    let inside=false;
-    todayPts.forEach((hp,i)=>{
-      const inn=haversine(hp,pl)<=pl.radius;
-      if(inn&&!inside) events.push({t:hp.t, txt:`Arrivée à ${pl.name}`});
-      if(!inn&&inside) events.push({t:hp.t, txt:`Départ de ${pl.name}`});
-      inside=inn;
-    });
-  });
-  events.sort((a,b)=>a.t-b.t).slice(-8).forEach(ev=>{
-    const d=document.createElement('div'); d.className='tl-item';
-    d.innerHTML=`<time>${fmtTime(ev.t)}</time><span>${ev.txt}</span>`; tl.appendChild(d);
+  // Trajets de la journee, limites au jour choisi et aux heures selectionnees
+  const tl=$('#histTimeline');
+  const hourShown=state.histHour!=null?state.histHour:24;
+  tl.innerHTML=`<h3 class="section-title">Trajets du ${dayLabel}<small class="tl-range"> · 0 h – ${hourShown} h</small></h3>`;
+  if(!pts.length){
+    const empty=document.createElement('div'); empty.className='tl-empty';
+    empty.textContent='Aucune position enregistrée sur ce jour / cette plage horaire.';
+    tl.appendChild(empty);
+    return;
+  }
+  const placeAt=pt=>{
+    for(const pl of places){ if(haversine(pt,pl)<=pl.radius) return pl; }
+    return null;
+  };
+  const trips=[];
+  const p0=pts[0];
+  let statePl=placeAt(p0);
+  let inTransit=false, trip=null, tripDist=0;
+  if(!statePl){ inTransit=true; trip={from:'En déplacement',t0:p0.t,t1:null,dist:0}; }
+  for(let i=1;i<pts.length;i++){
+    const prev=pts[i-1], hp=pts[i];
+    const seg=haversine(prev,hp);
+    const newPl=placeAt(hp);
+    if(inTransit){
+      tripDist+=seg;
+      trip.dist=tripDist;
+      if(newPl){ trip.to=newPl.name; trip.t1=hp.t; trips.push(trip); inTransit=false; statePl=newPl; trip=null; tripDist=0; }
+    } else if(statePl && !newPl){
+      inTransit=true; tripDist=seg; trip={from:statePl.name,t0:prev.t,t1:null,dist:tripDist}; statePl=null;
+    } else if(statePl && newPl && newPl.id!==statePl.id){
+      trips.push({from:statePl.name,to:newPl.name,t0:prev.t,t1:hp.t,dist:seg}); statePl=newPl;
+    } else if(!statePl && newPl){
+      statePl=newPl;
+    }
+  }
+  if(inTransit && trip){
+    trip.to='En déplacement'; trip.t1=pts[pts.length-1].t; trip.dist=tripDist;
+    if(trip.dist>=20 || trip.from!=='En déplacement') trips.push(trip);
+  }
+  const shown=trips.filter(t=>t.dist>=20 || (t.from!=='En déplacement' && t.to!=='En déplacement')).slice(-12);
+  if(!shown.length){
+    const empty=document.createElement('div'); empty.className='tl-empty';
+    empty.textContent='Aucun trajet enregistré sur cette plage horaire (position stable sur place).';
+    tl.appendChild(empty);
+    return;
+  }
+  shown.forEach(tr=>{
+    const durMin=Math.max(1,Math.round((new Date(tr.t1).getTime()-new Date(tr.t0).getTime())/60000));
+    const durH=durMin>=60?Math.floor(durMin/60)+' h '+(durMin%60?durMin%60+' min':'').trim():durMin+' min';
+    const d=document.createElement('div'); d.className='tl-item tl-trip';
+    d.innerHTML=`<time>${fmtTime(tr.t0)}</time><span class="tl-main"><b>${escHtml(tr.from)} → ${escHtml(tr.to)}</b><small>arrivée ${fmtTime(tr.t1)} · ${durH} · ${fmtDist(tr.dist)}</small></span>`;
+    tl.appendChild(d);
   });
 }
 function exitHist(){
