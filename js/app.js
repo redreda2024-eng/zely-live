@@ -691,12 +691,12 @@ function fillQuickMember(m){
   $('#quickStatus').textContent=statusText(m);
   const battAge=m.batteryAt?Math.max(0,Math.round((Date.now()-m.batteryAt)/60000)):null;
   const battSrc=m.batterySource==='raccourci'?'raccourci':(m.batterySource==='manuel'?'manuel':(m.batterySource==='gps'?'GPS':''));
-  $('#quickBattery').textContent=(m.battery==null)
-    ? '🔋 n.d. — non transmise'
-    : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'');
-  $('#quickBattery').title=(m.battery==null)
-    ? 'Ce téléphone n’a pas encore transmis sa batterie. Ouvrez Zely Live dessus (Chrome/Android) : le niveau sera lu et envoyé automatiquement. Sur iPhone, saisissez-le dans Paramètres → Batterie de mon téléphone.'
-    : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue');
+  const qBatt=$('#quickBattery');
+  if(qBatt){
+    if(m.battery==null){ qBatt.textContent=''; qBatt.classList.add('hidden'); }
+    else { qBatt.classList.remove('hidden'); qBatt.textContent='🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:''); }
+    qBatt.title=(m.battery==null)?'':('Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue'));
+  }
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
   $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:posAgeText(m);
