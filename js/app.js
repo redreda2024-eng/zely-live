@@ -1904,6 +1904,12 @@ async function loadFamily(){
     }
     if(self){
       state.myAccountId=self.id;
+      // Role synchronise depuis le serveur (proprietaire du cercle = Parent, sinon Membre) :
+      // corrige les sessions restees sur l'ancien role stocke localement.
+      if(circle&&state.session){
+        const serverRole=circle.ownerId===self.id?'parent':'member';
+        if(state.session.role!==serverRole){ state.session.role=serverRole; saveJSON(LS_SESSION,state.session); }
+      }
       Object.assign(you,{serverId:self.id, fn:self.prenom||self.nom||you.fn, name:'Vous', rel:'Vous',
         photo:self.photo||null, phone:self.phone, age:self.age, adult18:!!self.adult18, sexe:self.sexe, device:self.device||you.device||null});
       if(self.address&&self.address.text) you.addr=self.address.text;
