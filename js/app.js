@@ -1140,13 +1140,13 @@ let pmPlaceId=null;
 })();
 function openPlaceMembersModal(p){
   if(authToken&&!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un lieu.'); return; }
+  state.placeManualPin=false;
   pmPlaceId=p.id;
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
   const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(20,Math.min(1000,Math.round(p.radius||300))); pmR.value=rv; const rg=$('#pmRadiusRange'); if(rg) rg.value=rv; const vl=$('#pmRadiusVal'); if(vl) vl.textContent=rv+' m'; }
-  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;
-  const wrap=$('#pmList'); wrap.innerHTML='';
+  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
     const lab=document.createElement('label'); lab.className='member-check'; lab.dataset.mid=m.id;
@@ -1176,20 +1176,23 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   const newRadius=parseInt(($('#pmRadius')?.value||''),10);
   if(isNaN(newRadius)||newRadius<20||newRadius>1000){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 20 m à 1000 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
   const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
-  btn.disabled=true; btn.textContent='Recherche de l’adresse…';
+  const manualPin=!!state.placeManualPin;
+  btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
   try{
-    const g=await geocodeAddress(addr);
     const wasMaison=p.name==='Maison';
     p.name=newName; p.address=addr; p.radius=newRadius;
     p.memberIds=[...document.querySelectorAll('#pmList input:checked')].map(i=>i.closest('label')?.dataset.mid).filter(Boolean);
     resetPlaceAlertState(p); if(wasMaison) drawPerimeter();
-    if(g){
-      p.lat=g.lat; p.lng=g.lng;
-      resetPlaceAlertState(p); if(wasMaison) drawPerimeter();
+    if(!manualPin){
+      // Position saisie par adresse : on la géocode (recadrée autour de la position réelle).
+      const g=await geocodeAddressSmart(addr);
+      if(g){ p.lat=g.lat; p.lng=g.lng; resetPlaceAlertState(p); if(wasMaison) drawPerimeter(); }
     }
+    // La position choisie a la main fait foi : coordonnees conservees au metre pres.
+    state.placeManualPin=false;
     savePlaces(); drawPlaces(); renderPlaces();
     closeModal('placeMembersModal');
-    toast('✎ Lieu modifié', `${p.name} · ${addr.slice(0,60)} · ${p.memberIds.length} membre(s) concerné(s)`);
+    toast('✎ Lieu modifié', `${p.name} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · ${p.memberIds.length} membre(s) concerné(s)`);
   } finally { btn.disabled=false; btn.textContent=old; }
 };
 $('#btnPickPlaceLoc').onclick=()=>{
@@ -1203,12 +1206,16 @@ $('#btnPickPlaceLoc').onclick=()=>{
   map.once('click', async e=>{
     state.pickingPlace=false;
     p.lat=e.latlng.lat; p.lng=e.latlng.lng;
+    // Position choisie a la main : elle fait foi (pas de re-geocodage a l'enregistrement).
+    state.placeManualPin=true;
     const text=await reverseGeocode(p.lat,p.lng);
     p.address=text;
     resetPlaceAlertState(p);
     savePlaces(); drawPlaces(); renderPlaces();
     toast('📍 Localisation mise à jour', text.slice(0,70));
     openPlaceMembersModal(p);
+    state.placeManualPin=true; // la position touchee fait foi a l'enregistrement
+    const st=$('#pmAddrStatus'); if(st) st.textContent=`Position choisie sur la carte : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} (conservée telle quelle).`;
   });
 };
 function fillPlaceMemberChecks(){
