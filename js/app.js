@@ -2123,6 +2123,7 @@ async function loadFamily(){
       }
     }
     applyCircleNames(); syncMarkers(); renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
+    if(document.querySelector('.view.active[data-view="agenda"]')) renderAgenda();
     if(state.selected) updateSheet();
     if(!_familyCentered){
       _familyCentered=true;
@@ -3380,7 +3381,21 @@ function renderAgenda(){
   const lbl=$('#agMonthLabel'); if(lbl) lbl.textContent=label;
   const wd=document.querySelector('.ag-weekdays'); if(wd) wd.style.display=(mode==='day')?'none':'';
   const events=(state.agEvents||[]).filter(agEventVisible);
-  const byDay=s=>events.filter(e=>e.date===s).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+  const birthdayOn=key=>MEMBERS.filter(m=>m.birthday && String(m.birthday).slice(5)===key.slice(5)).map(m=>({
+    id:'bday:'+m.id+':'+key, date:key, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'),
+    color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday
+  }));
+  const birthdaysYear=y=>{
+    const out=[];
+    MEMBERS.forEach(m=>{
+      if(!m.birthday||!/^\d{4}-\d{2}-\d{2}$/.test(String(m.birthday))) return;
+      const dk=y+'-'+String(m.birthday).slice(5);
+      out.push({ id:'bday:'+m.id+':'+dk, date:dk, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'), color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday });
+    });
+    return out;
+  };
+  const allVisual=[...events, ...birthdaysYear(cur.getFullYear()), ...birthdaysYear(cur.getFullYear()+1)];
+  const byDay=s=>[...events.filter(e=>e.date===s), ...birthdayOn(s)].sort((a,b)=>String(a.time).localeCompare(String(b.time)));
   const today=agTodayKey();
   let days=[];
   if(mode==='month'){
@@ -3399,12 +3414,20 @@ function renderAgenda(){
   grid.innerHTML=days.map(d=>{
     const key=agKey(d); const evs=byDay(key);
     const other=mode==='month' && d.getMonth()!==cur.getMonth();
-    const chips=evs.slice(0,3).map(ev=>`<span class="ag-chip" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}">${escHtml(ev.title)}</span>`).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
+    const chips=evs.slice(0,3).map(ev=>`<span class="ag-chip${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}">${escHtml(ev.title)}</span>`).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
     return `<div class="ag-cell${other?' other':''}${key===today?' today':''}" data-date="${key}" role="button" tabindex="0" title="Ajouter un événement le ${d.toLocaleDateString('fr-FR')}"><span class="ag-daynum">${d.getDate()}</span><div class="ag-events">${chips}</div></div>`;
   }).join('');
   grid.querySelectorAll('.ag-chip').forEach(ch=>ch.onclick=e=>{
-    e.stopPropagation(); const ev=events.find(x=>x.id===ch.dataset.ev);
-    if(ev){ state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev); }
+    e.stopPropagation(); const ev=allVisual.find(x=>x.id===ch.dataset.ev)||events.find(x=>x.id===ch.dataset.ev);
+    if(!ev) return;
+    if(ev.virtual){
+      const m=MEMBERS.find(x=>x.id===ev.memberId);
+      const dt=agParseKey(ev.date);
+      const age=(dt.getFullYear()-(+(String(ev.birthday).slice(0,4))||dt.getFullYear()));
+      toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(age>0?' · '+age+' ans':''));
+      return;
+    }
+    state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev);
   });
   grid.querySelectorAll('.ag-cell').forEach(c=>{
     c.onclick=()=>openAgendaEventModal(c.dataset.date,null);
@@ -3412,7 +3435,9 @@ function renderAgenda(){
   });
   const up=$('#agUpcoming');
   if(up){
-    const upcoming=events.filter(e=>e.date>=today).sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time))).slice(0,8);
+    const upcoming=[...events, ...birthdaysYear(new Date().getFullYear()), ...birthdaysYear(new Date().getFullYear()+1)]
+      .filter(e=>e.date>=today)
+      .sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time))).slice(0,10);
     if(!upcoming.length){
       up.innerHTML='<p class="ag-empty">Aucun événement à venir.<br>Touchez une date du calendrier pour en ajouter un.</p>';
     } else {
@@ -3420,11 +3445,18 @@ function renderAgenda(){
         const d=agParseKey(ev.date);
         const day=d.toLocaleDateString('fr-FR',{day:'2-digit'});
         const mon=d.toLocaleDateString('fr-FR',{month:'short'});
-        return `<button type="button" class="ag-up-item" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}"><span class="ag-up-date"><b>${day}</b><small>${mon}</small></span><span class="ag-up-main"><strong>${escHtml(ev.title)}</strong><small>${escHtml(ev.time)}</small></span><span class="ag-up-chev">›</span></button>`;
+        return `<button type="button" class="ag-up-item${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}"><span class="ag-up-date"><b>${day}</b><small>${mon}</small></span><span class="ag-up-main"><strong>${escHtml(ev.title)}</strong><small>${ev.virtual?'Toute la journée':escHtml(ev.time)}</small></span><span class="ag-up-chev">›</span></button>`;
       }).join('');
       up.querySelectorAll('.ag-up-item').forEach(b=>b.onclick=()=>{
-        const ev=events.find(x=>x.id===b.dataset.ev);
-        if(ev){ state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev); }
+        const ev=upcoming.find(x=>x.id===b.dataset.ev);
+        if(!ev) return;
+        if(ev.virtual){
+          const m=MEMBERS.find(x=>x.id===ev.memberId);
+          const dt=agParseKey(ev.date);
+          toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+          return;
+        }
+        state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev);
       });
     }
   }

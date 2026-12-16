@@ -1202,3 +1202,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 #bottomNav button.active{background:#dbe9ff!important;border-color:#1668f2!important;color:#1668f2!important;box-shadow:0 4px 10px rgba(22,104,242,.22)!important}
 #bottomNav button.active span{color:#1668f2!important}
 @media(max-width:420px){#bottomNav button{font-size:9px!important;padding:5px 1px!important}#bottomNav button span svg{width:19px!important;height:19px!important}}
+
+/* Anniversaires dans l'agenda */
+.ag-chip.bday{font-weight:800}
+.ag-up-item.bday .ag-up-main strong{color:#6b21a8}
