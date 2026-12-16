@@ -1,4 +1,4 @@
-/* Zely Live — Service Worker v167 : notifications push + revalidation "réseau d'abord" (anti-cache périmé) */
+/* Zely Live — Service Worker v192 : notifications push + revalidation "réseau d'abord" (anti-cache périmé) */
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }catch(err){}
@@ -27,8 +27,8 @@ self.addEventListener('push',e=>{
   try{ if(e.data) data=Object.assign(data,e.data.json()); }catch(err){}
   e.waitUntil(self.registration.showNotification(data.title,{
     body:data.body||'',
-    icon:'/logo.png',
-    badge:'/logo.png',
+    icon:'/app-icon-192.png',
+    badge:'/app-icon-192.png',
     tag:data.tag||'zely-msg',
     data:{url:data.url||'/?view=messages'}
   }));
