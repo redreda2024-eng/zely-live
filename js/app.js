@@ -2395,7 +2395,7 @@ async function loadMessagesServer(after){  if(!authToken) return;
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1];
       if(c){ c._sid=msg.id; if(msg.clientId) c._cid=msg.clientId; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; }
-      if(!mine){ incoming++; lastIncoming=msg; }
+      if(!mine && !(c&&c._read)){ incoming++; lastIncoming=msg; }
     });
     saveChat();
     if(incoming>0) renderAlerts();
