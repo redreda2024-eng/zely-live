@@ -1717,3 +1717,15 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .hist-hour-row input[type="range"]{flex:1!important;min-width:0!important;height:30px!important;accent-color:#0aa877!important;touch-action:manipulation!important}
 .hist-hour-row .hist-hour-val{flex:0 0 auto!important;font-size:12px!important;font-weight:800!important;color:#0a2a6b!important;background:#e8f6f0!important;border-radius:8px!important;padding:2px 8px!important;min-width:38px!important;text-align:center!important}
 .hist-hour-summary{align-self:flex-end!important;font-size:12px!important;font-weight:900!important;color:#fff!important;background:#1668f2!important;border-radius:99px!important;padding:3px 12px!important;margin-top:2px!important}
+
+/* Fenetres centrees reduites de 20 % */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+  width:min(448px,94vw)!important;height:min(512px,88vh)!important;
+}
+#app.map-full #panel:has(.view.active[data-view="agenda"]){
+  width:min(848px,96vw)!important;height:min(608px,92dvh)!important;
+}
+@media(max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])){width:calc(100vw - 16px)!important;height:min(70dvh,560px)!important}
+  #app.map-full #panel:has(.view.active[data-view="agenda"]){width:calc(100vw - 10px)!important;height:92dvh!important}
+}
