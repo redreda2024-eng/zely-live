@@ -1597,3 +1597,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .htd-title{margin:0 34px 8px 0;font-size:16px;color:#0a2a6b}
 .htd-close{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid #dbe8ff;background:#eef5ff;color:#0a2a6b;font-size:14px;font-weight:900;display:grid;place-items:center;line-height:1}
 .htd-close:hover{background:#dbe9ff}
+
+/* Historique sur carte : bulle heure/lieu au doigt ou curseur sur le trajet */
+#histMapTip{position:absolute;z-index:1600;pointer-events:none;background:rgba(10,42,107,.94);color:#fff;font-size:12px;line-height:1.45;border-radius:12px;padding:7px 10px;max-width:230px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#histMapTip b{color:#fff}

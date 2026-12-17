@@ -148,7 +148,7 @@ function addTileLayer(stage){
 addTileLayer(0);
 
 const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {}, accCircles = {};
-let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null, histHoverLine = null;
+let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null, histHoverLine = null, histHitLine = null;
 
 function avatarInner(m, forPin){
   // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon emoji-visage coloré (comme la capture fournie).
@@ -806,6 +806,44 @@ function renderHistOverlays(){
   const past=pts.slice(0,idx+1).map(x=>[x.lat,x.lng]);
   if(trailLine){ map.removeLayer(trailLine); }
   if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
+  // Zone tactile invisible sur le trajet : doigt/curseur dessus -> heure (+ lieu si sur place)
+  if(histHitLine){ map.removeLayer(histHitLine); histHitLine=null; }
+  if(past.length>1){
+    histHitLine=L.polyline(past,{color:'#1668f2',weight:22,opacity:0,interactive:true}).addTo(map);
+    const histTipAt=(latlng,ev)=>{
+      if(!pts.length) return;
+      let bi=0,bd=1e18;
+      for(let i=0;i<pts.length;i++){ const dd=haversine(pts[i],latlng); if(dd<bd){bd=dd;bi=i;} }
+      const p=pts[bi];
+      const tip=$('#histMapTip'); if(!tip) return;
+      let html='🕐 <b>'+fmtTime(p.t)+'</b>';
+      const pl=(places||[]).find(pl=>haversine(p,pl)<=pl.radius);
+      if(pl){
+        let a=bi,b=bi;
+        while(a>0 && haversine(pts[a-1],pl)<=pl.radius) a--;
+        while(b<pts.length-1 && haversine(pts[b+1],pl)<=pl.radius) b++;
+        const arr=pts[a].t, dep=pts[b].t;
+        const durMs=new Date(dep).getTime()-new Date(arr).getTime();
+        const mn=Math.round(durMs/60000);
+        const durTxt=mn<60?mn+' min':Math.floor(mn/60)+' h '+(mn%60?String(mn%60).padStart(2,'0')+' min':'').trim();
+        html='📍 <b>'+escHtml(pl.name)+'</b><br>Arrivée '+fmtTime(arr)+' · Départ '+fmtTime(dep)+'<br>Temps resté : '+durTxt;
+      } else {
+        const pa=pts[Math.max(0,bi-1)], pb=pts[Math.min(pts.length-1,bi+1)];
+        const dt=(new Date(pb.t).getTime()-new Date(pa.t).getTime())/1000;
+        if(dt>=3){ const v=Math.round(haversine(pa,pb)/dt*3.6); if(v>0&&v<220) html+=' · ~'+v+' km/h'; }
+      }
+      tip.innerHTML=html;
+      tip.classList.remove('hidden');
+      if(ev&&ev.originalEvent){
+        const box=map.getSize();
+        tip.style.left=Math.min(box.x-190,Math.max(6,ev.originalEvent.offsetX+14))+'px';
+        tip.style.top=Math.min(box.y-90,Math.max(6,ev.originalEvent.offsetY+14))+'px';
+      }
+    };
+    histHitLine.on('mousemove',e=>histTipAt(e.latlng,e));
+    histHitLine.on('click',e=>histTipAt(e.latlng,e));
+    histHitLine.on('mouseout',()=>{ const tip=$('#histMapTip'); if(tip) tip.classList.add('hidden'); });
+  }
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
   const dayLabel=new Date(dayKey+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
   $('#histTime').textContent = !pts.length
@@ -928,6 +966,8 @@ function clearHistTripHover(){
 function exitHist(){
   state.histMode=false; state.histPlaying=false;
   clearHistTripHover();
+  if(histHitLine){ map.removeLayer(histHitLine); histHitLine=null; }
+  const ht=$('#histMapTip'); if(ht) ht.classList.add('hidden');
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
   $('#btnPlayHist').textContent='▶ Afficher sur carte';
   MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
