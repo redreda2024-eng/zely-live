@@ -1704,3 +1704,8 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #alwaysBrand{top:8px!important;left:8px!important}
   #alwaysBrand img{height:46px!important;max-width:175px!important}
 }
+
+/* Telephone : logo principal retire quand un menu/fenetre est ouvert */
+@media(max-width:640px){
+  #app.map-full:has(#panel .view.active:not([data-view="accueil"])) #alwaysBrand{display:none!important}
+}

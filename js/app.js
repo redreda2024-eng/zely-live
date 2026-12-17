@@ -1773,13 +1773,28 @@ async function loadHistoryForSelected(){
 };
 $('#btnPlayHist').onclick=()=>{
   // Pas de Pause : (re)joue le trajet en ~2 secondes, puis le trajet reste affiche.
+  const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||MEMBERS[0];
   state.histIdx=0;
   state.histPlaying=true;
   $('#btnPlayHist').textContent='▶ Afficher sur carte';
   state._keepHist=true;
+  if(m) state.focusId=m.id; // ne pas recentrer sur soi au retour carte (surtout sur telephone)
   switchView('accueil');
   state._keepHist=false;
   setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
+  // Cadrer la carte sur le trajet du jour pour qu'il soit toujours visible (telephone et PC)
+  setTimeout(()=>{
+    renderHistOverlays();
+    if(!m) return;
+    const dayKey=state.histDay||histDayKey(new Date());
+    const maxMin=(state.histHour!=null?state.histHour:24)*60;
+    const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); return histDayKey(d)===dayKey && d.getHours()*60+d.getMinutes()<=maxMin; });
+    if(pts.length>1){
+      try{ map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{padding:[50,50],animate:false}); }catch(e){}
+    } else if(pts.length===1){
+      try{ map.setView([pts[0].lat,pts[0].lng],15,{animate:false}); }catch(e){}
+    }
+  },150);
 };
 // Appui sur la carte (hors lecture) ou sur l'onglet Carte : efface les trajets affiches
 map.on('click',()=>{
