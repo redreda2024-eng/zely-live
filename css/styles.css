@@ -1610,3 +1610,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Version sous le logo (et non plus a cote) */
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .logo{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:1px!important}
 .brand-version{align-self:flex-end!important;margin:0 2px 0 0!important;font-size:9.5px!important;padding:1px 7px!important;line-height:1.5!important}
+
+/* Version sur le coin bas-droit du logo (chevauche le bord) */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .logo{flex-direction:row!important;align-items:center!important;position:relative!important}
+.brand-version{position:absolute!important;right:-4px!important;bottom:-8px!important;align-self:auto!important;margin:0!important;font-size:10px!important;font-weight:800!important;color:#33507e!important;background:#eef3f1!important;border:1px solid #dfe8e3!important;border-radius:6px!important;padding:1px 6px!important;line-height:1.4!important;box-shadow:0 1px 4px rgba(11,61,46,.15)!important;z-index:3!important}
