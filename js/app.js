@@ -2700,6 +2700,35 @@ function initGeoConsent(){
 }
 document.addEventListener('DOMContentLoaded',initGeoConsent);
 
+/* Fenetre de consentement au premier plan apres saisie du mot de passe */
+let _geoConsentResolve=null;
+function askGeoConsent(prefix,phone){
+  return new Promise(resolve=>{
+    _geoConsentResolve=resolve;
+    const cc=detectGeoCountrySync(phone);
+    const L=GEO_LAWS[cc]||GEO_LAWS.XX;
+    const cEl=$('#gcCountry'); if(cEl) cEl.textContent=L.name;
+    const lEl=$('#gcLaw'); if(lEl) lEl.textContent='Conformément à '+L.law+'.';
+    const tEl=$('#gcText'); if(tEl) tEl.textContent=geoConsentText(cc);
+    const chk=$('#gcCheck'); if(chk) chk.checked=false;
+    const acc=$('#gcAccept'); if(acc) acc.disabled=true;
+    authError('#gcError','');
+    openModal('geoConsentModal');
+  });
+}
+function resolveGeoConsent(ok){
+  closeModal('geoConsentModal');
+  const r=_geoConsentResolve; _geoConsentResolve=null;
+  if(r) r(!!ok);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const chk=$('#gcCheck'), acc=$('#gcAccept');
+  if(chk&&acc) chk.addEventListener('change',()=>{ acc.disabled=!chk.checked; });
+  const accBtn=$('#gcAccept'); if(accBtn) accBtn.onclick=()=>{ if($('#gcCheck')&&$('#gcCheck').checked) resolveGeoConsent(true); };
+  const refBtn=$('#gcRefuse'); if(refBtn) refBtn.onclick=()=>resolveGeoConsent(false);
+  const clBtn=$('#gcClose'); if(clBtn) clBtn.onclick=()=>resolveGeoConsent(false);
+});
+
 let parentAuthMode='signup';
 function setParentAuthMode(mode){
   parentAuthMode=mode;
@@ -2722,8 +2751,9 @@ async function submitParentAuth(){
   if(!phoneValid(phone)){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return; }
   if(password.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return; }
   if(parentAuthMode!=='login'){
-    renderGeoConsent('acct',phone);
-    if(!$('#acctGeoConsent').checked){ authError('#parentError','Vous devez accepter le consentement de géolocalisation pour créer votre compte.'); $('#acctGeoConsent').focus(); return; }
+    // Fenetre de consentement au premier plan apres saisie du mot de passe
+    const okConsent=await askGeoConsent('acct',phone);
+    if(!okConsent){ authError('#parentError','Consentement de géolocalisation requis pour créer votre compte.'); return; }
   }
   // 1) Demande de localisation (geste utilisateur) AVANT l'inscription
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
@@ -2767,8 +2797,6 @@ async function submitParentAuth(){
       }
       if(!address){ authError('#parentError', acctAddrMode()==='manuelle' ? 'Votre adresse est requise : saisissez-la.' : 'Votre adresse est requise : détectez votre position ou choisissez-la sur la carte.'); return; }
       if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
-      renderGeoConsent('acct',phone);
-      if(!$('#acctGeoConsent').checked){ authError('#parentError','Vous devez accepter le consentement de géolocalisation pour créer votre compte.'); $('#acctGeoConsent').focus(); return; }
       let addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
       if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
       r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true,geoConsent:currentGeoConsentPayload('acct',phone),device:deviceInfo()});
@@ -2905,8 +2933,9 @@ async function joinAsMember(){
   const code=$('#memberCode').value.trim().toUpperCase();
   if(memberAuthMode!=='login'&&!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
   if(memberAuthMode!=='login'){
-    renderGeoConsent('member',phone);
-    if(!$('#memberGeoConsent').checked){ authError('#memberError','Vous devez accepter le consentement de géolocalisation pour rejoindre la famille.'); $('#memberGeoConsent').focus(); return; }
+    // Fenetre de consentement au premier plan apres saisie du mot de passe
+    const okConsent=await askGeoConsent('member',phone);
+    if(!okConsent){ authError('#memberError','Consentement de géolocalisation requis pour rejoindre la famille.'); return; }
   }
   // Demande de localisation (geste utilisateur) AVANT la connexion — obligatoire sur iOS Safari
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';

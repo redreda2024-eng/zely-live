@@ -1774,3 +1774,25 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .am-vis-item .pm-av.mini{width:18px!important;height:18px!important;font-size:9px!important}
 .am-vis-name{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:72px!important}
 @media(max-width:640px){.am-vis{grid-template-columns:1fr!important}}
+
+/* Consentement geolocalisation au premier plan (fenetre modale) */
+#acctGeoConsentRow,#memberGeoConsentRow{display:none!important}
+#geoConsentModal{z-index:5000!important}
+#geoConsentModal .geo-modal-card{
+  width:min(520px,calc(100vw - 24px))!important;max-height:88dvh!important;overflow:auto!important;
+  background:#fff!important;border-radius:22px!important;padding:18px 20px 16px!important;
+  box-shadow:0 28px 70px rgba(10,42,107,.45)!important;border:2px solid #1668f2!important;
+}
+.geo-modal-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.geo-modal-head h3{margin:0;font-size:18px;color:#0a2a6b;flex:1}
+.geo-modal-ic{width:34px;height:34px;border-radius:50%;background:#eef5ff;display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.geo-modal-x{width:32px;height:32px;border-radius:50%;border:1px solid #dbe8ff;background:#eef5ff;color:#0a2a6b;font-size:14px;font-weight:900;display:grid;place-items:center;line-height:1}
+.geo-modal-country{margin:4px 0 2px;font-size:13px;color:#33507e}
+.geo-modal-law{margin:0 0 8px;font-size:12px;font-weight:800;color:#0a2a6b}
+.geo-modal-text{margin:0 0 10px;font-size:12.5px;line-height:1.55;color:#33507e;background:#f3f8ff;border:1px solid #dbe8ff;border-radius:12px;padding:10px 12px}
+.geo-modal-check{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:700;color:#0a2a6b;margin:4px 0 10px}
+.geo-modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.geo-modal-actions .primary-btn{padding:11px 18px}
+.geo-modal-actions .primary-btn:disabled{opacity:.45;cursor:not-allowed}
+.geo-modal-actions .ghost-btn{padding:11px 16px}
+@media(max-width:640px){.geo-modal-actions{flex-direction:column-reverse}.geo-modal-actions button{width:100%}}
