@@ -3818,9 +3818,11 @@ function openAgendaEventModal(dateKey, ev){
   state.agEditingId=ev?ev.id:null;
   $('#agEventModalTitle').textContent=ev ? (canEdit?'Modifier l’événement':'Événement') : 'Ajouter un événement';
   const cEl=$('#agEventCreator');
-  if(cEl){
-    if(ev){ cEl.textContent='👤 Créé par '+agEventCreatorName(ev); cEl.classList.remove('hidden'); }
-    else { cEl.classList.add('hidden'); cEl.textContent=''; }
+  if(cEl){ cEl.classList.add('hidden'); cEl.textContent=''; }
+  const chEl=$('#agEventCreatorHead');
+  if(chEl){
+    if(ev){ chEl.textContent='Événement créé par '+agEventCreatorName(ev); chEl.classList.remove('hidden'); }
+    else { chEl.classList.add('hidden'); chEl.textContent=''; }
   }
   const err=$('#agEventError'); if(err){ err.textContent=''; err.style.display='none'; }
   $('#agEventDate').value=(ev&&ev.date)||dateKey||agTodayKey();
