@@ -340,18 +340,39 @@ function showSysNotif(title, body){
   }catch(e){}
 }
 async function enablePushFromGesture(){
-  if(!('Notification' in window)){ updateSysNotifStatus(); toast('Notifications indisponibles','Ce navigateur ne prend pas en charge les notifications système.'); return; }
+  const btn=$('#btnSysNotif'), oldTxt=btn?btn.innerHTML:'';
+  const setBtn=t=>{ if(btn){ btn.disabled=true; btn.textContent=t; } };
+  const restore=()=>{ if(btn){ btn.disabled=false; btn.innerHTML=oldTxt; } };
+  if(!('Notification' in window)){ updateSysNotifStatus(); toast('Notifications indisponibles','Ce navigateur ne prend pas en charge les notifications système.'); return false; }
   let p=Notification.permission;
-  if(p==='default'){ try{ p=await Notification.requestPermission(); }catch(e){} }
+  if(p==='default'){
+    setBtn('⏳ Demande d’autorisation…');
+    try{ p=await Notification.requestPermission(); }catch(e){ toast('Demande impossible', e.message||'Autorisez les notifications dans le navigateur.'); }
+  }
   updateSysNotifStatus(); updateNotifPrompt();
-  if(p!=='granted'){ toast('Notifications refusées','Autorisez les notifications pour Zely Live dans les réglages du navigateur/Android.'); return; }
-  try{ await subscribePush(); }catch(e){}
+  if(p!=='granted'){
+    restore();
+    const st=$('#sysNotifStatus'); if(st) st.textContent='Notifications bloquées ✗ — dans Chrome : icône cadenas à gauche de l’adresse → Autorisations → Notifications → Autoriser.';
+    toast('🔔 Notifications bloquées', p==='denied'?'Ouvrez les paramètres du site (cadenas dans la barre d’adresse) → Notifications → Autoriser.':'Autorisation non accordée. Réessayez et choisissez « Autoriser ».');
+    return false;
+  }
+  setBtn('⏳ Abonnement push…');
+  const res=await subscribePush();
+  if(!res||!res.ok){
+    restore();
+    toast('⚠️ Abonnement push impossible', (res&&res.error&&res.error!=='permission')?res.error:'Vérifiez la connexion Internet puis réessayez.');
+    return false;
+  }
+  setBtn('⏳ Notification de test…');
   try{
     const reg=await navigator.serviceWorker.ready;
     await reg.showNotification('Zely Live — notifications activées',{body:'Vous recevrez ici les messages et alertes de votre famille.',icon:'/zely-icon-192.png',badge:'/zely-icon-192.png',tag:'zely-test-'+Date.now(),vibrate:[250,120,250],renotify:true,silent:false,data:{url:'/'}});
-  }catch(e){}
+  }catch(e){ toast('⚠️ Affichage test impossible', e.message||'Notification refusée par le système.'); }
   try{ localStorage.removeItem('zely_notif_dismiss'); }catch(e){}
+  restore();
+  const st=$('#sysNotifStatus'); if(st) st.textContent='Notifications activées ✓ · Push : abonné ✓ — vous recevrez les messages et alertes.';
   toast('🔔 Notifications activées','Vous recevrez les messages et alertes sur ce téléphone.');
+  return true;
 }
 function updateNotifPrompt(){
   const el=$('#notifPrompt'); if(!el) return;
@@ -2546,20 +2567,21 @@ async function checkAppUpdate(){
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkAppUpdate(); });
 async function subscribePush(){
-  if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
+  if(!authToken) return {ok:false,error:'Non connecté.'};
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=268',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=270',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
-    if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
-    if(Notification.permission!=='granted') return;
+    if(Notification.permission!=='granted') return {ok:false,error:'permission'};
     const {key}=await apiFetch('/api/push/key');
-    if(!key) return;
+    if(!key) return {ok:false,error:'Clé push serveur absente.'};
     let sub=await reg.pushManager.getSubscription();
     if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
     window._pushSubscribed=true;
     await apiFetch('/api/push/subscribe','POST',sub.toJSON());
-  }catch(e){}
+    return {ok:true,sub};
+  }catch(e){ return {ok:false,error:(e&&e.message)||String(e)}; }
 }
 function enterRealApp(message){
   $('#authGate').classList.add('hidden');
