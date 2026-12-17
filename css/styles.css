@@ -1512,3 +1512,17 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #bottomNav button span svg{width:17px!important;height:17px!important}
   #bottomNav #btnNavSos{font-size:10.5px!important}
 }
+
+/* Bouton Localisez-moi (image) sur la carte */
+#app.map-full #mapNav #btnLocateMe{
+  min-width:0!important;width:auto!important;padding:4px 5px!important;border-radius:20px!important;
+  background:#fff!important;border:none!important;box-shadow:none!important;gap:0!important;
+}
+#app.map-full #mapNav #btnLocateMe img{display:block;height:42px;width:auto;max-width:190px;object-fit:contain;border-radius:16px}
+#app.map-full #mapNav #btnLocateMe:hover{filter:brightness(1.03)}
+@media(max-width:600px){
+  #app.map-full #mapNav #btnLocateMe img{height:36px;max-width:160px}
+}
+@media(max-width:380px){
+  #app.map-full #mapNav #btnLocateMe img{height:32px;max-width:140px}
+}

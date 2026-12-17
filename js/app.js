@@ -1128,6 +1128,12 @@ $$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.
 $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
+$('#btnLocateMe').onclick=()=>{
+  const you=MEMBERS[0];
+  state.focusId='vous';
+  if(you&&you.pos) map.flyTo([you.pos.lat,you.pos.lng],16,{duration:.7});
+  locateRealNow(false);
+};
 $('#menuSos').onclick=()=>startSos();
 $('#menuSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#btnNavSos').onclick=()=>startSos();
@@ -1155,8 +1161,8 @@ $('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(
 /* ---------------- Modals ---------------- */
 function openModal(id){ $('#'+id).classList.remove('hidden'); }
 function closeModal(id){ $('#'+id).classList.add('hidden'); }
-$$('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
-$$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
+$$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else closeModal(b.dataset.close); });
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else m.classList.add('hidden'); } }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnHeaderSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
@@ -1559,6 +1565,11 @@ function setSmsHref(sel,kind){ const a=$(sel); if(a) a.href='sms:?&body='+encode
 
 /* SOS */
 let sosTimer=null;
+function cancelSos(){
+  if(sosTimer){ clearInterval(sosTimer); sosTimer=null; }
+  const m=$('#sosModal'); if(m) m.classList.add('hidden');
+  const c=$('#sosCountdown'); if(c) c.textContent='3';
+}
 function startSos(){
   setSmsHref('#smsFallbackLink','sos');
   openModal('sosModal'); let n=3; $('#sosCountdown').textContent=n;
