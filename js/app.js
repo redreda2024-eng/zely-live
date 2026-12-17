@@ -2727,6 +2727,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const accBtn=$('#gcAccept'); if(accBtn) accBtn.onclick=()=>{ if($('#gcCheck')&&$('#gcCheck').checked) resolveGeoConsent(true); };
   const refBtn=$('#gcRefuse'); if(refBtn) refBtn.onclick=()=>resolveGeoConsent(false);
   const clBtn=$('#gcClose'); if(clBtn) clBtn.onclick=()=>resolveGeoConsent(false);
+  const gm=$('#geoConsentModal'); if(gm) gm.addEventListener('click',e=>{ if(e.target===gm) resolveGeoConsent(false); });
 });
 
 let parentAuthMode='signup';
