@@ -1558,3 +1558,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .icon-btn,
   #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #btnCloseWindow{width:36px!important;height:36px!important;flex-basis:36px!important}
 }
+
+/* En-tete : reserver la place du X pour ne pas masquer la cloche */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar{padding-right:58px!important}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #btnHeaderBell{display:grid!important;visibility:visible!important}
