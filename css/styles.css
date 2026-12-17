@@ -1606,3 +1606,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .brand-version{font-size:10.5px;font-weight:800;color:#7a8a80;background:#eef3f1;border-radius:99px;padding:2px 8px;white-space:nowrap;align-self:center;margin-left:2px}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brand-logo{max-width:140px!important}
 @media(max-width:640px){.brand-version{font-size:9.5px;padding:2px 6px}}
+
+/* Version sous le logo (et non plus a cote) */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .logo{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:1px!important}
+.brand-version{align-self:flex-end!important;margin:0 2px 0 0!important;font-size:9.5px!important;padding:1px 7px!important;line-height:1.5!important}
