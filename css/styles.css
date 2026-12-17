@@ -1453,3 +1453,9 @@ html,body{background:#f4f8f5;color:var(--ink)}
   animation:orbitSpin 9.1s linear infinite;
 }
 @keyframes orbitSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* Splash : tete de lumiere - points de meme couleur bien visibles + vitesse +10% */
+.splash-orbit-ring i{animation-duration:8.27s!important}
+.splash-orbit-heads{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible;pointer-events:none}
+.orbit-head-green{fill:#4ade80;filter:drop-shadow(0 0 4px #4ade80) drop-shadow(0 0 9px #22c55e)}
+.orbit-head-blue{fill:#60a5fa;filter:drop-shadow(0 0 4px #60a5fa) drop-shadow(0 0 9px #3b82f6)}
