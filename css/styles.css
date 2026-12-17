@@ -1280,3 +1280,6 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #app.map-full #mapNav #btnMapPlus span{font-size:22px!important}
   #app.map-full #mapNav button span svg{width:22px!important;height:22px!important}
 }
+
+/* Le menu Plus reste affiche dans la barre du bas derriere la fenetre ouverte */
+#app.map-full:has(> #panel .view.active:not([data-view="accueil"])) #mapNav:has(#mapPlusMenu.open){display:flex!important;z-index:1100}

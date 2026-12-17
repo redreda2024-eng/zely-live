@@ -1111,7 +1111,7 @@ function switchView(name){
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
   $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
-  const mp=$('#mapPlusMenu'); if(mp) mp.classList.remove('open');
+  const mp=$('#mapPlusMenu'); if(mp&&name==='accueil') mp.classList.remove('open');
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
   if(name==='accueil'){ const you=MEMBERS[0]; const foc=state.focusId||state.selected; if(you&&you.real&&(!foc||foc==='vous')) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
