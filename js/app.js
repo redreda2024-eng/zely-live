@@ -148,7 +148,7 @@ function addTileLayer(stage){
 addTileLayer(0);
 
 const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {}, accCircles = {};
-let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null;
+let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null, histHoverLine = null;
 
 function avatarInner(m, forPin){
   // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon emoji-visage coloré (comme la capture fournie).
@@ -887,8 +887,7 @@ function renderHistOverlays(){
   }
   const fmtDurMs=ms=>{ const mn=Math.round(ms/60000); if(mn<1) return '<1 min'; if(mn<60) return mn+' min'; const h=Math.floor(mn/60), r=mn%60; return h+' h'+(r?' '+String(r).padStart(2,'0')+' min':''); };
   const fmtKmh=v=>v?Math.round(v)+' km/h':'—';
-  let hoverLine=null;
-  const clearHoverLine=()=>{ if(hoverLine){ map.removeLayer(hoverLine); hoverLine=null; } };
+  const clearHoverLine=()=>{ if(histHoverLine){ map.removeLayer(histHoverLine); histHoverLine=null; } };
   const detailEl=$('#histTripDetail');
   const showTripDetail=(tr,stayedMs)=>{
     if(!detailEl) return;
@@ -901,7 +900,7 @@ function renderHistOverlays(){
       (stayedMs!=null?'<div class="htd-row"><span>⏳ Temps resté à '+escHtml(tr.to)+'</span><b>'+fmtDurMs(stayedMs)+'</b></div>':'');
     clearHoverLine();
     const segPts=pts.slice(tr.i0||0,(tr.i1||0)+1).map(p=>[p.lat,p.lng]);
-    if(segPts.length>1) hoverLine=L.polyline(segPts,{color:'#1668f2',weight:6,opacity:.85}).addTo(map);
+    if(segPts.length>1) histHoverLine=L.polyline(segPts,{color:'#1668f2',weight:6,opacity:.85}).addTo(map);
   };
   const hideTripDetail=()=>{ if(detailEl) detailEl.classList.add('hidden'); clearHoverLine(); $$('.tl-trip').forEach(x=>x.classList.remove('active')); };
   shown.forEach((tr,idx)=>{
@@ -923,9 +922,11 @@ function renderHistOverlays(){
 }
 function clearHistTripHover(){
   const el=$('#histTripDetail'); if(el){ el.classList.add('hidden'); el.innerHTML=''; }
+  if(histHoverLine){ map.removeLayer(histHoverLine); histHoverLine=null; }
 }
 function exitHist(){
   state.histMode=false; state.histPlaying=false;
+  clearHistTripHover();
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
   $('#btnPlayHist').textContent='▶ Afficher sur carte';
   MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
