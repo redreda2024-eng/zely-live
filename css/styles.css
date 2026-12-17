@@ -1562,3 +1562,19 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* En-tete : reserver la place du X pour ne pas masquer la cloche */
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar{padding-right:58px!important}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #btnHeaderBell{display:grid!important;visibility:visible!important}
+
+/* Verifier une zone (Historique) */
+.hist-probe-row{display:flex;align-items:center;gap:10px;margin:8px 0 2px;flex-wrap:wrap}
+#btnProbeZone.active{background:#1668f2!important;color:#fff!important;border-color:#1668f2!important}
+#map.probing{cursor:crosshair}
+#probeHover{position:absolute;z-index:1500;pointer-events:none;background:rgba(10,42,107,.92);color:#fff;font-size:11.5px;font-weight:700;border-radius:10px;padding:5px 9px;max-width:230px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#probeCard{position:absolute;left:14px;bottom:96px;z-index:1500;width:min(320px,calc(100vw - 28px));background:#fff;border:1.5px solid #dbe8ff;border-radius:18px;box-shadow:0 14px 38px rgba(10,42,107,.28);padding:12px 14px 10px}
+#probeCard #probeClose{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid #dbe8ff;background:#eef5ff;color:#0a2a6b;font-size:12px;display:grid;place-items:center}
+#probeCard h4{margin:2px 30px 2px 0;font-size:15px;color:#0a2a6b}
+.probe-day{margin:0 0 6px;text-transform:capitalize}
+.probe-visit{display:flex;flex-direction:column;gap:1px;background:#eef5ff;border:1px solid #dbe8ff;border-left:4px solid #1668f2;border-radius:11px;padding:7px 9px;margin-bottom:6px;font-size:12px;color:#33507e}
+.probe-visit b{color:#0a2a6b;font-size:12.5px}
+.probe-none{font-size:12.5px;color:#5a718c;line-height:1.5;margin:2px 0}
+.probe-radius{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#0a2a6b;border-top:1px solid #e8f0fb;padding-top:8px}
+.probe-radius button{width:28px;height:28px;border-radius:50%;border:1.5px solid #cfe0ff;background:#eef5ff;color:#1668f2;font-size:15px;font-weight:900;line-height:1}
+.probe-pin span{display:block;width:18px;height:18px;border-radius:50%;background:#1668f2;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}

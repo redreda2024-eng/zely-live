@@ -873,8 +873,101 @@ function renderHistOverlays(){
     tl.appendChild(d);
   });
 }
+/* ---------- Verifier une zone : heures d'arrivee/depart sans suivre le deplacement ---------- */
+let probeMarker=null, probeCircle=null, probePt=null, probeRadius=300, probeHoverTimer=0;
+function probeVisits(pt, radius){
+  const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
+  const dayKey=state.histDay||histDayKey(new Date());
+  const maxMin=(state.histHour!=null?state.histHour:24)*60;
+  const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); return histDayKey(d)===dayKey && (d.getHours()*60+d.getMinutes()<=maxMin); });
+  const visits=[]; let inside=null;
+  pts.forEach(h=>{
+    const inn=haversine(h,pt)<=radius;
+    if(inn && !inside) inside={arr:new Date(h.t), dep:null};
+    if(!inn && inside){ inside.dep=new Date(h.t); visits.push(inside); inside=null; }
+  });
+  if(inside){ inside.dep=null; visits.push(inside); }
+  return {m, dayKey, visits, ptsCount:pts.length};
+}
+function probePlaceName(pt){
+  let best=null,bd=1e9;
+  for(const p of (places||[])){ const d=haversine(pt,p); if(d<bd){bd=d;best=p;} }
+  if(best && bd<Math.max(probeRadius,150)) return best.name;
+  const np=nearestPlaceName(pt.lat,pt.lng);
+  return np?np.name:null;
+}
+function fmtDur(ms){ const mn=Math.round(ms/60000); if(mn<1) return '<1 min'; if(mn<60) return mn+' min'; const h=Math.floor(mn/60), r=mn%60; return h+' h'+(r?' '+String(r).padStart(2,'0')+' min':''); }
+function showProbeCard(pt){
+  const {m,dayKey,visits}=probeVisits(pt,probeRadius);
+  const dayLabel=new Date(dayKey+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const name=probePlaceName(pt);
+  $('#probeTitle').textContent=name?('📍 '+name):'📍 Zone vérifiée';
+  const rv=$('#probeRadiusVal'); if(rv) rv.textContent=probeRadius>=1000?(probeRadius/1000)+' km':probeRadius+' m';
+  let html='<p class="hint probe-day">'+escHtml(m.fn||m.name)+' · '+escHtml(dayLabel)+'</p>';
+  if(!visits.length){
+    html+='<p class="probe-none">Aucune présence enregistrée ce jour-là dans cette zone ('+probeRadius+' m).</p>';
+  } else {
+    visits.slice(0,6).forEach((v,i)=>{
+      const depTxt=v.dep?fmtTime(v.dep):'encore présent à la dernière position ('+fmtTime(visits[i].arr)+')';
+      const durTxt=v.dep?fmtDur(v.dep-v.arr):'—';
+      html+='<div class="probe-visit"><b>Arrivée : '+fmtTime(v.arr)+'</b><span>Départ : '+escHtml(depTxt)+'</span><span>Temps sur place : '+durTxt+'</span></div>';
+    });
+    if(visits.length>1) html+='<p class="hint">'+visits.length+' passages ce jour-là.</p>';
+  }
+  const body=$('#probeBody'); if(body) body.innerHTML=html;
+  $('#probeCard').classList.remove('hidden');
+}
+function setProbePoint(pt){
+  probePt=pt;
+  if(probeMarker){ map.removeLayer(probeMarker); probeMarker=null; }
+  if(probeCircle){ map.removeLayer(probeCircle); probeCircle=null; }
+  probeMarker=L.marker([pt.lat,pt.lng],{icon:L.divIcon({className:'probe-pin',html:'<span></span>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
+  probeCircle=L.circle([pt.lat,pt.lng],{radius:probeRadius,color:'#1668f2',weight:2,fillColor:'#1668f2',fillOpacity:.10}).addTo(map);
+  showProbeCard(pt);
+}
+function startProbeZone(){
+  state.probeZone=true;
+  const b=$('#btnProbeZone'); if(b){ b.textContent='📍 Toucher la carte… (actif)'; b.classList.add('active'); }
+  const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.add('probing');
+  toast('📍 Vérifier une zone','Touchez un endroit X sur la carte : arrivée, départ et temps sur place s’afficheront.');
+}
+function stopProbeZone(){
+  state.probeZone=false;
+  const b=$('#btnProbeZone'); if(b){ b.textContent='📍 Vérifier une zone'; b.classList.remove('active'); }
+  const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.remove('probing');
+  const hov=$('#probeHover'); if(hov) hov.classList.add('hidden');
+}
+$('#btnProbeZone').onclick=()=>{ if(state.probeZone){ stopProbeZone(); const c=$('#probeCard'); if(c) c.classList.add('hidden'); if(probeMarker){map.removeLayer(probeMarker);probeMarker=null;} if(probeCircle){map.removeLayer(probeCircle);probeCircle=null;} } else startProbeZone(); };
+$('#probeClose').onclick=()=>{ $('#probeCard').classList.add('hidden'); if(probeMarker){map.removeLayer(probeMarker);probeMarker=null;} if(probeCircle){map.removeLayer(probeCircle);probeCircle=null;} stopProbeZone(); };
+$$('#probeCard [data-pr]').forEach(b=>b.onclick=()=>{
+  probeRadius=Math.max(50,Math.min(2000,probeRadius+(b.dataset.pr==='+'?100:-100)));
+  if(probePt){ if(probeCircle) probeCircle.setRadius(probeRadius); showProbeCard(probePt); }
+});
+map.on('click',e=>{
+  if(!state.probeZone||state.pickingPlace||state.pickingAddr) return;
+  setProbePoint({lat:e.latlng.lat,lng:e.latlng.lng});
+});
+map.on('mousemove',e=>{
+  if(!state.probeZone) return;
+  const now=Date.now(); if(now-probeHoverTimer<250) return; probeHoverTimer=now;
+  const pt={lat:e.latlng.lat,lng:e.latlng.lng};
+  const name=probePlaceName(pt);
+  const {visits}=probeVisits(pt,probeRadius);
+  const hov=$('#probeHover'); if(!hov) return;
+  hov.classList.remove('hidden');
+  const box=map.getSize();
+  hov.style.left='auto'; hov.style.right='auto';
+  hov.style.left=Math.min(box.x-10,e.originalEvent.offsetX+14)+'px';
+  hov.style.top=Math.min(box.y-10,e.originalEvent.offsetY+14)+'px';
+  hov.innerHTML=(name?'<b>'+escHtml(name)+'</b> · ':'')+(visits.length
+    ? 'arrivée '+fmtTime(visits[0].arr)+' · départ '+(visits[visits.length-1].dep?fmtTime(visits[visits.length-1].dep):'…')
+    : 'aucune présence ce jour-là');
+});
+map.on('mouseout',()=>{ const hov=$('#probeHover'); if(hov) hov.classList.add('hidden'); });
+
 function exitHist(){
   state.histMode=false; state.histPlaying=false;
+  if(state.probeZone) stopProbeZone();
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
   $('#btnPlayHist').textContent='▶ Afficher sur carte';
   MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
@@ -1117,6 +1210,7 @@ function switchView(name){
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
   if(name==='accueil'){ const you=MEMBERS[0]; const foc=state.focusId||state.selected; if(you&&you.real&&(!foc||foc==='vous')) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
+  if(name!=='historique' && state.probeZone){ stopProbeZone(); }
   else if(state.histMode && name!=='historique' && !state._keepHist){ exitHist(); }
   if(name==='agenda'){ renderAgenda(); loadAgendaEvents(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); loadAlertsServer(); }
