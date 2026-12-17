@@ -3264,9 +3264,10 @@ function syncAmButtons(){
   ['btnCreateMember','btnGenProv'].forEach(id=>{ const b=$('#'+id); if(b){ b.disabled=!ok; b.classList.toggle('am-disabled',!ok); } });
 }
 function initAmBirthday(){
-  const d=$('#amBirthDay'), m=$('#amBirthMonth'); if(!d||!m) return;
-  if(d.options.length<=1){ let h='<option value="">Jour</option>'; for(let i=1;i<=31;i++) h+=`<option value="${i}">${i}</option>`; d.innerHTML=h; }
-  if(m.options.length<=1){ const ms=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']; let h='<option value="">Mois</option>'; ms.forEach((n,i)=>{ h+=`<option value="${String(i+1).padStart(2,'0')}">${n}</option>`; }); m.innerHTML=h; }
+  const days=['amBirthDay','meBirthDay'], months=['amBirthMonth','meBirthMonth'];
+  const ms=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  days.forEach(id=>{ const d=$('#'+id); if(!d||d.options.length>1) return; let h='<option value="">Jour</option>'; for(let i=1;i<=31;i++) h+=`<option value="${i}">${i}</option>`; d.innerHTML=h; });
+  months.forEach(id=>{ const m=$('#'+id); if(!m||m.options.length>1) return; let h='<option value="">Mois</option>'; ms.forEach((n,i)=>{ h+=`<option value="${String(i+1).padStart(2,'0')}">${n}</option>`; }); m.innerHTML=h; });
 }
 initAmBirthday();
 function renderAmVisibility(){
@@ -3564,8 +3565,12 @@ function fillEditForm(f){
   $('#meTitleFor').textContent=f.title;
   setEditPhotoUI(f.photo);
   $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
-  const bdEl=$('#meBirthday'); if(bdEl) bdEl.value=f.birthday||'';
-  editInitialBirthday=bdEl?(bdEl.value||null):null;
+  const bdStr=String(f.birthday||'');
+  const bdM=bdStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const bdDayEl=$('#meBirthDay'), bdMonEl=$('#meBirthMonth');
+  if(bdDayEl) bdDayEl.value=bdM?String(+bdM[3]):'';
+  if(bdMonEl) bdMonEl.value=bdM?bdM[2]:'';
+  editInitialBirthday=bdM?bdStr:null;
   const bbEl=$('#meBirthdayBlock'); if(bbEl) bbEl.classList.toggle('hidden', !!(editingTarget&&editingTarget.kind==='invite'));
   const sexeRadio=document.querySelector(`input[name="meSexeR"][value="${CSS.escape(f.sexe||'')}"]`)||document.querySelector('input[name="meSexeR"][value=""]'); if(sexeRadio) sexeRadio.checked=true;
   syncSexeBtn(); const sl0=$('#meSexeList'); if(sl0) sl0.classList.add('hidden'); const sb0=$('#meSexeBtn'); if(sb0) sb0.textContent=sb0.textContent.replace(/[▴▾]\s*$/,'').trim()+' ▾';
@@ -3838,7 +3843,14 @@ $('#btnSaveMemberEdit').onclick=async()=>{
   const fn=prenom||nom||'Membre', name=[prenom,nom].filter(Boolean).join(' ')||fn;
   if(authToken){
     try{
-      const bdNow=$('#meBirthday')?($('#meBirthday').value||null):null;
+      const bdD=$('#meBirthDay')?$('#meBirthDay').value:'', bdMo=$('#meBirthMonth')?$('#meBirthMonth').value:'';
+      if((bdD&&!bdMo)||(!bdD&&bdMo)){ authError('#meError','Date de naissance : choisissez le jour ET le mois (ou laissez vide).'); return; }
+      let bdNow=null;
+      if(bdD&&bdMo){
+        const prevY=(editInitialBirthday&&/^\d{4}/.test(editInitialBirthday))?editInitialBirthday.slice(0,4):'0000';
+        const yr=(prevY&&prevY!=='0000')?prevY:'0000';
+        bdNow=yr+'-'+bdMo+'-'+String(bdD).padStart(2,'0');
+      }
       const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
       // N'envoyer la date de naissance que si elle a ete modifiee (evite qu'une fiche restee ouverte ecrase la valeur serveur)
       if(bdNow!==editInitialBirthday) payload.birthday=bdNow;

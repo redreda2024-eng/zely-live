@@ -2124,3 +2124,7 @@ h2,h3{letter-spacing:-.2px}
   #membersViewList .member-card{padding:8px 10px!important}
   #membersViewList .member-card .m-avatar{width:40px!important;height:40px!important;flex-basis:40px}
 }
+
+/* Fiche membre : date de naissance jour + mois uniquement */
+.me-bday-row{display:flex!important;gap:8px!important;margin-top:4px!important}
+.me-bday-row select{flex:1!important;min-width:0!important}
