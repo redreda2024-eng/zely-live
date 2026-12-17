@@ -1122,9 +1122,14 @@ function switchView(name){
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
 }
-$$('#bottomNav button').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
-$('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.toggle('open'); };
+$$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView('menu'); };
+$('#menuSos').onclick=()=>startSos();
+$('#menuSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
+$('#btnNavSos').onclick=()=>startSos();
+$('#btnNavSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); };
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
@@ -2289,7 +2294,7 @@ function enterRealApp(message){
   startRealSync();
   subscribePush();
   setTimeout(()=>hideSplash(),900);
-  try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','agenda','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
+  try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','agenda','menu','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
   setTimeout(()=>{ const y=MEMBERS[0]; if(!(y.real||y._addrCentered)) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);

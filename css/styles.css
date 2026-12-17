@@ -1329,3 +1329,54 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #app.map-full #mapNav button{min-width:0!important;padding:5px 1px!important;font-size:9.5px!important;gap:2px!important;border-radius:12px!important}
   #app.map-full #mapNav button.active{background:#dbe9ff!important;color:#1668f2!important}
 }
+
+/* ===== v203 : fenetre Menu (via +) + meme taille/place pour toutes les fenetres + barre bas 8 entrees ===== */
+#app.map-full #mapNav #mapPlusMenu,
+#app.map-full #mapNav #mapPlusMenu.open{display:none!important}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+  width:min(560px,94vw)!important;height:min(640px,88dvh)!important;
+  top:50%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;
+}
+/* Vue Menu */
+.menu-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.menu-card{display:flex;align-items:center;gap:11px;width:100%;background:#fff;border:1px solid #e6efe9;border-radius:14px;padding:9px 11px;text-align:left;color:#16241d;box-shadow:0 1px 5px rgba(15,60,35,.05);font-family:Poppins,Nunito,sans-serif}
+.menu-card:hover{background:#f4fbf6;border-color:#cfe6d8}
+.menu-ic{width:32px;height:32px;border-radius:50%;background:#d9f6e2;color:#0f7a3f;display:grid;place-items:center;flex:0 0 auto;font-size:10px;font-weight:900}
+.menu-ic svg{width:17px;height:17px;display:block}
+.menu-txt{flex:1;min-width:0;font-weight:500;font-size:15px}
+.menu-chev{color:#0aa877;font-size:20px;font-weight:800;line-height:1}
+.menu-card.menu-sos{background:#fdeeee;border-color:#f6c6c6;color:#d31f2d}
+.menu-card.menu-sos .menu-ic{background:#e63946;color:#fff}
+.menu-card.menu-sos .menu-chev{color:#e63946}
+/* Agenda dans la fenetre standard */
+.ag-layout{grid-template-columns:1fr!important}
+.ag-side{order:2}
+#agUpcoming{max-height:190px;overflow-y:auto}
+.ag-nav strong{min-width:120px}
+.ag-grid.mode-week .ag-cell{min-height:130px}
+/* Barre du bas : 8 entrees (Carte, Membres, Lieux, Messages, Agenda, Historique, SOS, Parametres) */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{
+  display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:2px!important;
+  margin:6px 8px 8px!important;padding:5px 4px calc(5px + env(safe-area-inset-bottom))!important;
+  background:#fff!important;border:1.5px solid #dbe8ff!important;border-radius:20px!important;
+  box-shadow:0 8px 22px rgba(22,104,242,.14)!important;
+}
+#bottomNav button{
+  border:2px solid transparent!important;border-radius:12px!important;
+  padding:4px 0!important;font-size:9px!important;font-weight:800!important;
+  color:#12325e!important;background:transparent!important;box-shadow:none!important;
+  gap:3px!important;min-width:0;overflow:visible;line-height:1.15;white-space:nowrap;text-align:center;
+}
+#bottomNav button span{width:25px!important;height:25px!important;border-radius:50%!important;background:#d9f6e2!important;color:#0f7a3f!important;display:grid!important;place-items:center!important;font-size:9px!important;line-height:1!important}
+#bottomNav button span svg{width:14px!important;height:14px!important}
+#bottomNav button.active{background:#f4f8ff!important;border-color:#0a2a6b!important;color:#0a2a6b!important;box-shadow:none!important}
+#bottomNav button.active span{background:#d9f6e2!important;color:#0f7a3f!important}
+#bottomNav #btnNavSos{color:#d31f2d!important;font-size:8.5px!important}
+#bottomNav #btnNavSos span{background:#e63946!important;color:#fff!important;font-weight:900!important}
+#bottomNav #btnNavSos.active{border-color:#e63946!important;background:#fdeeee!important}
+#bottomNav #btnNavSettings{font-size:8.5px!important}
+@media(max-width:420px){
+  #bottomNav button{font-size:8px!important}
+  #bottomNav button span{width:22px!important;height:22px!important}
+  #bottomNav button span svg{width:12px!important;height:12px!important}
+}
