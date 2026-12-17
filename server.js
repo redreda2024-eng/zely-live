@@ -85,10 +85,12 @@ function zelyNowParts(){
 }
 function hmMin(hm){ const [h,m]=String(hm||'00:00').split(':').map(Number); return h*60+m; }
 function dueWindow(timeStr, hm){ const t=hmMin(timeStr), n=hmMin(hm); return n>=t && n<t+10; } // fenetre 10 min (rattrapage)
-/* 🎂 Anniversaires : notification a 10h (heure du Maroc) le jour de l'anniversaire de chaque membre. */
+/* 🎂 Anniversaires : notification a partir de 10h (heure du Maroc) le jour J,
+   avec rattrapage toute la journee (jusqu'a 22h) si le serveur etait arrete a 10h. */
 function birthdayReminders(){
   const {date,hm}=zelyNowParts();
-  if(!dueWindow('10:00',hm)) return;
+  const n=hmMin(hm);
+  if(n<hmMin('10:00')||n>=hmMin('22:00')) return;
   let changed=false;
   (DB.accounts||[]).forEach(a=>{
     if(!a.birthday||String(a.birthday).slice(5)!==date.slice(5)) return;
@@ -96,14 +98,74 @@ function birthdayReminders(){
     if(DB.reminderSent[key]) return;
     DB.reminderSent[key]=Date.now(); changed=true;
     const name=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
-    sendPushCircle(a.circleId,JSON.stringify({title:'🎂 Anniversaire',body:name+' fête son anniversaire aujourd’hui !',url:'/?view=membres',tag:key}));
+    const audience=(DB.accounts||[]).filter(x=>x.circleId===a.circleId).map(x=>x.id);
+    // Notif dans l'app (Alertes) pour chaque membre + push a tous les abonnes du cercle.
+    audience.forEach(id=>pushAlert(a.circleId,'birthday','🎂 Anniversaire',name+' fête son anniversaire aujourd’hui !',{accountId:id}));
+    if(webpush){
+      const payload=JSON.stringify({title:'🎂 Anniversaire',body:name+' fête son anniversaire aujourd’hui !',url:'/?view=membres',tag:key});
+      audience.forEach(id=>{ (DB.subs[id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+        if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+      })); });
+    }
   });
   const cut=Date.now()-60*864e5;
   Object.keys(DB.reminderSent).forEach(k=>{ if(DB.reminderSent[k]<cut){ delete DB.reminderSent[k]; changed=true; } });
   if(changed) saveDB();
 }
+/* 📅 Rappels d'evenements d'agenda : a l'heure choisie (0/15min/1h/1jour avant),
+   interpretes en heure du Maroc (Africa/Casablanca), avec rattrapage limite. */
+function casaEpoch(dateStr,timeStr){
+  const [y,mo,d]=String(dateStr).split('-').map(Number);
+  const [h,mi]=String(timeStr||'00:00').split(':').map(Number);
+  if(!y||!mo||!d) return NaN;
+  let t=Date.UTC(y,mo-1,d,h||0,mi||0);
+  for(let i=0;i<3;i++){
+    const parts={};
+    new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(t)).forEach(x=>{ if(x.type!=='literal') parts[x.type]=x.value; });
+    if(parts.hour==='24') parts.hour='00';
+    const wallAsUTC=Date.UTC(+parts.year,+parts.month-1,+parts.day,+parts.hour,+parts.minute);
+    const diff=t-wallAsUTC; // decalage Casablanca par rapport a UTC a cet instant
+    const want=Date.UTC(y,mo-1,d,h||0,mi||0);
+    const nt=want-diff;
+    if(nt===t) break;
+    t=nt;
+  }
+  return t;
+}
+function eventReminders(){
+  if(!DB.events||!DB.events.length) return;
+  const now=Date.now();
+  let changed=false;
+  (DB.events||[]).forEach(ev=>{
+    if(ev.reminder==null) return;
+    const evEpoch=casaEpoch(ev.date,ev.time);
+    if(!Number.isFinite(evEpoch)) return;
+    const target=evEpoch-(+ev.reminder)*60000;
+    const end=(+ev.reminder>0)?evEpoch+30*60000:evEpoch+60*60000;
+    if(now<target||now>=end) return;
+    const key='evrem:'+ev.id+':'+ev.date+'T'+ev.time+':'+ev.reminder;
+    if(DB.reminderSent[key]) return;
+    DB.reminderSent[key]=now; changed=true;
+    const members=(DB.accounts||[]).filter(x=>x.circleId===ev.circleId);
+    const vis=new Set(ev.visibleTo==='all'?members.map(x=>x.id):(Array.isArray(ev.visibleTo)?ev.visibleTo:[]));
+    if(ev.createdBy) vis.add(ev.createdBy);
+    const audience=members.filter(x=>vis.has(x.id)).map(x=>x.id);
+    const when=(+ev.reminder===0)?'maintenant':(+ev.reminder>=1440?'dans 1 jour':(+ev.reminder>=60?'dans 1 heure':'dans '+ev.reminder+' minutes'));
+    const body=ev.title+' — '+when+' ('+String(ev.time).slice(0,5)+')';
+    const payload=JSON.stringify({title:'📅 Rappel '+ev.title,body,url:'/?view=agenda',tag:key});
+    audience.forEach(id=>{
+      pushAlert(ev.circleId,'event','📅 '+ev.title,body,{accountId:id,eventId:ev.id});
+      (DB.subs[id]||[]).forEach(sub=>{ if(webpush) webpush.sendNotification(sub,payload).catch(err=>{
+        if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+      }); });
+    });
+  });
+  if(changed) saveDB();
+}
 setInterval(birthdayReminders,60*1000);
+setInterval(eventReminders,30*1000);
 setTimeout(birthdayReminders,5000);
+setTimeout(eventReminders,6000);
 
 /* Chien de garde : un membre suivi qui n'émet plus de position (téléphone fermé/veille)
    génère une alerte « Aucun signal » — sinon un départ de la maison passe inaperçu. */
