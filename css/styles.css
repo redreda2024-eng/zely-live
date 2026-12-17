@@ -1526,3 +1526,35 @@ html,body{background:#f4f8f5;color:var(--ink)}
 @media(max-width:380px){
   #app.map-full #mapNav #btnLocateMe img{height:32px;max-width:140px}
 }
+
+/* En-tete commun a toutes les fenetres du menu : logo + engrenage + cloche + X alignes */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar{
+  background:#fff!important;border-bottom:1px solid var(--line)!important;border-radius:24px 24px 0 0!important;
+  display:flex!important;align-items:center!important;gap:8px!important;
+  padding:10px 14px!important;min-height:58px!important;
+}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .icon-btn{
+  width:38px!important;height:38px!important;flex:0 0 38px!important;
+  display:grid!important;place-items:center!important;
+  background:#fff!important;border:1.5px solid #dfe5e3!important;color:#0b4f3a!important;
+  border-radius:50%!important;box-shadow:0 2px 8px rgba(11,61,46,.10)!important;
+  margin:0!important;padding:0!important;line-height:0!important;align-self:center!important;
+}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .icon-btn svg{
+  width:20px!important;height:20px!important;display:block!important;margin:0!important;
+}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .logo{align-items:center!important}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brand-logo{height:40px!important;max-width:170px!important;padding:2px 6px!important;align-self:center!important}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #btnCloseWindow{
+  display:grid!important;position:absolute!important;top:10px!important;right:10px!important;z-index:20!important;
+  width:38px!important;height:38px!important;flex:0 0 38px!important;
+  background:#eef7f2!important;color:#0b4f3a!important;border:1.5px solid #dfe5e3!important;
+  border-radius:50%!important;box-shadow:0 2px 8px rgba(11,61,46,.10)!important;
+  place-items:center!important;font-size:16px!important;line-height:1!important;padding:0!important;margin:0!important;
+}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #btnCloseWindow:hover{background:#e3f5e9!important}
+@media(max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brand-logo{height:34px!important;max-width:135px!important}
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .icon-btn,
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #btnCloseWindow{width:36px!important;height:36px!important;flex-basis:36px!important}
+}
