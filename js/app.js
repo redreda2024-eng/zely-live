@@ -48,7 +48,7 @@ const OBJECTS = [];
 
 /* ---------------- État ---------------- */
 const state = {
-  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100, histDay:null, histHour:24,
+  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100, histDay:null, histHour:24, histHourStart:0,
   bubble:null, // {radiusKm, expiresAt}
   alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', reply:null, settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
@@ -753,6 +753,21 @@ function syncMarkers(){
 /* ---------------- Historique ---------------- */
 const histSel=$('#histMember');
 function histDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function histResetHours(){
+  state.histHourStart=0; state.histHour=24; state.histIdx=100;
+  const rs=$('#histRangeStart'); if(rs) rs.value=0;
+  const r=$('#histRange'); if(r) r.value=24;
+  const sv=$('#histHourStartVal'); if(sv) sv.textContent='0 h';
+  const hv=$('#histHourVal'); if(hv) hv.textContent='24 h';
+  const sum=$('#histHourSummary'); if(sum) sum.textContent='0 h → 24 h';
+}
+function histHourRange(){
+  let a=+((state.histHourStart!=null)?state.histHourStart:0);
+  let b=+((state.histHour!=null)?state.histHour:24);
+  if(!(a>=0)) a=0; if(!(b>=0)) b=24;
+  if(a>b){ const t=a; a=b; b=t; }
+  return {start:a, end:b, startMin:a*60, endMin:b*60};
+}
 function renderHistDays(){
   const wrap=$('#histDays'); if(!wrap) return;
   if(!state.histDay) state.histDay=histDayKey(new Date());
@@ -770,8 +785,7 @@ function renderHistDays(){
   wrap.innerHTML=chips.join('');
   wrap.querySelectorAll('[data-day]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();
-    state.histDay=b.dataset.day; state.histHour=24; state.histIdx=100;
-    const r=$('#histRange'); if(r) r.value=24; const hv=$('#histHourVal'); if(hv) hv.textContent='24 h';
+    state.histDay=b.dataset.day; histResetHours();
     renderHistDays(); renderHistOverlays();
   });
 }
@@ -789,11 +803,12 @@ function renderHistOverlays(){
   if(!state.histMode) return;
   const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
   const dayKey=state.histDay||histDayKey(new Date());
-  const maxMin=(state.histHour!=null?state.histHour:24)*60;
+  const hr=histHourRange();
   const dayPts=m.history.filter(h=>{
     const d=new Date(h.t);
     if(histDayKey(d)!==dayKey) return false;
-    return d.getHours()*60+d.getMinutes()<=maxMin;
+    const mins=d.getHours()*60+d.getMinutes();
+    return mins>=hr.startMin && mins<=hr.endMin;
   });
   // Points du jour : dedupliques (meme instant) et tries chronologiquement (affichage stable)
   const seenT=new Set();
@@ -855,7 +870,7 @@ function renderHistOverlays(){
     ? dayLabel+' · aucune position enregistrée'
     : (p&&p.t
       ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
-      : dayLabel+' · '+(state.histHour!=null?state.histHour:24)+' h');
+      : dayLabel+' · '+hr.start+' h – '+hr.end+' h');
   const todayPts=pts;
   let dist=0, walkDist=0;
   for(let i=1;i<todayPts.length;i++){
@@ -872,8 +887,9 @@ function renderHistOverlays(){
   $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>${dayKey===histDayKey(new Date())?'aujourd’hui':dayLabel.toLowerCase()}</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
   // Trajets de la journee, limites au jour choisi et aux heures selectionnees
   const tl=$('#histTimeline');
-  const hourShown=state.histHour!=null?state.histHour:24;
-  tl.innerHTML=`<h3 class="section-title">Trajets du ${dayLabel}<small class="tl-range"> · 0 h – ${hourShown} h</small></h3>`;
+  const hourShown=hr.end;
+  const hourStartShown=hr.start;
+  tl.innerHTML=`<h3 class="section-title">Trajets du ${dayLabel}<small class="tl-range"> · ${hourStartShown} h – ${hourShown} h</small></h3>`;
   if(!pts.length){
     const empty=document.createElement('div'); empty.className='tl-empty';
     empty.textContent='Aucune position enregistrée sur ce jour / cette plage horaire.';
@@ -1756,7 +1772,7 @@ $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); to
 $('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
 /* Historique contrôles */
-histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); state.histHour=24; state.histIdx=100; renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
+histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); histResetHours(); renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
 async function loadHistoryForSelected(){
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||null;
   if(!m||!m.serverId||!authToken) return;
@@ -1766,9 +1782,22 @@ async function loadHistoryForSelected(){
     m.history=(history||[]).map(h=>({lat:h.lat,lng:h.lng,t:new Date(h.t)})).sort((a,b)=>new Date(a.t)-new Date(b.t));
     fillHistMembers(); renderHistOverlays();
   }catch(e){}
-}$('#histRange').oninput=e=>{
-  state.histHour=+e.target.value; state.histIdx=100;
-  const hv=$('#histHourVal'); if(hv) hv.textContent=state.histHour+' h';
+}$('#histRangeStart').oninput=e=>{
+  let v=+e.target.value;
+  const end=+((state.histHour!=null)?state.histHour:24);
+  if(v>end){ v=end; e.target.value=end; }
+  state.histHourStart=v; state.histIdx=100;
+  const sv=$('#histHourStartVal'); if(sv) sv.textContent=v+' h';
+  const sum=$('#histHourSummary'); if(sum) sum.textContent=v+' h → '+end+' h';
+  renderHistOverlays();
+};
+$('#histRange').oninput=e=>{
+  let v=+e.target.value;
+  const start=+((state.histHourStart!=null)?state.histHourStart:0);
+  if(v<start){ v=start; e.target.value=start; }
+  state.histHour=v; state.histIdx=100;
+  const hv=$('#histHourVal'); if(hv) hv.textContent=v+' h';
+  const sum=$('#histHourSummary'); if(sum) sum.textContent=start+' h → '+v+' h';
   renderHistOverlays();
 };
 $('#btnPlayHist').onclick=()=>{
@@ -1787,8 +1816,8 @@ $('#btnPlayHist').onclick=()=>{
     renderHistOverlays();
     if(!m) return;
     const dayKey=state.histDay||histDayKey(new Date());
-    const maxMin=(state.histHour!=null?state.histHour:24)*60;
-    const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); return histDayKey(d)===dayKey && d.getHours()*60+d.getMinutes()<=maxMin; });
+    const hr=histHourRange();
+    const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); const mins=d.getHours()*60+d.getMinutes(); return histDayKey(d)===dayKey && mins>=hr.startMin && mins<=hr.endMin; });
     if(pts.length>1){
       try{ map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{padding:[50,50],animate:false}); }catch(e){}
     } else if(pts.length===1){
