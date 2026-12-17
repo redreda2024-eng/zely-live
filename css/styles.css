@@ -1386,3 +1386,20 @@ html,body{background:#f4f8f5;color:var(--ink)}
 @media(max-width:600px){
   #app.map-full #mapNav button{min-width:85px!important;padding:8px 14px!important}
 }
+
+/* Telephone : barre du menu lisible en 4 colonnes x 2 lignes */
+@media (max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px 4px!important;align-items:center!important;
+    padding:7px 6px calc(7px + env(safe-area-inset-bottom))!important;margin:6px 8px 8px!important;border-radius:18px!important;
+  }
+  #bottomNav button{
+    font-size:11px!important;padding:5px 2px!important;gap:3px!important;line-height:1.15!important;
+    align-self:center!important;max-width:100%!important;
+  }
+  #bottomNav button span{width:28px!important;height:28px!important;font-size:10px!important}
+  #bottomNav button span svg{width:16px!important;height:16px!important}
+  #bottomNav #btnNavSos{font-size:10px!important}
+  #bottomNav #btnNavSettings{font-size:10.5px!important}
+  #bottomNav button.active{border-radius:12px!important}
+}
