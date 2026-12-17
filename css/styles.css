@@ -1800,3 +1800,12 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Consentement geolocalisation : AU-DESSUS de l'ecran de connexion (#authGate z-index 5000) */
 #geoConsentModal{z-index:7000!important;display:grid!important}
 #geoConsentModal.hidden{display:none!important}
+
+/* Agenda : createur affiche + fiche lecture seule pour les personnes choisies */
+.ag-chip-by{font-size:9px;font-weight:700;opacity:.72;white-space:nowrap}
+.ag-event-creator{margin:2px 0 8px;font-size:12.5px;font-weight:800;color:#0a2a6b;background:#eef5ff;border:1px solid #dbe8ff;border-radius:10px;padding:6px 10px}
+.ag-modal-card.ag-readonly .ag-field input:disabled,
+.ag-modal-card.ag-readonly .ag-field select:disabled{opacity:1!important;color:#12325e!important;-webkit-text-fill-color:#12325e!important;background:#f4f8ff!important;cursor:default!important}
+.ag-modal-card.ag-readonly .ag-vis-member input:disabled{cursor:default!important}
+.ag-modal-card.ag-readonly .ag-color:disabled{cursor:default!important}
+.ag-modal-card.ag-readonly .ag-del{display:none!important}

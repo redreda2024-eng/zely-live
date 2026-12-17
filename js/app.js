@@ -3681,6 +3681,18 @@ function agEventVisible(ev){
   if(Array.isArray(ev.visibleTo)) return ev.createdBy===me || ev.visibleTo.includes(me) || ev.visibleTo.includes(agMemberAcct(MEMBERS[0]));
   return true;
 }
+function agEventCreatorName(ev){
+  if(!ev) return '';
+  if(ev.createdByName) return ev.createdByName;
+  const m=MEMBERS.find(x=>x.serverId&&x.serverId===ev.createdBy);
+  return m?(m.name||m.fn||'Membre'):'Membre';
+}
+function agCanEditEvent(ev){
+  if(!authToken) return true;
+  if(!ev) return true;
+  const me=state.myAccountId||(MEMBERS[0]&&MEMBERS[0].serverId)||'';
+  return !!ev.createdBy && ev.createdBy===me;
+}
 async function loadAgendaEvents(){
   if(!authToken) return;
   try{
@@ -3741,7 +3753,10 @@ function renderAgenda(){
   grid.innerHTML=days.map(d=>{
     const key=agKey(d); const evs=byDay(key);
     const other=mode==='month' && d.getMonth()!==cur.getMonth();
-    const chips=evs.slice(0,3).map(ev=>`<span class="ag-chip${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}">${escHtml(ev.title)}</span>`).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
+    const chips=evs.slice(0,3).map(ev=>{
+      const by=ev.virtual?'':' <small class="ag-chip-by">· '+escHtml(String(agEventCreatorName(ev)).split(/\s+/)[0])+'</small>';
+      return `<span class="ag-chip${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}" title="${escHtml(ev.title)}${ev.virtual?'':' — Créé par '+escHtml(agEventCreatorName(ev))}">${escHtml(ev.title)}${by}</span>`;
+    }).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
     return `<div class="ag-cell${other?' other':''}${key===today?' today':''}" data-date="${key}" role="button" tabindex="0" title="Ajouter un événement le ${d.toLocaleDateString('fr-FR')}"><span class="ag-daynum">${d.getDate()}</span><div class="ag-events">${chips}</div></div>`;
   }).join('');
   grid.querySelectorAll('.ag-chip').forEach(ch=>ch.onclick=e=>{
@@ -3780,7 +3795,8 @@ function renderAgenda(){
         const d=agParseKey(ev.date);
         const day=d.toLocaleDateString('fr-FR',{day:'2-digit'});
         const mon=d.toLocaleDateString('fr-FR',{month:'short'});
-        return `<button type="button" class="ag-up-item${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}"><span class="ag-up-date"><b>${day}</b><small>${mon}</small></span><span class="ag-up-main"><strong>${escHtml(ev.title)}</strong><small>${ev.virtual?'Toute la journée':escHtml(ev.time)}</small></span><span class="ag-up-chev">›</span></button>`;
+        const byTxt=ev.virtual?'':(' · Créé par '+escHtml(agEventCreatorName(ev)));
+        return `<button type="button" class="ag-up-item${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}"><span class="ag-up-date"><b>${day}</b><small>${mon}</small></span><span class="ag-up-main"><strong>${escHtml(ev.title)}</strong><small>${ev.virtual?'Toute la journée':escHtml(ev.time)}${byTxt}</small></span><span class="ag-up-chev">›</span></button>`;
       }).join('');
       up.querySelectorAll('.ag-up-item').forEach(b=>b.onclick=()=>{
         const ev=upcoming.find(x=>x.id===b.dataset.ev);
@@ -3797,8 +3813,15 @@ function renderAgenda(){
   }
 }
 function openAgendaEventModal(dateKey, ev){
+  const canEdit=!ev || agCanEditEvent(ev);
+  state.agReadOnly=!!ev && !canEdit;
   state.agEditingId=ev?ev.id:null;
-  $('#agEventModalTitle').textContent=ev?'Modifier l’événement':'Ajouter un événement';
+  $('#agEventModalTitle').textContent=ev ? (canEdit?'Modifier l’événement':'Événement') : 'Ajouter un événement';
+  const cEl=$('#agEventCreator');
+  if(cEl){
+    if(ev){ cEl.textContent='👤 Créé par '+agEventCreatorName(ev); cEl.classList.remove('hidden'); }
+    else { cEl.classList.add('hidden'); cEl.textContent=''; }
+  }
   const err=$('#agEventError'); if(err){ err.textContent=''; err.style.display='none'; }
   $('#agEventDate').value=(ev&&ev.date)||dateKey||agTodayKey();
   $('#agEventTime').value=(ev&&ev.time)||'09:00';
@@ -3806,7 +3829,11 @@ function openAgendaEventModal(dateKey, ev){
   $('#agEventReminder').value=(ev&&ev.reminder!=null)?String(ev.reminder):'';
   state.agColor=(ev&&ev.color)||'#1668f2';
   $$('.ag-color').forEach(b=>b.classList.toggle('active',String(b.dataset.color).toLowerCase()===state.agColor.toLowerCase()));
-  const del=$('#btnAgendaDelete'); if(del) del.classList.toggle('hidden',!ev);
+  const del=$('#btnAgendaDelete'); if(del) del.classList.toggle('hidden',!ev || !canEdit);
+  const save=$('#btnAgendaSave'); if(save) save.classList.toggle('hidden',!canEdit);
+  const cancel=$('#agEventModalCancel');
+  if(cancel) cancel.textContent=canEdit?'✕ Annuler':'✕ Fermer';
+  ['#agEventDate','#agEventTime','#agEventTitle','#agEventReminder'].forEach(sel=>{ const el=$(sel); if(el) el.disabled=!canEdit; });
   const memWrap=$('#agEventMembers');
   const mems=agVisibleMembers();
   // Nouvel evenement : aucun membre coche par defaut -> il faut choisir explicitement qui voit l'evenement
@@ -3816,14 +3843,21 @@ function openAgendaEventModal(dateKey, ev){
     memWrap.innerHTML=mems.map(m=>{
       const aid=agMemberAcct(m);
       const checked=all || (visSet?visSet.has(aid):false);
-      return `<label class="ag-vis-member"><input type="checkbox" class="ag-vis-check" data-account="${escHtml(aid)}"${checked?' checked':''}><span class="ag-vis-av m-avatar" style="--c:${m.color||'#2563eb'}">${avatarInner(m)}</span><span class="ag-vis-name">${escHtml(m.fn||m.name||'Membre')}</span></label>`;
+      return `<label class="ag-vis-member"><input type="checkbox" class="ag-vis-check" data-account="${escHtml(aid)}"${checked?' checked':''}${canEdit?'':' disabled'}><span class="ag-vis-av m-avatar" style="--c:${m.color||'#2563eb'}">${avatarInner(m)}</span><span class="ag-vis-name">${escHtml(m.fn||m.name||'Membre')}</span></label>`;
     }).join('');
   }
-  $('#agEventAll').checked=all;
+  const allChk=$('#agEventAll'); if(allChk){ allChk.checked=all; allChk.disabled=!canEdit; }
+  $$('.ag-color').forEach(b=>b.disabled=!canEdit);
+  const modalCard=document.querySelector('#agendaEventModal .ag-modal-card'); if(modalCard) modalCard.classList.toggle('ag-readonly',!canEdit);
   openModal('agendaEventModal');
-  setTimeout(()=>{ const t=$('#agEventTitle'); if(t) t.focus(); },80);
+  if(canEdit) setTimeout(()=>{ const t=$('#agEventTitle'); if(t) t.focus(); },80);
 }
 async function saveAgendaEvent(){
+  if(state.agReadOnly){ return; }
+  if(state.agEditingId){
+    const cur=state.agEvents.find(e=>e.id===state.agEditingId);
+    if(cur && !agCanEditEvent(cur)){ const el=$('#agEventError'); if(el){ el.textContent='Seul le créateur peut modifier cet événement.'; el.style.display='block'; } return; }
+  }
   const date=$('#agEventDate').value, time=$('#agEventTime').value, title=$('#agEventTitle').value.trim();
   const errEl=$('#agEventError');
   const showErr=m=>{ if(errEl){ errEl.textContent=m; errEl.style.display='block'; } };

@@ -716,8 +716,10 @@ async function handleApi(req,res,url){
     }
     /* Agenda familial : evenements par cercle, visibles par tous ou par membres choisis. */
     if(req.method==='GET' && route==='/api/events'){
+      const nameOf=id=>{ const a=(DB.accounts||[]).find(x=>x.id===id); return a?([a.prenom,a.nom].filter(Boolean).join(' ')||'Membre'):'Membre'; };
       const list=(DB.events||[]).filter(e=>e.circleId===me.circleId &&
-        (e.visibleTo==='all' || e.createdBy===me.id || (Array.isArray(e.visibleTo)&&e.visibleTo.includes(me.id))));
+        (e.visibleTo==='all' || e.createdBy===me.id || (Array.isArray(e.visibleTo)&&e.visibleTo.includes(me.id))))
+        .map(e=>({...e, createdByName:nameOf(e.createdBy)}));
       list.sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
       return json(res,200,{events:list});
     }
@@ -735,7 +737,8 @@ async function handleApi(req,res,url){
       if(visibleTo!=='all' && visibleTo.length>=ids.size) visibleTo='all';
       const color=/^#[0-9a-fA-F]{6}$/.test(String(b.color||''))?String(b.color):'#1668f2';
       const reminder=[0,15,60,1440].includes(+b.reminder)?+b.reminder:null;
-      const ev={id:uid('ev'),circleId:me.circleId,date,time,title,visibleTo,color,reminder,createdBy:me.id,createdAt:Date.now()};
+      const createdByName=([me.prenom,me.nom].filter(Boolean).join(' ')||'Membre');
+      const ev={id:uid('ev'),circleId:me.circleId,date,time,title,visibleTo,color,reminder,createdBy:me.id,createdByName,createdAt:Date.now()};
       DB.events.push(ev); if(DB.events.length>5000) DB.events.splice(0,DB.events.length-5000);
       saveDB();
       return json(res,201,{event:ev});
@@ -744,7 +747,7 @@ async function handleApi(req,res,url){
       const id=decodeURIComponent(route.slice('/api/events/'.length));
       const ev=(DB.events||[]).find(e=>e.id===id&&e.circleId===me.circleId);
       if(!ev) return json(res,404,{error:'Événement introuvable.'});
-      if(ev.createdBy!==me.id && !isCircleOwner(me)) return json(res,403,{error:'Suppression réservée à l’auteur ou au Parent.'});
+      if(ev.createdBy!==me.id) return json(res,403,{error:'Seul le créateur de l’événement peut le modifier ou le supprimer.'});
       DB.events=DB.events.filter(e=>e.id!==id); saveDB();
       return json(res,200,{ok:true});
     }
