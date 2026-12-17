@@ -2128,3 +2128,6 @@ h2,h3{letter-spacing:-.2px}
 /* Fiche membre : date de naissance jour + mois uniquement */
 .me-bday-row{display:flex!important;gap:8px!important;margin-top:4px!important}
 .me-bday-row select{flex:1!important;min-width:0!important}
+
+/* Bloc Anniversaire retire de la page Membres */
+#birthdaySection{display:none!important}
