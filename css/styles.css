@@ -1292,3 +1292,40 @@ html,body{background:#f4f8f5;color:var(--ink)}
     transform:translateX(-50%)!important;z-index:1400!important;max-width:calc(100vw - 24px)!important;
   }
 }
+
+/* PC : menu ouvert dans une fenetre -> barre propre 8 boutons sur une ligne, sans scroll */
+@media (min-width:901px){
+  #app.map-full:has(> #panel .view.active:not([data-view="accueil"])) #mapNav:has(#mapPlusMenu.open){
+    display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;align-items:stretch!important;
+    position:fixed!important;left:50%!important;top:auto!important;
+    bottom:calc((100dvh - min(640px,88dvh)) / 2 + 8px)!important;
+    transform:translateX(-50%)!important;
+    width:min(560px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;gap:2px!important;
+    overflow:visible!important;z-index:1400!important;
+    background:#fff!important;border:1.5px solid #dbe8ff!important;border-radius:20px!important;
+    box-shadow:0 8px 24px rgba(22,104,242,.18)!important;
+  }
+  #app.map-full:has(> #panel .view.active[data-view="agenda"]) #mapNav:has(#mapPlusMenu.open){
+    bottom:calc((100dvh - min(760px,92dvh)) / 2 + 8px)!important;
+  }
+  #app.map-full #mapNav:has(#mapPlusMenu.open) #btnMapPlus{display:none!important}
+  #app.map-full #mapNav #mapPlusMenu.open{display:contents!important}
+  #app.map-full #mapNav #mapPlusMenu .mp-head,
+  #app.map-full #mapNav #mapPlusMenu .mp-ver{display:none!important}
+  #app.map-full #mapNav #mapPlusMenu button{
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    border:none!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;
+    padding:5px 1px!important;gap:2px!important;min-width:0!important;width:auto!important;text-align:center!important;overflow:visible!important;
+  }
+  #app.map-full #mapNav #mapPlusMenu button .mp-ic{width:25px!important;height:25px!important;font-size:9px!important}
+  #app.map-full #mapNav #mapPlusMenu button .mp-ic svg{width:14px!important;height:14px!important}
+  #app.map-full #mapNav #mapPlusMenu button .mp-txt{
+    font-size:9.5px!important;font-weight:800!important;text-align:center!important;color:inherit!important;
+    line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;flex:0 0 auto!important;
+  }
+  #app.map-full #mapNav #mapPlusMenu button.mp-sos{background:#fdeeee!important;color:#d31f2d!important}
+  #app.map-full #mapNav #mapPlusMenu button.mp-sos .mp-ic{background:#e63946!important;color:#fff!important}
+  #app.map-full #mapNav button{min-width:0!important;padding:5px 1px!important;font-size:9.5px!important;gap:2px!important;border-radius:12px!important}
+  #app.map-full #mapNav button.active{background:#dbe9ff!important;color:#1668f2!important}
+}
