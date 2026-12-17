@@ -3528,9 +3528,8 @@ function renderBirthdays(){
   wrap.innerHTML='<div class="bd-banner-wrap"><img class="bd-banner" src="birthday-banner.png?v=193" alt="Anniversaire"></div><div class="bd-list">'+list.map(({m,days})=>{
     const dt=new Date(); dt.setDate(dt.getDate()+days);
     const lab=days===0?'Aujourd’hui !':(days===1?'Demain':'dans '+days+' j');
-    const ageT=ageTurning(m.birthday);
     return `<div class="bd-item"><span class="bd-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</span>
-      <div class="bd-main"><strong>${escHtml(m.fn||m.name)}</strong><span>${dt.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${ageT!=null?' · '+ageT+' ans':''} · ${lab}</span></div></div>`;
+      <div class="bd-main"><strong>${escHtml(m.fn||m.name)}</strong><span>${dt.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} · ${lab}</span></div></div>`;
   }).join('')+'</div>';
 }
 function renderMembersPending(){
@@ -4029,8 +4028,7 @@ function renderAgenda(){
     if(ev.virtual){
       const m=MEMBERS.find(x=>x.id===ev.memberId);
       const dt=agParseKey(ev.date);
-      const age=(dt.getFullYear()-(+(String(ev.birthday).slice(0,4))||dt.getFullYear()));
-      toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(age>0?' · '+age+' ans':''));
+      toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
       return;
     }
     state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev);
