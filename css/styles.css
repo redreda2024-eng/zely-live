@@ -1409,3 +1409,6 @@ html,body{background:#f4f8f5;color:var(--ink)}
 @media (max-width:640px){
   #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
+
+/* Page Membres : largeur de defilement stable (pas de saut horizontal) */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #views{scrollbar-gutter:stable}

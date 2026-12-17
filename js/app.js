@@ -2900,11 +2900,21 @@ function ensureRelationOption(sel, val){
   if(![...sel.options].some(o=>o.value===val)){ const o=document.createElement('option'); o.textContent=val; o.value=val; sel.appendChild(o); }
   sel.value=val;
 }
+let _mvSig='';
 function renderMembersView(){
   const wrap=$('#membersViewList'); if(!wrap) return;
   const q=(($('#searchInput')||{}).value||'').toLowerCase().trim();
   const parent=isParentLike();
   const addBtn=$('#btnAddMemberFromView'); if(addBtn) addBtn.classList.toggle('hidden',!parent);
+  // Ne pas reconstruire la liste (et faire bouger l'affichage) si rien n'a change.
+  const sig=JSON.stringify([q,parent,MEMBERS.filter(inCircle).map(m=>[
+    m.id,m.name,m.fn,m.rel,m.hiddenFromMe,m.offline,m.paused,m.speed>=40,m.posUnknown,
+    m.pos?Math.round(m.pos.lat*1e5)+':'+Math.round(m.pos.lng*1e5):null,
+    m.addr||'',m.realAddr||'',m.battery,m.batterySource,typeof m.photo==='string'?m.photo.length:0,
+    m.birthday||'',m.phone||'',m.age,m.sexe||'',m.adult18,!!m.real
+  ])]);
+  if(sig===_mvSig){ updateWeatherChips(); return; }
+  _mvSig=sig;
   wrap.innerHTML='';
   let visible=0;
   MEMBERS.filter(inCircle).forEach(m=>{
