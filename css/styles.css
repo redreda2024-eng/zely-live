@@ -1972,3 +1972,16 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .hist-hours .hist-ok-btn{position:absolute!important;right:0!important;top:38px!important}
 .hist-hours .hist-hour-summary{align-self:flex-start!important;margin:6px 70px 0 0!important}
 @media(max-width:640px){ .hist-hours .hist-ok-btn{top:66px!important} .hist-hours .hist-hour-summary{margin-right:0!important} }
+
+/* Historique : resultats de recherche sous forme de boutons cliquables */
+.hist-res-btns{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin:8px 0 4px!important}
+.hist-res-btns.hidden{display:none!important}
+.hist-res-btn{
+  display:inline-flex!important;align-items:center!important;gap:4px!important;
+  background:#eef5ff!important;border:1.5px solid #1668f2!important;color:#0a2a6b!important;
+  border-radius:99px!important;padding:7px 12px!important;font-size:12px!important;font-weight:900!important;
+  cursor:pointer!important;line-height:1!important;box-shadow:0 3px 10px rgba(22,104,242,.14)!important;
+}
+.hist-res-btn:active,.hist-res-btn:hover{background:#1668f2!important;color:#fff!important}
+.hist-res-btn.empty{border-color:#94a3b8!important;background:#f1f5f9!important;color:#475569!important}
+@media(max-width:640px){.hist-res-btn{font-size:11.5px!important;padding:7px 10px!important}}

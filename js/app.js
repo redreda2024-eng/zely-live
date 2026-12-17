@@ -937,6 +937,7 @@ function renderHistDays(){
   });
 }
 function histRunSearch(){
+  const box=$('#histRangeResult');
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||MEMBERS[0];
   if(!m) return;
   const dayKey=state.histDay||histDayKey(new Date());
@@ -944,11 +945,37 @@ function histRunSearch(){
   const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); const mins=d.getHours()*60+d.getMinutes(); return histDayKey(d)===dayKey && mins>=hr.startMin && mins<=hr.endMin; })
     .sort((a,b)=>new Date(a.t)-new Date(b.t));
   renderHistOverlays();
-  if(!pts.length){ toast('🔍 Recherche', 'Aucune position entre '+hr.start+' h et '+hr.end+' h.'); return; }
+  if(!box) return;
+  if(!pts.length){
+    box.classList.remove('hidden');
+    box.innerHTML='<button type="button" class="hist-res-btn empty" id="hrEmptyBtn">Aucune position entre '+hr.start+' h et '+hr.end+' h</button>';
+    const eb=$('#hrEmptyBtn'); if(eb) eb.onclick=()=>toast('🔍 Recherche','Aucune position enregistrée sur cette plage horaire.');
+    return;
+  }
   const isJump=(a,b)=>{ const dt=(new Date(b.t).getTime()-new Date(a.t).getTime())/1000; const d=haversine(a,b); return dt>0&&d>300&&d/dt>70; };
   let dist=0;
   for(let i=1;i<pts.length;i++){ if(!isJump(pts[i-1],pts[i])) dist+=haversine(pts[i-1],pts[i]); }
-  toast('🔍 Recherche terminée', pts.length+' positions · '+fmtDist(dist)+' entre '+hr.start+' h et '+hr.end+' h');
+  const first=pts[0], last=pts[pts.length-1];
+  const durMs=new Date(last.t).getTime()-new Date(first.t).getTime();
+  const mn=Math.round(durMs/60000);
+  const durTxt=mn<60?mn+' min':Math.floor(mn/60)+' h'+(mn%60?' '+(mn%60)+' min':'');
+  const placesHit=[];
+  (places||[]).forEach(pl=>{ if(haversine(first,pl)<=pl.radius||pts.some(p=>haversine(p,pl)<=pl.radius)) placesHit.push(pl.name); });
+  box.classList.remove('hidden');
+  box.innerHTML=
+    '<button type="button" class="hist-res-btn" data-res="pos">📍 '+pts.length+' positions</button>'+
+    '<button type="button" class="hist-res-btn" data-res="dist">🛣 '+fmtDist(dist)+'</button>'+
+    '<button type="button" class="hist-res-btn" data-res="dur">⏱ '+durTxt+'</button>'+
+    '<button type="button" class="hist-res-btn" data-res="places">📌 '+placesHit.length+' lieu'+(placesHit.length>1?'x':'')+'</button>';
+  box.querySelectorAll('.hist-res-btn').forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.res;
+      if(k==='pos'){ toast('📍 Positions', pts.length+' positions de '+fmtTime(first.t)+' à '+fmtTime(last.t)+' · '+fmtDist(dist)); }
+      else if(k==='dist'){ toast('🛣 Distance', fmtDist(dist)+' parcourus entre '+hr.start+' h et '+hr.end+' h'); }
+      else if(k==='dur'){ toast('⏱ Durée', 'De '+fmtTime(first.t)+' à '+fmtTime(last.t)+' ('+durTxt+')'); }
+      else if(k==='places'){ toast('📌 Lieux', placesHit.length?placesHit.slice(0,6).join(', '):'Aucun lieu déclaré traversé sur cette plage.'); }
+    };
+  });
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const ok=$('#histRangeOk'); if(ok) ok.onclick=()=>histRunSearch();
