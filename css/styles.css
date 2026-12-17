@@ -1426,3 +1426,30 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Splash : trainee de lumiere douce qui s'eteint derriere les deux points */
 .orbit-trail.trail-green{fill:#4ade80;filter:drop-shadow(0 0 6px #4ade80) blur(.3px)}
 .orbit-trail.trail-blue{fill:#60a5fa;filter:drop-shadow(0 0 6px #60a5fa) blur(.3px)}
+
+/* Splash : traînée fluorescente continue douce, rotation ralentie */
+.splash-orbit-ring{
+  position:absolute;inset:-6px;border-radius:24px;padding:5px;overflow:hidden;pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  filter:drop-shadow(0 0 5px rgba(74,222,128,.55)) drop-shadow(0 0 9px rgba(96,165,250,.45));
+}
+.splash-orbit-ring i{
+  position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;transform:translate(-50%,-50%);
+  background:conic-gradient(from 0deg,
+    rgba(74,222,128,0) 0deg,
+    rgba(74,222,128,.05) 55deg,
+    rgba(74,222,128,.20) 100deg,
+    rgba(74,222,128,.50) 140deg,
+    rgba(134,239,172,.92) 168deg,
+    #eafff2 178.5deg,
+    rgba(74,222,128,0) 181deg,
+    rgba(96,165,250,.05) 235deg,
+    rgba(96,165,250,.20) 280deg,
+    rgba(96,165,250,.50) 320deg,
+    rgba(147,197,253,.92) 348deg,
+    #eaf4ff 358.5deg,
+    rgba(96,165,250,0) 361deg);
+  animation:orbitSpin 10s linear infinite;
+}
+@keyframes orbitSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
