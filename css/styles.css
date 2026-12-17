@@ -1578,3 +1578,11 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .probe-radius{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#0a2a6b;border-top:1px solid #e8f0fb;padding-top:8px}
 .probe-radius button{width:28px;height:28px;border-radius:50%;border:1.5px solid #cfe0ff;background:#eef5ff;color:#1668f2;font-size:15px;font-weight:900;line-height:1}
 .probe-pin span{display:block;width:18px;height:18px;border-radius:50%;background:#1668f2;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+/* Historique : detail d'un trajet au survol (heure, vitesse, temps reste) */
+.tl-trip{cursor:pointer;border-radius:10px;padding-left:6px;padding-right:6px}
+.tl-trip:hover,.tl-trip.active{background:#eef5ff}
+.hist-trip-detail{background:#eef5ff;border:1.5px solid #1668f2;border-radius:14px;padding:10px 12px;margin:8px 0 2px;display:flex;flex-direction:column;gap:4px}
+.htd-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#33507e}
+.htd-row span{font-weight:700}
+.htd-row b{color:#0a2a6b;text-align:right}

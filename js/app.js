@@ -837,27 +837,38 @@ function renderHistOverlays(){
   const p0=pts[0];
   let statePl=placeAt(p0);
   let inTransit=false, trip=null, tripDist=0;
-  if(!statePl){ inTransit=true; trip={from:'En déplacement',t0:p0.t,t1:null,dist:0}; }
+  if(!statePl){ inTransit=true; trip={from:'En déplacement',t0:p0.t,t1:null,dist:0,i0:0,i1:0}; }
   for(let i=1;i<pts.length;i++){
     const prev=pts[i-1], hp=pts[i];
     const seg=haversine(prev,hp);
     const newPl=placeAt(hp);
     if(inTransit){
       tripDist+=seg;
-      trip.dist=tripDist;
+      trip.dist=tripDist; trip.i1=i;
       if(newPl){ trip.to=newPl.name; trip.t1=hp.t; trips.push(trip); inTransit=false; statePl=newPl; trip=null; tripDist=0; }
     } else if(statePl && !newPl){
-      inTransit=true; tripDist=seg; trip={from:statePl.name,t0:prev.t,t1:null,dist:tripDist}; statePl=null;
+      inTransit=true; tripDist=seg; trip={from:statePl.name,t0:prev.t,t1:null,dist:tripDist,i0:i-1,i1:i}; statePl=null;
     } else if(statePl && newPl && newPl.id!==statePl.id){
-      trips.push({from:statePl.name,to:newPl.name,t0:prev.t,t1:hp.t,dist:seg}); statePl=newPl;
+      trips.push({from:statePl.name,to:newPl.name,t0:prev.t,t1:hp.t,dist:seg,i0:i-1,i1:i}); statePl=newPl;
     } else if(!statePl && newPl){
       statePl=newPl;
     }
   }
   if(inTransit && trip){
-    trip.to='En déplacement'; trip.t1=pts[pts.length-1].t; trip.dist=tripDist;
+    trip.to='En déplacement'; trip.t1=pts[pts.length-1].t; trip.dist=tripDist; trip.i1=pts.length-1;
     if(trip.dist>=20 || trip.from!=='En déplacement') trips.push(trip);
   }
+  // Vitesses moyenne et max de chaque trajet (calculees sur les points GPS)
+  trips.forEach(tr=>{
+    let vmax=0;
+    const a=tr.i0||0, b=tr.i1||a;
+    for(let i=Math.max(1,a);i<=b;i++){
+      const dt=(new Date(pts[i].t).getTime()-new Date(pts[i-1].t).getTime())/1000;
+      if(dt>=2){ const v=haversine(pts[i-1],pts[i])/dt*3.6; if(v>vmax && v<350) vmax=v; }
+    }
+    const durS=Math.max(1,(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())/1000);
+    tr.vavg=tr.dist/durS*3.6; tr.vmax=vmax;
+  });
   const shown=trips.filter(t=>t.dist>=20 || (t.from!=='En déplacement' && t.to!=='En déplacement')).slice(-12);
   if(!shown.length){
     const empty=document.createElement('div'); empty.className='tl-empty';
@@ -865,110 +876,47 @@ function renderHistOverlays(){
     tl.appendChild(empty);
     return;
   }
-  shown.forEach(tr=>{
+  const fmtDurMs=ms=>{ const mn=Math.round(ms/60000); if(mn<1) return '<1 min'; if(mn<60) return mn+' min'; const h=Math.floor(mn/60), r=mn%60; return h+' h'+(r?' '+String(r).padStart(2,'0')+' min':''); };
+  const fmtKmh=v=>v?Math.round(v)+' km/h':'—';
+  let hoverLine=null;
+  const clearHoverLine=()=>{ if(hoverLine){ map.removeLayer(hoverLine); hoverLine=null; } };
+  const detailEl=$('#histTripDetail');
+  const showTripDetail=(tr,stayedMs)=>{
+    if(!detailEl) return;
+    detailEl.classList.remove('hidden');
+    detailEl.innerHTML=
+      '<div class="htd-row"><span>🕐 Départ</span><b>'+fmtTime(tr.t0)+' · '+escHtml(tr.from)+'</b></div>'+
+      '<div class="htd-row"><span>🏁 Arrivée</span><b>'+fmtTime(tr.t1)+' · '+escHtml(tr.to)+'</b></div>'+
+      '<div class="htd-row"><span>⏱ Trajet</span><b>'+fmtDurMs(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())+' · '+fmtDist(tr.dist)+'</b></div>'+
+      '<div class="htd-row"><span>🚗 Vitesse</span><b>moy. '+fmtKmh(tr.vavg)+' · max '+fmtKmh(tr.vmax)+'</b></div>'+
+      (stayedMs!=null?'<div class="htd-row"><span>⏳ Temps resté à '+escHtml(tr.to)+'</span><b>'+fmtDurMs(stayedMs)+'</b></div>':'');
+    clearHoverLine();
+    const segPts=pts.slice(tr.i0||0,(tr.i1||0)+1).map(p=>[p.lat,p.lng]);
+    if(segPts.length>1) hoverLine=L.polyline(segPts,{color:'#1668f2',weight:6,opacity:.85}).addTo(map);
+  };
+  const hideTripDetail=()=>{ if(detailEl) detailEl.classList.add('hidden'); clearHoverLine(); $$('.tl-trip').forEach(x=>x.classList.remove('active')); };
+  shown.forEach((tr,idx)=>{
     const durMin=Math.max(1,Math.round((new Date(tr.t1).getTime()-new Date(tr.t0).getTime())/60000));
     const durH=durMin>=60?Math.floor(durMin/60)+' h '+(durMin%60?durMin%60+' min':'').trim():durMin+' min';
+    // Temps reste a l'arrivee : jusqu'au prochain depart (ou la derniere position du jour)
+    let stayedMs=null;
+    const nxt=shown[idx+1];
+    if(nxt && nxt.from===tr.to) stayedMs=Math.max(0,new Date(nxt.t0).getTime()-new Date(tr.t1).getTime());
+    else if(idx===shown.length-1 && pts.length) stayedMs=Math.max(0,new Date(pts[pts.length-1].t).getTime()-new Date(tr.t1).getTime());
     const d=document.createElement('div'); d.className='tl-item tl-trip';
     d.innerHTML=`<time>${fmtTime(tr.t0)}</time><span class="tl-main"><b>${escHtml(tr.from)} → ${escHtml(tr.to)}</b><small>arrivée ${fmtTime(tr.t1)} · ${durH} · ${fmtDist(tr.dist)}</small></span>`;
+    const activate=()=>{ $$('.tl-trip').forEach(x=>x.classList.toggle('active',x===d)); showTripDetail(tr,stayedMs); };
+    d.onmouseenter=activate;
+    d.onmouseleave=hideTripDetail;
+    d.onclick=activate;
     tl.appendChild(d);
   });
 }
-/* ---------- Verifier une zone : heures d'arrivee/depart sans suivre le deplacement ---------- */
-let probeMarker=null, probeCircle=null, probePt=null, probeRadius=300, probeHoverTimer=0;
-function probeVisits(pt, radius){
-  const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
-  const dayKey=state.histDay||histDayKey(new Date());
-  const maxMin=(state.histHour!=null?state.histHour:24)*60;
-  const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); return histDayKey(d)===dayKey && (d.getHours()*60+d.getMinutes()<=maxMin); });
-  const visits=[]; let inside=null;
-  pts.forEach(h=>{
-    const inn=haversine(h,pt)<=radius;
-    if(inn && !inside) inside={arr:new Date(h.t), dep:null};
-    if(!inn && inside){ inside.dep=new Date(h.t); visits.push(inside); inside=null; }
-  });
-  if(inside){ inside.dep=null; visits.push(inside); }
-  return {m, dayKey, visits, ptsCount:pts.length};
+function clearHistTripHover(){
+  const el=$('#histTripDetail'); if(el){ el.classList.add('hidden'); el.innerHTML=''; }
 }
-function probePlaceName(pt){
-  let best=null,bd=1e9;
-  for(const p of (places||[])){ const d=haversine(pt,p); if(d<bd){bd=d;best=p;} }
-  if(best && bd<Math.max(probeRadius,150)) return best.name;
-  const np=nearestPlaceName(pt.lat,pt.lng);
-  return np?np.name:null;
-}
-function fmtDur(ms){ const mn=Math.round(ms/60000); if(mn<1) return '<1 min'; if(mn<60) return mn+' min'; const h=Math.floor(mn/60), r=mn%60; return h+' h'+(r?' '+String(r).padStart(2,'0')+' min':''); }
-function showProbeCard(pt){
-  const {m,dayKey,visits}=probeVisits(pt,probeRadius);
-  const dayLabel=new Date(dayKey+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const name=probePlaceName(pt);
-  $('#probeTitle').textContent=name?('📍 '+name):'📍 Zone vérifiée';
-  const rv=$('#probeRadiusVal'); if(rv) rv.textContent=probeRadius>=1000?(probeRadius/1000)+' km':probeRadius+' m';
-  let html='<p class="hint probe-day">'+escHtml(m.fn||m.name)+' · '+escHtml(dayLabel)+'</p>';
-  if(!visits.length){
-    html+='<p class="probe-none">Aucune présence enregistrée ce jour-là dans cette zone ('+probeRadius+' m).</p>';
-  } else {
-    visits.slice(0,6).forEach((v,i)=>{
-      const depTxt=v.dep?fmtTime(v.dep):'encore présent à la dernière position ('+fmtTime(visits[i].arr)+')';
-      const durTxt=v.dep?fmtDur(v.dep-v.arr):'—';
-      html+='<div class="probe-visit"><b>Arrivée : '+fmtTime(v.arr)+'</b><span>Départ : '+escHtml(depTxt)+'</span><span>Temps sur place : '+durTxt+'</span></div>';
-    });
-    if(visits.length>1) html+='<p class="hint">'+visits.length+' passages ce jour-là.</p>';
-  }
-  const body=$('#probeBody'); if(body) body.innerHTML=html;
-  $('#probeCard').classList.remove('hidden');
-}
-function setProbePoint(pt){
-  probePt=pt;
-  if(probeMarker){ map.removeLayer(probeMarker); probeMarker=null; }
-  if(probeCircle){ map.removeLayer(probeCircle); probeCircle=null; }
-  probeMarker=L.marker([pt.lat,pt.lng],{icon:L.divIcon({className:'probe-pin',html:'<span></span>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
-  probeCircle=L.circle([pt.lat,pt.lng],{radius:probeRadius,color:'#1668f2',weight:2,fillColor:'#1668f2',fillOpacity:.10}).addTo(map);
-  showProbeCard(pt);
-}
-function startProbeZone(){
-  state.probeZone=true;
-  const b=$('#btnProbeZone'); if(b){ b.textContent='📍 Toucher la carte… (actif)'; b.classList.add('active'); }
-  const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.add('probing');
-  toast('📍 Vérifier une zone','Touchez un endroit X sur la carte : arrivée, départ et temps sur place s’afficheront.');
-}
-function stopProbeZone(){
-  state.probeZone=false;
-  const b=$('#btnProbeZone'); if(b){ b.textContent='📍 Vérifier une zone'; b.classList.remove('active'); }
-  const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.remove('probing');
-  const hov=$('#probeHover'); if(hov) hov.classList.add('hidden');
-}
-$('#btnProbeZone').onclick=()=>{ if(state.probeZone){ stopProbeZone(); const c=$('#probeCard'); if(c) c.classList.add('hidden'); if(probeMarker){map.removeLayer(probeMarker);probeMarker=null;} if(probeCircle){map.removeLayer(probeCircle);probeCircle=null;} } else startProbeZone(); };
-$('#probeClose').onclick=()=>{ $('#probeCard').classList.add('hidden'); if(probeMarker){map.removeLayer(probeMarker);probeMarker=null;} if(probeCircle){map.removeLayer(probeCircle);probeCircle=null;} stopProbeZone(); };
-$$('#probeCard [data-pr]').forEach(b=>b.onclick=()=>{
-  const step=probeRadius<200?10:(probeRadius<500?50:100);
-  probeRadius=Math.max(10,Math.min(2000,probeRadius+(b.dataset.pr==='+'?step:-step)));
-  if(probePt){ if(probeCircle) probeCircle.setRadius(probeRadius); showProbeCard(probePt); }
-});
-map.on('click',e=>{
-  if(!state.probeZone||state.pickingPlace||state.pickingAddr) return;
-  setProbePoint({lat:e.latlng.lat,lng:e.latlng.lng});
-});
-map.on('mousemove',e=>{
-  if(!state.probeZone) return;
-  const now=Date.now(); if(now-probeHoverTimer<250) return; probeHoverTimer=now;
-  const pt={lat:e.latlng.lat,lng:e.latlng.lng};
-  const name=probePlaceName(pt);
-  const {visits}=probeVisits(pt,probeRadius);
-  const hov=$('#probeHover'); if(!hov) return;
-  hov.classList.remove('hidden');
-  const box=map.getSize();
-  hov.style.left='auto'; hov.style.right='auto';
-  hov.style.left=Math.min(box.x-10,e.originalEvent.offsetX+14)+'px';
-  hov.style.top=Math.min(box.y-10,e.originalEvent.offsetY+14)+'px';
-  hov.innerHTML=(name?'<b>'+escHtml(name)+'</b> · ':'')+(visits.length
-    ? 'arrivée '+fmtTime(visits[0].arr)+' · départ '+(visits[visits.length-1].dep?fmtTime(visits[visits.length-1].dep):'…')
-    : 'aucune présence ce jour-là');
-});
-map.on('mouseout',()=>{ const hov=$('#probeHover'); if(hov) hov.classList.add('hidden'); });
-
 function exitHist(){
   state.histMode=false; state.histPlaying=false;
-  if(state.probeZone) stopProbeZone();
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
   $('#btnPlayHist').textContent='▶ Afficher sur carte';
   MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
@@ -1211,7 +1159,6 @@ function switchView(name){
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
   if(name==='accueil'){ const you=MEMBERS[0]; const foc=state.focusId||state.selected; if(you&&you.real&&(!foc||foc==='vous')) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
-  if(name!=='historique' && state.probeZone){ stopProbeZone(); }
   else if(state.histMode && name!=='historique' && !state._keepHist){ exitHist(); }
   if(name==='agenda'){ renderAgenda(); loadAgendaEvents(); }
   if(name==='alertes'){ state.unread=0; state.unreadMsg=0; updateBadge(); loadAlertsServer(); }
