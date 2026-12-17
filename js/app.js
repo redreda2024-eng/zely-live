@@ -795,7 +795,12 @@ function renderHistOverlays(){
     if(histDayKey(d)!==dayKey) return false;
     return d.getHours()*60+d.getMinutes()<=maxMin;
   });
-  const pts=dayPts;
+  // Points du jour : dedupliques (meme instant) et tries chronologiquement (affichage stable)
+  const seenT=new Set();
+  const pts=dayPts.filter(h=>{ const t=new Date(h.t).getTime(); if(seenT.has(t)) return false; seenT.add(t); return true; })
+    .sort((a,b)=>new Date(a.t).getTime()-new Date(b.t).getTime());
+  // Saut GPS impossible (ex. telephone rallume ailleurs) : a exclure des distances/vitesses
+  const isJump=(a,b)=>{ const dt=(new Date(b.t).getTime()-new Date(a.t).getTime())/1000; const d=haversine(a,b); return dt>0 && d>300 && d/dt>70; };
   const idx=Math.round(state.histIdx/100*Math.max(0,pts.length-1));
   const p=pts.length?pts[Math.max(0,Math.min(pts.length-1,idx))]:m.pos;
   const past=pts.slice(0,idx+1).map(x=>[x.lat,x.lng]);
@@ -811,9 +816,11 @@ function renderHistOverlays(){
   const todayPts=pts;
   let dist=0, walkDist=0;
   for(let i=1;i<todayPts.length;i++){
-    const dSeg=haversine(todayPts[i-1],todayPts[i]); dist+=dSeg;
+    const dSeg=haversine(todayPts[i-1],todayPts[i]);
     const t0=new Date(todayPts[i-1].t).getTime(), t1=new Date(todayPts[i].t).getTime();
     const dt=(t1-t0)/1000;
+    if(isJump(todayPts[i-1],todayPts[i])) continue; // saut ignore : distance et pas stables
+    dist+=dSeg;
     if(dt>0 && dSeg<200){ const v=dSeg/dt; if(v>=0.3&&v<=3) walkDist+=dSeg; }
   }
   const stride=(m.age!=null&&m.age<12)?0.5:0.75;
@@ -841,7 +848,8 @@ function renderHistOverlays(){
   if(!statePl){ inTransit=true; trip={from:'En déplacement',t0:p0.t,t1:null,dist:0,i0:0,i1:0}; }
   for(let i=1;i<pts.length;i++){
     const prev=pts[i-1], hp=pts[i];
-    const seg=haversine(prev,hp);
+    const segRaw=haversine(prev,hp);
+    const seg=isJump(prev,hp)?0:segRaw; // saut GPS ignore dans la distance du trajet
     const newPl=placeAt(hp);
     if(inTransit){
       tripDist+=seg;
@@ -865,7 +873,7 @@ function renderHistOverlays(){
     const a=tr.i0||0, b=tr.i1||a;
     for(let i=Math.max(1,a);i<=b;i++){
       const dt=(new Date(pts[i].t).getTime()-new Date(pts[i-1].t).getTime())/1000;
-      if(dt>=2){ const v=haversine(pts[i-1],pts[i])/dt*3.6; if(v>vmax && v<350) vmax=v; }
+      if(dt>=3 && !isJump(pts[i-1],pts[i])){ const v=haversine(pts[i-1],pts[i])/dt*3.6; if(v>vmax && v<220) vmax=v; }
     }
     const durS=Math.max(1,(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())/1000);
     tr.vavg=tr.dist/durS*3.6; tr.vmax=vmax;
