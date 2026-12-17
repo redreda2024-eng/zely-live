@@ -2207,3 +2207,17 @@ h2,h3{letter-spacing:-.2px}
   #addMemberModal .am-photo-card{display:none!important}
   #addMemberModal .am-phone-row{grid-template-columns:1fr!important}
 }
+
+/* Toutes les fenetres du menu : grande taille (comme la capture) */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+  width:min(725px,94vw)!important;height:min(92dvh,860px)!important;
+}
+#app.map-full #panel:has(.view.active[data-view="agenda"]){
+  width:min(725px,94vw)!important;height:min(92dvh,860px)!important;
+}
+@media(max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])),
+  #app.map-full #panel:has(.view.active[data-view="agenda"]){
+    width:calc(100vw - 14px)!important;height:92dvh!important;
+  }
+}
