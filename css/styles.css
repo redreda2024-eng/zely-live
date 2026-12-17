@@ -1894,3 +1894,9 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .msg-status.sent{color:rgba(255,255,255,.78)}
 .msg-status.received{color:rgba(255,255,255,.92)}
 .msg-status.read{color:#ffd43b!important}
+
+/* Heure et coches des messages : jaune franc pour lu (l'opacite du time ne ternit plus la couleur) */
+.msg.me time{opacity:1!important;color:rgba(255,255,255,.72)!important}
+.msg.me time .msg-status.read{color:#ffd43b!important}
+.msg.me time .msg-status.received{color:rgba(255,255,255,.9)!important}
+.msg.me time .msg-status.sent{color:rgba(255,255,255,.7)!important}

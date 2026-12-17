@@ -311,6 +311,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; el.classList.add('hidden'); switchView('messages'); });
   if(cl) cl.addEventListener('click',e=>{ e.stopPropagation(); el.classList.add('hidden'); });
 });
+// Le push recu par le Service Worker est aussi relaye a l'app : banniere immediate en mode normal
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',e=>{
+    const d=e.data;
+    if(!d||d.type!=='sw-push') return;
+    const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
+    messageBeep();
+    showMsgBanner(title,d.body||'');
+    toast('💬 '+title, String(d.body||'').slice(0,90));
+  });
+}
 function showSysNotif(title, body){
   try{
     if(!('Notification' in window) || Notification.permission!=='granted' || !document.hidden) return;
@@ -1078,7 +1089,7 @@ function renderChat(){
       if(!window._readSent) window._readSent=new Set();
       if(window._readSent.has(c._sid)) return;
       window._readSent.add(c._sid);
-      apiFetch('/api/messages/'+encodeURIComponent(c._sid)+'/read','POST',{}).catch(()=>{});
+      apiFetch('/api/messages/'+encodeURIComponent(c._sid)+'/read','POST',{}).catch(()=>{ window._readSent.delete(c._sid); });
     });
     if(changed){
       saveChat(); saveReadSids();
@@ -2490,7 +2501,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkApp
 async function subscribePush(){
   if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=265',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=267',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }

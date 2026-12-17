@@ -52,6 +52,11 @@ self.addEventListener('push',e=>{
     catch(err){
       try{ await self.registration.showNotification(data.title||'Zely Live',{body:data.body||'',icon:'/zely-icon-192.png',badge:'/zely-icon-192.png',tag:options.tag,vibrate:[300,120,300],data:options.data}); }catch(_){}
     }
+    // Relaie le push aux fenetres ouvertes : banniere immediate dans l'app (mode normal)
+    try{
+      const cls=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      cls.forEach(c=>{ try{ c.postMessage({type:'sw-push',title:data.title||'Nouveau message',body:data.body||'',url:data.url||'/?view=messages'}); }catch(_){} });
+    }catch(_){}
   })());
 });
 self.addEventListener('notificationclick',e=>{
