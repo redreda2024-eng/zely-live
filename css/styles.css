@@ -1586,3 +1586,14 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .htd-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#33507e}
 .htd-row span{font-weight:700}
 .htd-row b{color:#0a2a6b;text-align:right}
+
+/* Detail d'un trajet : fenetre au premier plan, fermee par le X */
+.hist-trip-detail{
+  position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  width:min(430px,calc(100vw - 24px))!important;z-index:2600!important;
+  background:#fff!important;border:2px solid #1668f2!important;border-radius:20px!important;
+  box-shadow:0 24px 60px rgba(10,42,107,.38)!important;padding:16px 18px 14px!important;
+}
+.htd-title{margin:0 34px 8px 0;font-size:16px;color:#0a2a6b}
+.htd-close{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid #dbe8ff;background:#eef5ff;color:#0a2a6b;font-size:14px;font-weight:900;display:grid;place-items:center;line-height:1}
+.htd-close:hover{background:#dbe9ff}

@@ -893,11 +893,14 @@ function renderHistOverlays(){
     if(!detailEl) return;
     detailEl.classList.remove('hidden');
     detailEl.innerHTML=
+      '<button type="button" class="htd-close" id="htdClose" aria-label="Fermer">✕</button>'+
+      '<h4 class="htd-title">'+escHtml(tr.from)+' → '+escHtml(tr.to)+'</h4>'+
       '<div class="htd-row"><span>🕐 Départ</span><b>'+fmtTime(tr.t0)+' · '+escHtml(tr.from)+'</b></div>'+
       '<div class="htd-row"><span>🏁 Arrivée</span><b>'+fmtTime(tr.t1)+' · '+escHtml(tr.to)+'</b></div>'+
       '<div class="htd-row"><span>⏱ Trajet</span><b>'+fmtDurMs(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())+' · '+fmtDist(tr.dist)+'</b></div>'+
       '<div class="htd-row"><span>🚗 Vitesse</span><b>moy. '+fmtKmh(tr.vavg)+' · max '+fmtKmh(tr.vmax)+'</b></div>'+
       (stayedMs!=null?'<div class="htd-row"><span>⏳ Temps resté à '+escHtml(tr.to)+'</span><b>'+fmtDurMs(stayedMs)+'</b></div>':'');
+    const xc=$('#htdClose'); if(xc) xc.onclick=()=>hideTripDetail();
     clearHoverLine();
     const segPts=pts.slice(tr.i0||0,(tr.i1||0)+1).map(p=>[p.lat,p.lng]);
     if(segPts.length>1) histHoverLine=L.polyline(segPts,{color:'#1668f2',weight:6,opacity:.85}).addTo(map);
@@ -914,9 +917,7 @@ function renderHistOverlays(){
     const d=document.createElement('div'); d.className='tl-item tl-trip';
     d.innerHTML=`<time>${fmtTime(tr.t0)}</time><span class="tl-main"><b>${escHtml(tr.from)} → ${escHtml(tr.to)}</b><small>arrivée ${fmtTime(tr.t1)} · ${durH} · ${fmtDist(tr.dist)}</small></span>`;
     const activate=()=>{ $$('.tl-trip').forEach(x=>x.classList.toggle('active',x===d)); showTripDetail(tr,stayedMs); };
-    d.onmouseenter=activate;
-    d.onmouseleave=hideTripDetail;
-    d.onclick=activate;
+    d.onclick=e=>{ e.stopPropagation(); activate(); };
     tl.appendChild(d);
   });
 }
