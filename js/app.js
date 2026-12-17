@@ -1157,10 +1157,16 @@ function renderConvList(){
   const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=52'}];
   MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,html:avatarInner(m),color:m.color}));
   wrap.innerHTML='';
-  items.forEach(f=>{
+  // Tri : conversations avec nouveaux messages non lus en premier, puis message le plus recent en haut
+  const ranked=items.map(f=>{
     const entries=convEntries(f.key);
-    const last=entries[entries.length-1];
-    const unread=convUnread(f.key);
+    const last=entries[entries.length-1]||null;
+    let lastT=0;
+    entries.forEach(c=>{ const t=(c.time instanceof Date?c.time:new Date(c.time)).getTime(); if(t>lastT) lastT=t; });
+    if(last){ const lt=(last.time instanceof Date?last.time:new Date(last.time)).getTime(); if(lt>lastT) lastT=lt; }
+    return {f,last,unread:convUnread(f.key),lastT};
+  }).sort((a,b)=>(b.unread>0)-(a.unread>0) || (b.lastT-a.lastT));
+  ranked.forEach(({f,last,unread})=>{
     const row=document.createElement('button'); row.className='conv-row'+(unread?' has-unread':''); row.dataset.conv=f.key;
     row.innerHTML=`<span class="m-avatar" style="--c:${f.color};width:46px;height:46px;flex:0 0 auto">${f.key==='all'?groupAvatarInner():(f.html||escHtml((f.fn||f.name||'?')[0].toUpperCase()))}</span>
       <span class="conv-main"><span class="conv-name">${escHtml(f.name)}</span><span class="conv-preview">${last?escHtml((last.me?'Vous : ':'')+last.text):'Aucun message'}</span></span>
