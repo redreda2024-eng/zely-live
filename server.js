@@ -795,8 +795,11 @@ async function handleApi(req,res,url){
     }
     if(req.method==='GET' && route==='/api/messages'){
       const after=+url.searchParams.get('after')||0;
+      const afterUpd=+url.searchParams.get('afterUpdate')||0;
       let list=DB.messages.filter(m=>m.circleId===me.circleId && (m.to==='all'||!m.to||m.accountId===me.id||m.to===me.id));
-      list = after? list.filter(m=>m.t>after||(m.updatedAt||0)>after) : list.slice(-100);
+      // Deux fils distincts : nouveaux messages (t) et messages modifies (updatedAt).
+      // (sinon un accuse de lecture fait sauter les messages suivants sur le telephone)
+      list = (after||afterUpd) ? list.filter(m=>m.t>after||((m.updatedAt||0)>afterUpd)) : list.slice(-100);
       return json(res,200,{messages:list});
     }
     const readMatch=route.match(/^\/api\/messages\/([\w-]+)\/read$/);

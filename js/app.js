@@ -346,8 +346,8 @@ if('serviceWorker' in navigator){
 }
 function showSysNotif(title, body){
   try{
-    if(!('Notification' in window) || Notification.permission!=='granted' || !document.hidden) return;
-    const n=new Notification(title,{ body:body||'', tag:'zely-'+Date.now() });
+    if(!('Notification' in window) || Notification.permission!=='granted') return;
+    const n=new Notification(title,{ body:body||'', tag:'zely-page-'+Date.now(), icon:'/zely-icon-192.png', badge:'/zely-icon-192.png', requireInteraction:true, silent:false, vibrate:[200,100,200] });
     n.onclick=()=>{ window.focus(); if(typeof switchView==='function') switchView('alertes'); n.close(); };
   }catch(e){}
 }
@@ -2276,7 +2276,7 @@ function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-d
 /* ---------------- API serveur (mode réel) ---------------- */
 const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
-let realTimers=[], lastMsgT=0, lastPosSentAt=0, lastPosSent=null, lastPosSentAcc=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
+let realTimers=[], lastMsgT=0, lastMsgUpd=0, lastPosSentAt=0, lastPosSent=null, lastPosSentAcc=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
 const geoState={active:false,error:null,lastFixAt:0};
 if(navigator.getBattery) navigator.getBattery().then(b=>{
   const upd=()=>{ devBattery=Math.round(b.level*100); MEMBERS[0].battery=devBattery; MEMBERS[0].batterySource='gps'; MEMBERS[0].batteryAt=Date.now(); if(authToken) publishBatteryAuto(devBattery); };
@@ -2534,12 +2534,13 @@ async function loadAlertsServer(){
     }
   }catch(e){}
 }
-async function loadMessagesServer(after){  if(!authToken) return;
+async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
   try{
-    const {messages}=await apiFetch('/api/messages?after='+(after||0));
+    const {messages}=await apiFetch('/api/messages?after='+(after||0)+'&afterUpdate='+(afterUpd||0));
     let incoming=0,lastIncoming=null,updated=false;
     messages.forEach(msg=>{
-      lastMsgT=Math.max(lastMsgT,msg.t,msg.updatedAt||0);
+      lastMsgT=Math.max(lastMsgT,msg.t||0);
+      lastMsgUpd=Math.max(lastMsgUpd,msg.updatedAt||0);
       const ex=state.chat.find(c=>c._sid===msg.id || (msg.clientId && c._cid===msg.clientId));
       if(ex){
         if(msg.clientId && !ex._sid) ex._sid=msg.id;
@@ -2581,10 +2582,10 @@ async function loadMessagesServer(after){  if(!authToken) return;
 }
 function startRealSync(){
   stopRealSync();
-  state.chat=[]; lastMsgT=0; lastAlertT=0; saveChat();
-  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0); loadAlertsServer(); loadAgendaEvents();
+  state.chat=[]; lastMsgT=0; lastMsgUpd=0; lastAlertT=0; saveChat();
+  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0,0); loadAlertsServer(); loadAgendaEvents();
   realTimers.push(setInterval(loadFamily,5000));
-  realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT),5000));
+  realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT,lastMsgUpd),5000));
   realTimers.push(setInterval(loadAlertsServer,5000));
   realTimers.push(setInterval(loadInvitesServer,30000));
   realTimers.push(setInterval(loadAgendaEvents,30000));
