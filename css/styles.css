@@ -2131,3 +2131,18 @@ h2,h3{letter-spacing:-.2px}
 
 /* Bloc Anniversaire retire de la page Membres */
 #birthdaySection{display:none!important}
+
+/* Visibilite dans Modifier un membre : deux colonnes qui utilisent tout l'espace, pastilles cochees */
+.me-vis-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;padding:8px 16px 0!important}
+.me-vis-grid:not(:has(.me-vis:not(.hidden))){display:none!important}
+#memberEditModal .me-vis-grid .me-vis{margin:0!important;padding:10px 12px!important;border-radius:16px!important;background:#f3f8ff!important;border:1.5px solid #dbe8ff!important}
+#memberEditModal .me-vis-grid .me-vis h4{font-size:13.5px!important;margin:0 0 8px!important}
+#memberEditModal .me-vis-grid .vis-cards{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-top:0!important;overflow:visible!important;max-height:none!important}
+#memberEditModal .me-vis-grid .member-check{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;background:#fff!important;border:1.5px solid #dbe8ff!important;border-radius:99px!important;padding:4px 10px 4px 6px!important;font-size:12px!important;font-weight:800!important;color:#12325e!important}
+#memberEditModal .me-vis-grid .member-check input{position:static!important;opacity:1!important;pointer-events:auto!important;width:16px!important;height:16px!important;margin:0!important;accent-color:#0aa877!important;flex:0 0 auto!important}
+#memberEditModal .me-vis-grid .member-check .pm-av{width:26px!important;height:26px!important;font-size:12px!important;border-width:2px!important;flex:0 0 auto!important}
+#memberEditModal .me-vis-grid .member-check .pm-mname{max-width:120px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#memberEditModal .me-vis-grid .member-check .pm-check{display:none!important}
+#memberEditModal .me-vis-grid .member-check:has(input:checked){border-color:#1668f2!important;background:#f2f7ff!important}
+#memberEditModal .modal-card{overflow-y:auto!important}
+@media(max-width:640px){.me-vis-grid{grid-template-columns:1fr!important}}

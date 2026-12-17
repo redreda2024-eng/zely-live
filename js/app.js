@@ -3643,9 +3643,11 @@ function fillEditForm(f){
   }
 }
 function setVisTab(who){
+  // Les deux blocs sont affiches cote a cote (tout l'espace disponible)
   const vb=$('#meVisibilityBlock'), sb=$('#meSeesBlock'), bw=$('#btnVisWho'), bs=$('#btnVisSees');
-  if(vb) vb.classList.toggle('hidden',!who);
-  if(sb) sb.classList.toggle('hidden',!!who);
+  if(vb) vb.classList.remove('hidden');
+  if(sb) sb.classList.remove('hidden');
+  const tabs=$('#meVisTabs'); if(tabs) tabs.classList.add('hidden');
   if(bw) bw.classList.toggle('active',!!who);
   if(bs) bs.classList.toggle('active',!who);
 }
