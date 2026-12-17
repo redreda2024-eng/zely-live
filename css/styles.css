@@ -1412,3 +1412,13 @@ html,body{background:#f4f8f5;color:var(--ink)}
 
 /* Page Membres : largeur de defilement stable (pas de saut horizontal) */
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #views{scrollbar-gutter:stable}
+
+/* Splash : logo complet et rapide, 2 points opposes qui tournent autour du contour */
+#splash{gap:0!important}
+.splash-logo-wrap{position:relative;width:min(380px,82vw);aspect-ratio:360/140;animation:splashIn .15s ease-out}
+#splashLogo{width:100%!important;height:100%!important;object-fit:contain!important;display:block;background:#fff;border-radius:18px;padding:14px 22px!important;box-shadow:0 18px 44px rgba(0,0,0,.35);animation:none!important}
+.splash-orbit{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);overflow:visible;pointer-events:none}
+.orbit-dot.orbit-green{fill:#4ade80;filter:drop-shadow(0 0 6px #4ade80) drop-shadow(0 0 12px #22c55e)}
+.orbit-dot.orbit-blue{fill:#60a5fa;filter:drop-shadow(0 0 6px #60a5fa) drop-shadow(0 0 12px #3b82f6)}
+@keyframes splashIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@media (max-width:640px){.splash-logo-wrap{width:min(330px,84vw)}}

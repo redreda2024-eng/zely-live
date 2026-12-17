@@ -2294,7 +2294,7 @@ function enterRealApp(message){
   updateAccountInfo(); updateMeIdentity();
   startRealSync();
   subscribePush();
-  setTimeout(()=>hideSplash(),900);
+  setTimeout(()=>hideSplash(),600);
   try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','agenda','menu','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
   setTimeout(()=>{ const y=MEMBERS[0]; if(!(y.real||y._addrCentered)) fitFamily(); },900);
