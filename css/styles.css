@@ -1422,3 +1422,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .orbit-dot.orbit-blue{fill:#60a5fa;filter:drop-shadow(0 0 6px #60a5fa) drop-shadow(0 0 12px #3b82f6)}
 @keyframes splashIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @media (max-width:640px){.splash-logo-wrap{width:min(330px,84vw)}}
+
+/* Splash : trainee de lumiere douce qui s'eteint derriere les deux points */
+.orbit-trail.trail-green{fill:#4ade80;filter:drop-shadow(0 0 6px #4ade80) blur(.3px)}
+.orbit-trail.trail-blue{fill:#60a5fa;filter:drop-shadow(0 0 6px #60a5fa) blur(.3px)}
