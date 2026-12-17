@@ -1134,6 +1134,15 @@ $('#btnNavSos').onclick=()=>startSos();
 $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); };
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
+// Fermer la fenetre ouverte en touchant/cliquant a l'exterieur
+document.addEventListener('click',e=>{
+  const app=$('#app'); if(!app||!app.classList.contains('map-full')) return;
+  const active=document.querySelector('.view.active');
+  if(!active||active.dataset.view==='accueil') return;
+  if(document.querySelector('.modal:not(.hidden)')) return;
+  if(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')) return;
+  switchView('accueil');
+});
 $('#circleSelect').addEventListener('change', e=>{
   state.circle=e.target.value;
   Object.keys(markers).forEach(k=>{ map.removeLayer(markers[k]); delete markers[k]; });

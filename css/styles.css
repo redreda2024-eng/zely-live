@@ -1467,3 +1467,13 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Splash : rotation 3D du logo et des lumieres autour de l'axe vertical (synchronisee avec la lumiere) */
 #splash{perspective:1100px}
 .splash-logo-wrap{animation:none!important;transform-style:preserve-3d;will-change:transform;backface-visibility:visible}
+
+/* Barre du bas sans Carte (6 entrees) + fermeture par clic exterieur */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media (max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px 6px!important}
+  #bottomNav button{font-size:12px!important;padding:6px 4px!important}
+  #bottomNav button span{width:30px!important;height:30px!important}
+  #bottomNav button span svg{width:17px!important;height:17px!important}
+  #bottomNav #btnNavSos{font-size:11px!important}
+}
