@@ -3631,6 +3631,7 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
 /* Splash : lumiere plus rapide sur les lignes (+15%) et plus lente dans les courbes (-15%) */
 (function initSplashOrbitSpeed(){
   const el=document.querySelector('.splash-orbit-ring i'); if(!el) return;
+  const wrap=document.querySelector('.splash-logo-wrap');
   el.style.animation='none';
   const W=360,H=140,R=19, baseDur=7.19;
   const segs=[];
@@ -3671,6 +3672,7 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
     let d=th-prevTheta; while(d>180) d-=360; while(d<-180) d+=360;
     rot+=d; prevTheta=th;
     el.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';
+    if(wrap) wrap.style.transform='rotateY('+rot+'deg)';
     const sp=document.getElementById('splash');
     if(sp && sp.classList.contains('hide')) return; // arret une fois le splash masque
     requestAnimationFrame(frame);

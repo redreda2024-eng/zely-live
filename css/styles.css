@@ -1463,3 +1463,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Splash : points retires, vitesse +15% (tour en 7,19 s) */
 .splash-orbit-ring i{animation-duration:7.19s!important}
 .splash-orbit-heads{display:none!important}
+
+/* Splash : rotation 3D du logo et des lumieres autour de l'axe vertical (synchronisee avec la lumiere) */
+#splash{perspective:1100px}
+.splash-logo-wrap{animation:none!important;transform-style:preserve-3d;will-change:transform;backface-visibility:visible}
