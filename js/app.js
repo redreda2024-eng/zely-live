@@ -295,6 +295,16 @@ function updateSysNotifStatus(){
     : Notification.permission==='denied'
       ? 'Notifications refusées — autorisez-les dans les réglages du navigateur pour recevoir les alertes hors app.'
       : 'Non activées — touchez le bouton ci-dessus pour autoriser.';
+  // Etat reel de l'abonnement push (affichage diagnostic)
+  if('serviceWorker' in navigator && navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(async reg=>{
+      try{
+        const sub=await reg.pushManager.getSubscription();
+        const base=el.textContent.replace(/ · Push.*$/,'');
+        el.textContent=base+' · Push : '+(sub?'abonné ✓':'non abonné ✗');
+      }catch(e){}
+    }).catch(()=>{});
+  }
 }
 let _msgBannerTimer=null;
 function showMsgBanner(name,text){
@@ -355,6 +365,23 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(cl) cl.addEventListener('click',e=>{ e.stopPropagation(); el.classList.add('hidden'); try{ localStorage.setItem('zely_notif_dismiss','1'); }catch(_){} });
 });
 $('#btnSysNotif').onclick=()=>enablePushFromGesture();
+$('#btnPushTest').onclick=async()=>{
+  await enablePushFromGesture();
+  showMsgBanner('Test bannière','Ceci est une bannière de test Zely Live');
+  try{
+    const r=await apiFetch('/api/push/test','POST',{});
+    toast('📨 Test push', 'Envoyé à '+r.sent+' appareil(s) · '+(r.results||[]).join(', '));
+  }catch(e){ toast('📨 Test push', e.message||'Échec de l’envoi push.'); }
+};
+// Android : demande l'autorisation au premier toucher dans l'app (geste utilisateur obligatoire)
+let _notifFirstTouch=false;
+document.addEventListener('pointerdown',()=>{
+  if(_notifFirstTouch) return;
+  if(!authToken) return;
+  if(!('Notification' in window)) return;
+  _notifFirstTouch=true;
+  if(Notification.permission==='default'){ enablePushFromGesture(); }
+},{capture:true,passive:true});
 function checkPlaces(){
   MEMBERS.forEach(m=>{
     if(m.offline) return;

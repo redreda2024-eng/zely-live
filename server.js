@@ -460,6 +460,18 @@ async function handleApi(req,res,url){
       if(token) delete DB.tokens[crypto.createHash('sha256').update(token).digest('hex')];
       saveDB(); return json(res,200,{ok:true});
     }
+    if(req.method==='POST' && route==='/api/push/test'){
+      if(!webpush) return json(res,500,{error:'Push désactivé sur le serveur.'});
+      const list=DB.subs&&DB.subs[me.id]||[];
+      if(!list.length) return json(res,400,{error:'Aucun abonnement push sur ce compte. Activez les notifications dans l’app.'});
+      const payload=JSON.stringify({title:'Zely Live — Test push',body:'Si vous voyez cette bannière, les notifications push fonctionnent !',url:'/',tag:'zely-test-'+Date.now()});
+      const results=[];
+      for(const sub of list){
+        try{ const r=await pushSend(sub,payload); results.push('ok '+(r&&r.statusCode||200)); }
+        catch(e){ const code=e&&e.statusCode; results.push('err '+(code||e.message||'?')); if(code===404||code===410){ DB.subs[me.id]=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); } }
+      }
+      return json(res,200,{sent:list.length,results});
+    }
     if(req.method==='POST' && route==='/api/push/subscribe'){
       const b=await readBody(req);
       const sub=b.subscription||b;
