@@ -335,6 +335,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message',e=>{
     const d=e.data;
+    if(d&&d.type==='PUSH_RESUBSCRIBE'){ try{ subscribePush(); }catch(_){} return; }
     if(!d||d.type!=='sw-push') return;
     window._lastPushAt=Date.now();
     try{ refreshPushDiagStatus(); }catch(e){}
@@ -347,7 +348,8 @@ if('serviceWorker' in navigator){
 function showSysNotif(title, body){
   try{
     if(!('Notification' in window) || Notification.permission!=='granted') return;
-    const n=new Notification(title,{ body:body||'', tag:'zely-page-'+Date.now(), icon:'/zely-icon-192.png', badge:'/zely-icon-192.png', requireInteraction:true, silent:false, vibrate:[200,100,200] });
+    const absIcon=new URL('/zely-icon-192.png',location.origin).href;
+    const n=new Notification(title,{ body:body||'', tag:'zely-page-'+Date.now(), icon:absIcon, badge:absIcon, silent:false, vibrate:[200,100,200], data:{url:'/?view=alertes'} });
     n.onclick=()=>{ window.focus(); if(typeof switchView==='function') switchView('alertes'); n.close(); };
   }catch(e){}
 }
@@ -2665,7 +2667,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=270',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=278',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -2678,6 +2680,16 @@ async function subscribePush(){
     return {ok:true,sub};
   }catch(e){ return {ok:false,error:(e&&e.message)||String(e)}; }
 }
+// Comme Fideliz : re-abonner au retour au premier plan (l'abonnement peut expirer / changer)
+let _lastPushResub=0;
+function resubPushIfNeeded(){
+  if(!authToken||!('Notification' in window)||Notification.permission!=='granted') return;
+  if(Date.now()-_lastPushResub<60000) return;
+  _lastPushResub=Date.now();
+  subscribePush();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) resubPushIfNeeded(); });
+window.addEventListener('focus',resubPushIfNeeded);
 function enterRealApp(message){
   $('#authGate').classList.add('hidden');
   updateAccountInfo(); updateMeIdentity();

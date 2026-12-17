@@ -31,34 +31,44 @@ self.addEventListener('push',e=>{
     }
   }catch(err){}
   const isSos=/sos/i.test(String(data.title||'')+' '+String(data.url||''));
+  // URLs ABSOLUES (comme Fideliz) : les notifications systeme Android n'acceptent pas toujours les chemins relatifs
+  const iconUrl=new URL(data.icon||'/zely-icon-192.png',self.registration.scope).href;
+  const badgeUrl=new URL('/zely-icon-192.png',self.registration.scope).href;
+  const targetUrl=new URL(data.url||'/?view=messages',self.registration.scope).href;
   const options={
     body:data.body||'',
-    icon:'/zely-icon-192.png',
-    badge:'/zely-icon-192.png',
-    vibrate:[350,150,350],
+    icon:iconUrl,
+    badge:badgeUrl,
+    vibrate:isSos?[600,200,600,200,600]:[350,150,350],
     tag:data.tag||('zely-'+Date.now()),
     renotify:true,
-    requireInteraction:!!isSos,
+    requireInteraction:false, // comme Fideliz : la notification disparait d'elle-meme (banniere OK sur Android)
     silent:false,
     dir:'ltr',
     lang:'fr',
     timestamp:Date.now(),
-    data:{url:data.url||'/?view=messages'}
+    data:{url:targetUrl}
   };
-  if(isSos){ options.vibrate=[600,200,600,200,600]; }
   e.waitUntil((async()=>{
-    // Filet de securite : si une option n'est pas supportee par le navigateur, on reessaie en mode minimal
+    // Filet de securite : si une option est refusee, repli minimal (comme Fideliz)
     try{ await self.registration.showNotification(data.title||'Zely Live',options); }
     catch(err){
-      try{ await self.registration.showNotification(data.title||'Zely Live',{body:data.body||'',icon:'/zely-icon-192.png',badge:'/zely-icon-192.png',tag:options.tag,vibrate:[300,120,300],data:options.data}); }catch(_){}
+      try{ await self.registration.showNotification(data.title||'Zely Live',{body:data.body||'',icon:iconUrl,badge:badgeUrl,tag:options.tag,data:options.data}); }catch(_){}
     }
     // Relaie le push aux fenetres ouvertes : banniere immediate dans l'app (mode normal)
     try{
       const cls=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-      cls.forEach(c=>{ try{ c.postMessage({type:'sw-push',title:data.title||'Nouveau message',body:data.body||'',url:data.url||'/?view=messages'}); }catch(_){} });
+      cls.forEach(c=>{ try{ c.postMessage({type:'sw-push',title:data.title||'Nouveau message',body:data.body||'',url:targetUrl}); }catch(_){} });
     }catch(_){}
   })());
 });
+// Abonnement expire : on demande a l'app de se reabonner (repris de Fideliz)
+self.addEventListener('pushsubscriptionchange',e=>{
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    list.forEach(c=>{ try{ c.postMessage({type:'PUSH_RESUBSCRIBE'}); }catch(_){} });
+  }));
+});
+self.addEventListener('message',e=>{ if(e.data==='SKIP_WAITING'||(e.data&&e.data.type==='skipWaiting')) self.skipWaiting(); });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
   const url=(e.notification.data&&e.notification.data.url)||'/?view=messages';

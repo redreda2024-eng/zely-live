@@ -61,14 +61,14 @@ function alertAudience(circleId, subjectId, actorId){
   return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId));
 }
 function pushSend(sub,payload){
-  // Priorite haute + duree de vie : livraison et affichage meme en veille / Doze sur Android
-  return webpush.sendNotification(sub,payload,{TTL:3600,urgency:'high'});
+  // Priorite haute + duree de vie (repris de Fedeliz qui fonctionne sur Android)
+  return webpush.sendNotification(sub,payload,{TTL:4*3600,urgency:'high',headers:{Urgency:'high',Priority:'10'}});
 }
 function sendPushToAudience(circleId, subjectId, actorId, payload){
   if(!webpush) return;
   alertAudience(circleId,subjectId,actorId).forEach(x=>{
     (DB.subs[x.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
-      if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+      if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410||err.statusCode===403)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
     }));
   });
 }
@@ -76,7 +76,7 @@ function sendPushCircle(circleId, payload){
   if(!webpush) return;
   (DB.accounts||[]).filter(x=>x.circleId===circleId).forEach(x=>{
     (DB.subs[x.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
-      if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+      if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410||err.statusCode===403)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
     }));
   });
 }
@@ -108,7 +108,7 @@ function birthdayReminders(){
     if(webpush){
       const payload=JSON.stringify({title:'🎂 Anniversaire',body:name+' fête son anniversaire aujourd’hui !',url:'/?view=membres',tag:key});
       audience.forEach(id=>{ (DB.subs[id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
-        if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+        if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410||err.statusCode===403)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
       })); });
     }
   });
@@ -160,7 +160,7 @@ function eventReminders(){
     audience.forEach(id=>{
       pushAlert(ev.circleId,'event','📅 '+ev.title,body,{accountId:id,eventId:ev.id});
       (DB.subs[id]||[]).forEach(sub=>{ if(webpush) pushSend(sub,payload).catch(err=>{
-        if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+        if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410||err.statusCode===403)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
       }); });
     });
   });
@@ -468,7 +468,7 @@ async function handleApi(req,res,url){
       const results=[];
       for(const sub of list){
         try{ const r=await pushSend(sub,payload); results.push('ok '+(r&&r.statusCode||200)); }
-        catch(e){ const code=e&&e.statusCode; results.push('err '+(code||e.message||'?')); if(code===404||code===410){ DB.subs[me.id]=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); } }
+        catch(e){ const code=e&&e.statusCode; results.push('err '+(code||e.message||'?')); if(code===404||code===410||code===403){ DB.subs[me.id]=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); } }
       }
       return json(res,200,{sent:list.length,results});
     }
@@ -787,7 +787,7 @@ async function handleApi(req,res,url){
         // Push aux DESTINATAIRES uniquement : jamais a l'expediteur.
         (DB.accounts||[]).filter(a=>a.circleId===me.circleId&&a.id!==me.id&&(msg.to==='all'||msg.to===a.id)).forEach(a=>{
           (DB.subs[a.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
-            if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+            if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410||err.statusCode===403)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
           }));
         });
       }
