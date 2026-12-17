@@ -2096,3 +2096,31 @@ h2,h3{letter-spacing:-.2px}
 .m-avatar{overflow:hidden}
 .pm-av.mini,.ag-vis-av{border-width:2px!important}
 .conv-row .m-avatar,.conv-row .initials-avatar{box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(15,31,25,.16)!important}
+
+/* ===== PAGE MEMBRES : compacte, moins de vide (style seul) ===== */
+#panel:has(.view.active[data-view="membres"]) #views{padding:2px 14px 10px!important}
+#panel:has(.view.active[data-view="membres"]) .view-head{margin:4px 0 6px!important;gap:8px}
+#panel:has(.view.active[data-view="membres"]) .view-head h2{font-size:20px!important}
+#panel:has(.view.active[data-view="membres"]) > .hint,
+#panel:has(.view.active[data-view="membres"]) .hint:first-of-type{font-size:12.5px!important;line-height:1.4!important;margin:0 0 8px!important}
+#panel:has(.view.active[data-view="membres"]) .section-title{margin:12px 2px 6px!important}
+#membersViewList{display:flex!important;flex-direction:column!important;gap:6px!important}
+#membersViewList .member-card{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  padding:9px 11px!important;min-height:0!important;border-radius:16px!important;
+  border:1px solid var(--d-line)!important;background:#fff!important;box-shadow:var(--d-shadow-sm)!important;
+}
+#membersViewList .member-card .m-avatar{width:44px!important;height:44px!important;font-size:16px!important;flex:0 0 44px}
+#membersViewList .member-card .m-main{flex:1!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+#membersViewList .member-card .m-name{font-size:14.5px!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#membersViewList .member-card .m-status{font-size:12px!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:0!important}
+#membersViewList .member-card .m-rel{font-size:11px!important;padding:1px 7px!important;vertical-align:middle}
+#membersViewList .member-card > :last-child{flex:0 0 auto}
+#birthdaySection .bd-list{display:flex!important;flex-direction:column!important;gap:6px!important}
+#birthdaySection .bd-item{padding:8px 10px!important;border-radius:14px!important}
+#pendingList .pending-card,#membersPendingList .pending-card{padding:9px 11px!important}
+#objectsBlock{display:none!important}
+@media (max-width:640px){
+  #membersViewList .member-card{padding:8px 10px!important}
+  #membersViewList .member-card .m-avatar{width:40px!important;height:40px!important;flex-basis:40px}
+}
