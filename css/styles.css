@@ -1283,3 +1283,12 @@ html,body{background:#f4f8f5;color:var(--ink)}
 
 /* Le menu Plus reste affiche dans la barre du bas derriere la fenetre ouverte */
 #app.map-full:has(> #panel .view.active:not([data-view="accueil"])) #mapNav:has(#mapPlusMenu.open){display:flex!important;z-index:1100}
+
+/* PC : menu ouvert -> on retire l'ancienne barre a 6 onglets et on affiche le menu complet a sa place */
+@media (min-width:901px){
+  #app.map-full:has(#mapPlusMenu.open) #bottomNav{display:none!important}
+  #app.map-full:has(> #panel .view.active:not([data-view="accueil"])) #mapNav:has(#mapPlusMenu.open){
+    display:flex!important;position:fixed!important;left:50%!important;bottom:14px!important;top:auto!important;
+    transform:translateX(-50%)!important;z-index:1400!important;max-width:calc(100vw - 24px)!important;
+  }
+}
