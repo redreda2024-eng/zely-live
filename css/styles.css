@@ -1815,3 +1815,41 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .ag-modal-head .ag-modal-titles h3{margin:0}
 .ag-modal-head .ag-modal-by{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #agEventCreator{display:none!important}
+
+/* Android : barre carte remontee au-dessus de la barre systeme + controles non coupes */
+@media (max-width:900px){
+  #app.map-full #mapNav{
+    bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;
+    max-width:calc(100vw - 16px)!important;
+  }
+  .leaflet-bottom.leaflet-right{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+  #app.map-full #mapNav #btnLocateMe img{height:38px!important;max-width:170px!important}
+}
+@media (max-width:400px){
+  #app.map-full #mapNav{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
+  #app.map-full #mapNav #btnLocateMe img{height:34px!important;max-width:150px!important}
+}
+
+/* Bulle Messages recus (page principale) + badge non lus */
+#msgBubbleBtn{
+  position:absolute!important;right:14px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;z-index:1160!important;
+  display:flex!important;align-items:center!important;gap:7px!important;
+  background:#fff!important;color:#0a2a6b!important;border:1.5px solid #dbe8ff!important;border-radius:99px!important;
+  padding:7px 14px 7px 8px!important;box-shadow:0 10px 26px rgba(10,42,107,.25)!important;cursor:pointer!important;
+  font-weight:900!important;font-size:12.5px!important;line-height:1!important;
+}
+#msgBubbleBtn .msg-bubble-ic{width:32px!important;height:32px!important;border-radius:50%!important;background:#e8f1fe!important;color:#1668f2!important;display:grid!important;place-items:center!important;flex:0 0 auto!important}
+#msgBubbleBtn .msg-bubble-ic svg{width:18px!important;height:18px!important;display:block!important}
+#msgBubbleBtn .msg-bubble-badge{
+  position:absolute!important;top:-7px!important;right:-4px!important;min-width:22px!important;height:22px!important;
+  border-radius:99px!important;background:#1668f2!important;color:#fff!important;font-size:11px!important;font-weight:900!important;
+  display:grid!important;place-items:center!important;padding:0 6px!important;box-shadow:0 2px 8px rgba(22,104,242,.4)!important;
+}
+#msgBubbleBtn .msg-bubble-badge.hidden{display:none!important}
+#msgBubbleBtn.has-unread{border-color:#1668f2!important;background:#eef5ff!important}
+#msgBubbleBtn.has-unread .msg-bubble-ic{background:#1668f2!important;color:#fff!important;animation:msgPulse 1.2s ease-in-out infinite}
+@keyframes msgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#app.map-full:has(> #panel .view.active:not([data-view="accueil"])) #msgBubbleBtn{display:none!important}
+@media (max-width:900px){
+  #msgBubbleBtn{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;right:10px!important}
+}

@@ -282,6 +282,9 @@ function addAlert(type, title, body){
 function updateBadge(){
   const total=(state.unread||0)+(state.unreadMsg||0);
   ['#alertBadge','#mapAlertBadge','#headerAlertBadge'].forEach(s=>{ const b=$(s); if(b){ b.textContent=total; b.classList.toggle('hidden', total===0); } });
+  const msgUnread=(state.unreadMsg||0);
+  const mb=$('#msgBubbleBadge'); if(mb){ mb.textContent=msgUnread; mb.classList.toggle('hidden', msgUnread===0); }
+  const mbtn=$('#msgBubbleBtn'); if(mbtn){ mbtn.classList.toggle('has-unread', msgUnread>0); mbtn.title=msgUnread>0?(msgUnread+' message'+(msgUnread>1?'s':'')+' reçu'+(msgUnread>1?'s':'')):'Messages'; }
 }
 /* Notifications système du téléphone (en haut de l'écran, app en arrière-plan) */
 function updateSysNotifStatus(){
@@ -1242,6 +1245,7 @@ $$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.
 $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
+const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };
 $('#btnLocateMe').onclick=()=>{
   const you=MEMBERS[0];
   state.focusId='vous';
