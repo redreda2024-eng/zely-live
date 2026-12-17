@@ -1796,3 +1796,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .geo-modal-actions .primary-btn:disabled{opacity:.45;cursor:not-allowed}
 .geo-modal-actions .ghost-btn{padding:11px 16px}
 @media(max-width:640px){.geo-modal-actions{flex-direction:column-reverse}.geo-modal-actions button{width:100%}}
+
+/* Consentement geolocalisation : AU-DESSUS de l'ecran de connexion (#authGate z-index 5000) */
+#geoConsentModal{z-index:7000!important;display:grid!important}
+#geoConsentModal.hidden{display:none!important}
