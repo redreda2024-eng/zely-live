@@ -2157,3 +2157,6 @@ h2,h3{letter-spacing:-.2px}
 #addMemberModal .am-vis-item .pm-av.mini{width:24px!important;height:24px!important;font-size:11px!important}
 #addMemberModal .am-vis-name{max-width:110px!important}
 @media(max-width:640px){#addMemberModal .am-vis{grid-template-columns:1fr!important}}
+
+/* Ajouter un membre : la carte photo ne s'etire plus pour rien */
+#addMemberModal .am-photo-card{align-self:start!important;height:auto!important;min-height:0!important}
