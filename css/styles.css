@@ -1853,3 +1853,15 @@ html,body{background:#f4f8f5;color:var(--ink)}
 @media (max-width:900px){
   #msgBubbleBtn{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;right:10px!important}
 }
+
+/* Fenetre de bienvenue apres le consentement (au premier plan au-dessus de #authGate) */
+#welcomeModal{z-index:7100!important}
+#welcomeModal .welcome-card{
+  width:min(460px,calc(100vw - 24px))!important;max-height:90dvh!important;overflow:auto!important;
+  background:#fff!important;border-radius:24px!important;padding:16px 18px 18px!important;text-align:center!important;
+  border:2px solid #1668f2!important;box-shadow:0 28px 70px rgba(10,42,107,.45)!important;position:relative!important;
+}
+.welcome-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid #dbe8ff;background:#eef5ff;color:#0a2a6b;font-size:14px;font-weight:900;display:grid;place-items:center;line-height:1;z-index:2}
+.welcome-img{display:block;width:100%;height:auto;max-height:300px;object-fit:cover;border-radius:16px;margin:0 0 12px}
+.welcome-title{margin:0 0 6px!important;font-size:20px!important;color:#0a2a6b!important}
+.welcome-text{margin:0 0 14px!important;font-size:13px!important;line-height:1.55!important;color:#33507e!important}

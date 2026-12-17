@@ -2733,7 +2733,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   const refBtn=$('#gcRefuse'); if(refBtn) refBtn.onclick=()=>resolveGeoConsent(false);
   const clBtn=$('#gcClose'); if(clBtn) clBtn.onclick=()=>resolveGeoConsent(false);
   const gm=$('#geoConsentModal'); if(gm) gm.addEventListener('click',e=>{ if(e.target===gm) resolveGeoConsent(false); });
+  let _welcomeResolve=null;
+  window._showWelcome=()=>new Promise(resolve=>{
+    _welcomeResolve=resolve;
+    openModal('welcomeModal');
+    const ok=$('#welcomeOk'); if(ok) ok.focus();
+  });
+  window._resolveWelcome=()=>{ closeModal('welcomeModal'); const r=_welcomeResolve; _welcomeResolve=null; if(r) r(true); };
+  const wOk=$('#welcomeOk'), wX=$('#welcomeClose'), wm=$('#welcomeModal');
+  if(wOk) wOk.onclick=()=>window._resolveWelcome();
+  if(wX) wX.onclick=()=>window._resolveWelcome();
+  if(wm) wm.addEventListener('click',e=>{ if(e.target===wm) window._resolveWelcome(); });
 });
+async function showWelcome(){ if(typeof window._showWelcome==='function') return window._showWelcome(); }
 
 let parentAuthMode='signup';
 function setParentAuthMode(mode){
@@ -2760,6 +2772,7 @@ async function submitParentAuth(){
     // Fenetre de consentement au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('acct',phone);
     if(!okConsent){ authError('#parentError','Consentement de géolocalisation requis pour créer votre compte.'); return; }
+    await showWelcome();
   }
   // 1) Demande de localisation (geste utilisateur) AVANT l'inscription
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
@@ -2942,6 +2955,7 @@ async function joinAsMember(){
     // Fenetre de consentement au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('member',phone);
     if(!okConsent){ authError('#memberError','Consentement de géolocalisation requis pour rejoindre la famille.'); return; }
+    await showWelcome();
   }
   // Demande de localisation (geste utilisateur) AVANT la connexion — obligatoire sur iOS Safari
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
