@@ -329,12 +329,32 @@ function showSysNotif(title, body){
     n.onclick=()=>{ window.focus(); if(typeof switchView==='function') switchView('alertes'); n.close(); };
   }catch(e){}
 }
-$('#btnSysNotif').onclick=async()=>{
+async function enablePushFromGesture(){
   if(!('Notification' in window)){ updateSysNotifStatus(); toast('Notifications indisponibles','Ce navigateur ne prend pas en charge les notifications système.'); return; }
-  const p=await Notification.requestPermission();
-  updateSysNotifStatus();
-  if(p==='granted'){ try{ new Notification('Zely Live — notifications activées',{body:'Les alertes importantes (SOS, périmètre quitté, téléphone éteint) apparaîtront ici, même si l’app est en arrière-plan.'}); }catch(e){} }
-};
+  let p=Notification.permission;
+  if(p==='default'){ try{ p=await Notification.requestPermission(); }catch(e){} }
+  updateSysNotifStatus(); updateNotifPrompt();
+  if(p!=='granted'){ toast('Notifications refusées','Autorisez les notifications pour Zely Live dans les réglages du navigateur/Android.'); return; }
+  try{ await subscribePush(); }catch(e){}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification('Zely Live — notifications activées',{body:'Vous recevrez ici les messages et alertes de votre famille.',icon:'/zely-icon-192.png',badge:'/zely-icon-192.png',tag:'zely-test-'+Date.now(),vibrate:[250,120,250],renotify:true,silent:false,data:{url:'/'}});
+  }catch(e){}
+  try{ localStorage.removeItem('zely_notif_dismiss'); }catch(e){}
+  toast('🔔 Notifications activées','Vous recevrez les messages et alertes sur ce téléphone.');
+}
+function updateNotifPrompt(){
+  const el=$('#notifPrompt'); if(!el) return;
+  let dismissed=false; try{ dismissed=localStorage.getItem('zely_notif_dismiss')==='1'; }catch(e){}
+  const need=('Notification' in window) && Notification.permission!=='granted' && !!authToken && !dismissed;
+  el.classList.toggle('hidden',!need);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const el=$('#notifPrompt'), cl=$('#notifPromptClose');
+  if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; el.classList.add('hidden'); enablePushFromGesture(); });
+  if(cl) cl.addEventListener('click',e=>{ e.stopPropagation(); el.classList.add('hidden'); try{ localStorage.setItem('zely_notif_dismiss','1'); }catch(_){} });
+});
+$('#btnSysNotif').onclick=()=>enablePushFromGesture();
 function checkPlaces(){
   MEMBERS.forEach(m=>{
     if(m.offline) return;
@@ -2501,7 +2521,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkApp
 async function subscribePush(){
   if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=267',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=268',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
@@ -2519,6 +2539,7 @@ function enterRealApp(message){
   updateAccountInfo(); updateMeIdentity();
   startRealSync();
   subscribePush();
+  setTimeout(()=>{ try{ updateNotifPrompt(); }catch(e){} },700);
   setTimeout(()=>hideSplash(),600);
   try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','agenda','menu','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
