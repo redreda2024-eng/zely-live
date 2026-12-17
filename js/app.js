@@ -2619,11 +2619,92 @@ $('#btnPickAddrMap').onclick=()=>{
     toast('📍 Adresse choisie sur la carte', text.slice(0,80));
   });
 };
+/* ---------- Consentement geolocalisation selon le pays du telephone ---------- */
+const GEO_LAWS={
+  MA:{name:'Maroc',law:'Loi n° 09-08 relative à la protection des personnes physiques à l’égard du traitement des données à caractère personnel',auth:'CNDP (Commission Nationale de Contrôle de la Protection des Données Personnelles)'},
+  FR:{name:'France',law:'Règlement (UE) 2016/679 (RGPD), article 6 — licéité du traitement fondé sur le consentement',auth:'CNIL'},
+  BE:{name:'Belgique',law:'Règlement (UE) 2016/679 (RGPD), article 6 — consentement',auth:'Autorité de protection des données (GBA/APD)'},
+  LU:{name:'Luxembourg',law:'Règlement (UE) 2016/679 (RGPD), article 6 — consentement',auth:'CNPD'},
+  CH:{name:'Suisse',law:'Loi fédérale sur la protection des données (nLPD)',auth:'Préposé fédéral à la protection des données (PFPDT)'},
+  DE:{name:'Allemagne',law:'Règlement (UE) 2016/679 (RGPD) et BDSG',auth:'BfDI'},
+  ES:{name:'Espagne',law:'Règlement (UE) 2016/679 (RGPD) et LOPDGDD',auth:'AEPD'},
+  IT:{name:'Italie',law:'Règlement (UE) 2016/679 (RGPD)',auth:'Garante per la protezione dei dati personali'},
+  NL:{name:'Pays-Bas',law:'Règlement (UE) 2016/679 (RGPD) et UAVG',auth:'Autoriteit Persoonsgegevens'},
+  GB:{name:'Royaume-Uni',law:'UK GDPR et Data Protection Act 2018',auth:'Information Commissioner’s Office (ICO)'},
+  US:{name:'États-Unis',law:'lois applicables sur la protection de la vie privée de votre État (ex. CCPA/CPRA en Californie) et politique de confidentialité de Zely Live',auth:'autorités de votre État'},
+  DZ:{name:'Algérie',law:'Loi n° 18-07 relative à la protection des personnes physiques dans le traitement des données à caractère personnel',auth:'ANPDP'},
+  TN:{name:'Tunisie',law:'Loi organique n° 2004-63 relative à la protection des données personnelles',auth:'INPDP'},
+  MR:{name:'Mauritanie',law:'loi n° 2017-020 relative à la protection des données personnelles',auth:'autorité de protection des données'},
+  SN:{name:'Sénégal',law:'Loi n° 2008-12 sur la protection des données personnelles',auth:'Commission de protection des données personnelles (CDP)'},
+  CI:{name:'Côte d’Ivoire',law:'Loi n° 2013-450 relative à la protection des données personnelles',auth:'ANSUT / autorité compétente'},
+  XX:{name:'votre pays',law:'la loi applicable dans le pays où votre téléphone se trouve',auth:'l’autorité locale de protection des données'}
+};
+const GEO_PREFIXES=[['212','MA'],['213','DZ'],['216','TN'],['222','MR'],['221','SN'],['225','CI'],['352','LU'],['33','FR'],['32','BE'],['41','CH'],['44','GB'],['49','DE'],['34','ES'],['39','IT'],['31','NL'],['1','US']];
+const GEO_TZ={'Africa/Casablanca':'MA','Africa/Algiers':'DZ','Africa/Tunis':'TN','Africa/Nouakchott':'MR','Africa/Dakar':'SN','Africa/Abidjan':'CI','Europe/Paris':'FR','Europe/Brussels':'BE','Europe/Zurich':'CH','Europe/Luxembourg':'LU','Europe/London':'GB','Europe/Berlin':'DE','Europe/Madrid':'ES','Europe/Rome':'IT','Europe/Amsterdam':'NL'};
+function geoCountryFromPhone(phone){
+  const d=String(phone||'').replace(/\D/g,'');
+  if(!d||d[0]==='0') return null;
+  for(const [p,c] of GEO_PREFIXES){ if(d.startsWith(p)) return c; }
+  return null;
+}
+function geoCountryFromTimezone(){
+  try{
+    const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone)||'';
+    if(GEO_TZ[tz]) return GEO_TZ[tz];
+    if(tz.indexOf('America/')===0||tz.indexOf('US/')===0) return 'US';
+    if(tz.indexOf('Europe/')===0) return 'FR';
+    if(tz.indexOf('Africa/')===0) return 'MA';
+  }catch(e){}
+  return null;
+}
+let geoCountryIpCache=null;
+async function geoCountryFromIp(){
+  if(geoCountryIpCache!==null) return geoCountryIpCache;
+  try{
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),3000);
+    const r=await fetch('https://ipapi.co/country/',{signal:ctl.signal});
+    clearTimeout(to);
+    const cc=(await r.text()).trim().toUpperCase();
+    geoCountryIpCache=(cc&&GEO_LAWS[cc])?cc:null;
+  }catch(e){ geoCountryIpCache=null; }
+  return geoCountryIpCache;
+}
+function detectGeoCountrySync(phone){
+  return geoCountryFromTimezone()||geoCountryFromPhone(phone)||geoCountryIpCache||'XX';
+}
+function geoConsentText(cc){
+  const L=GEO_LAWS[cc]||GEO_LAWS.XX;
+  return 'Pays détecté : '+L.name+'. Conformément à '+L.law+', Zely Live ne partage votre géolocalisation (position GPS et heure d’enregistrement) qu’avec votre consentement exprès, uniquement avec les membres de votre cercle familial, pour la sécurité de la famille. Aucune vente ni publicité ciblée. Vous pouvez retirer ce consentement à tout moment en désactivant la localisation ou en supprimant votre compte ; vos droits d’accès, de rectification et d’effacement s’exercent via '+L.auth+'.';
+}
+function renderGeoConsent(prefix,phone){
+  const cc=detectGeoCountrySync(phone);
+  const L=GEO_LAWS[cc]||GEO_LAWS.XX;
+  const cEl=document.getElementById(prefix+'GeoCountry'); if(cEl) cEl.textContent=L.name;
+  const tEl=document.getElementById(prefix+'GeoText'); if(tEl) tEl.textContent=geoConsentText(cc);
+  return cc;
+}
+function currentGeoConsentPayload(prefix,phone){
+  const cc=renderGeoConsent(prefix,phone);
+  const L=GEO_LAWS[cc]||GEO_LAWS.XX;
+  return {country:cc,countryName:L.name,law:L.law,acceptedAt:Date.now(),version:'v1'};
+}
+function initGeoConsent(){
+  const updAcct=()=>renderGeoConsent('acct',($('#parentPhone')||{}).value);
+  const updMember=()=>renderGeoConsent('member',($('#memberPhone')||{}).value);
+  updAcct(); updMember();
+  const pp=$('#parentPhone'); if(pp) pp.addEventListener('input',updAcct);
+  const mp=$('#memberPhone'); if(mp) mp.addEventListener('input',updMember);
+  if(!geoCountryFromTimezone()){
+    geoCountryFromIp().then(cc=>{ if(cc){ updAcct(); updMember(); } });
+  }
+}
+document.addEventListener('DOMContentLoaded',initGeoConsent);
+
 let parentAuthMode='signup';
 function setParentAuthMode(mode){
   parentAuthMode=mode;
   const login=mode==='login';
-  ['acctPhotoRow','acctNameRow','acctAddrBox','acct18Row'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
+  ['acctPhotoRow','acctNameRow','acctAddrBox','acct18Row','acctGeoConsentRow'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
   const btn=$('#btnParentSendOtp');
   if(btn) btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>'+(login?'Se connecter':'Créer mon compte')+'</span>';
   const sep=$('#authSep'); if(sep) sep.style.display=login?'flex':'none';
@@ -2640,6 +2721,10 @@ async function submitParentAuth(){
   authError('#parentError','');
   if(!phoneValid(phone)){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return; }
   if(password.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return; }
+  if(parentAuthMode!=='login'){
+    renderGeoConsent('acct',phone);
+    if(!$('#acctGeoConsent').checked){ authError('#parentError','Vous devez accepter le consentement de géolocalisation pour créer votre compte.'); $('#acctGeoConsent').focus(); return; }
+  }
   // 1) Demande de localisation (geste utilisateur) AVANT l'inscription
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
   let fix=null;
@@ -2682,9 +2767,11 @@ async function submitParentAuth(){
       }
       if(!address){ authError('#parentError', acctAddrMode()==='manuelle' ? 'Votre adresse est requise : saisissez-la.' : 'Votre adresse est requise : détectez votre position ou choisissez-la sur la carte.'); return; }
       if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
+      renderGeoConsent('acct',phone);
+      if(!$('#acctGeoConsent').checked){ authError('#parentError','Vous devez accepter le consentement de géolocalisation pour créer votre compte.'); $('#acctGeoConsent').focus(); return; }
       let addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
       if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
-      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true,device:deviceInfo()});
+      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true,geoConsent:currentGeoConsentPayload('acct',phone),device:deviceInfo()});
       try{ localStorage.removeItem(LS_ACCOUNT_DRAFT); }catch(e){}
       try{ localStorage.removeItem(LS_OTP); }catch(e){}
     }
@@ -2817,6 +2904,10 @@ async function joinAsMember(){
   if(password.length<6){ authError('#memberError','Mot de passe trop court (6 caractères minimum). Choisissez-en un pour protéger votre compte.'); return; }
   const code=$('#memberCode').value.trim().toUpperCase();
   if(memberAuthMode!=='login'&&!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
+  if(memberAuthMode!=='login'){
+    renderGeoConsent('member',phone);
+    if(!$('#memberGeoConsent').checked){ authError('#memberError','Vous devez accepter le consentement de géolocalisation pour rejoindre la famille.'); $('#memberGeoConsent').focus(); return; }
+  }
   // Demande de localisation (geste utilisateur) AVANT la connexion — obligatoire sur iOS Safari
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
   try{ await askLocationPermission(12000); }catch(e){}
@@ -2831,7 +2922,7 @@ async function joinAsMember(){
       enterRealApp(['🎉 Bon retour !','Votre famille Zely Live est à jour.']);
       return;
     }
-    const r=await apiFetch('/api/auth/join','POST',{phone,code,password,device:deviceInfo()});
+    const r=await apiFetch('/api/auth/join','POST',{phone,code,password,geoConsent:currentGeoConsentPayload('member',phone),device:deviceInfo()});
     setToken(r.token);
     try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','member'); }catch(e){}
     state.session={ role:'member', phone }; saveJSON(LS_SESSION,state.session);

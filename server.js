@@ -224,7 +224,7 @@ const DUMMY_HASH=hashPassword('zely-dummy-timing-equalizer');
 function genCode(){ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=A[Math.floor(Math.random()*A.length)]; return 'ZL-'+c; }
 function publicAccount(a){
   if(!a) return null;
-  const {passwordHash,tokens,...pub}=a;
+  const {passwordHash,tokens,geoConsent,...pub}=a;
   if(pub.device&&typeof pub.device==='object'){ const {ua,...dv}=pub.device; pub.device=dv; }
   return pub;
 }
@@ -323,7 +323,8 @@ async function handleApi(req,res,url){
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
         prenom:String(b.prenom).trim(), nom:String(b.nom||'').trim(), photo:b.photo||null, device:b.device||parseUA(req.headers['user-agent']),
         address:b.address||null, role:'parent', circleId, relation:'Vous',
-        age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now() };
+        age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now(),
+        geoConsent:(b.geoConsent&&typeof b.geoConsent==='object')?{country:String(b.geoConsent.country||'XX').slice(0,4),law:String(b.geoConsent.law||'').slice(0,200),acceptedAt:Date.now(),version:'v1'}:null };
       DB.circles[circleId]={ id:circleId, name:'Famille '+(account.nom||account.prenom), ownerId:account.id };
       DB.accounts.push(account); saveDB();
       return json(res,201,{token:makeToken(account.id),account:publicAccount(account),circle:DB.circles[circleId]});
@@ -365,7 +366,8 @@ async function handleApi(req,res,url){
         prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null, device:b.device||parseUA(req.headers['user-agent']),
         address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:null,
         role:'member', circleId:inv.circleId, relation:inv.relation||'Membre',
-        age:inv.age!=null?inv.age:null, adult18:!!inv.adult18, sexe:inv.sexe||null, createdAt:Date.now() };
+        age:inv.age!=null?inv.age:null, adult18:!!inv.adult18, sexe:inv.sexe||null, createdAt:Date.now(),
+        geoConsent:(b.geoConsent&&typeof b.geoConsent==='object')?{country:String(b.geoConsent.country||'XX').slice(0,4),law:String(b.geoConsent.law||'').slice(0,200),acceptedAt:Date.now(),version:'v1'}:null };
       inv.status='joined'; inv.joinedAt=Date.now(); inv.joinedAccountId=account.id;
       DB.accounts.push(account); saveDB();
       return json(res,201,{token:makeToken(account.id),account:publicAccount(account),circle:circleOf(account)});
