@@ -1628,17 +1628,22 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brand-logo{height:38px!important;max-width:165px!important}
 }
 
-/* Numero de version sous le logo, uniquement sur la page principale (accueil) */
-#app.map-full #panel:has(.view.active[data-view="accueil"]) .brandbar .logo{
+/* Numero de version sous le logo, dans toutes les fenetres (toujours affiche) */
+#app.map-full #panel .brandbar .logo{
   flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:0!important;position:static!important;
 }
-#app.map-full #panel:has(.view.active[data-view="accueil"]) .brand-version{
+#app.map-full #panel .brandbar .brand-version{
   display:inline-block!important;position:static!important;
-  align-self:flex-start!important;margin:-4px 0 0 10px!important;
-  font-size:10px!important;font-weight:800!important;letter-spacing:.2px;
+  align-self:flex-start!important;margin:-3px 0 0 9px!important;
+  font-size:9.5px!important;font-weight:800!important;letter-spacing:.2px;
   color:#33507e!important;background:#eef3f1!important;border:1px solid #dfe8e3!important;
-  border-radius:6px!important;padding:1px 7px!important;line-height:1.45!important;
-  box-shadow:none!important;z-index:auto!important;
+  border-radius:6px!important;padding:1px 6px!important;line-height:1.4!important;
+  box-shadow:none!important;z-index:auto!important;white-space:nowrap;
+}
+/* Sur les en-tetes bleus (Messages / Agenda), la pastille reste lisible */
+#panel:has(.view.active[data-view="messages"]) .brand-version,
+#panel:has(.view.active[data-view="agenda"]) .brand-version{
+  color:#0a2a6b!important;background:rgba(255,255,255,.92)!important;border-color:rgba(255,255,255,.7)!important;
 }
 
 /* Le logo reste toujours affiche, quelle que soit la fenetre ouverte */
