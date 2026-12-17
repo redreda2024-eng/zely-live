@@ -175,6 +175,8 @@ setTimeout(eventReminders,6000);
    génère une alerte « Aucun signal » — sinon un départ de la maison passe inaperçu. */
 let lastWatchdogAt=0;
 function silentWatchdog(){
+  // Desactive : plus aucune alerte ni push "Aucun signal"
+  return;
   const now=Date.now(); lastWatchdogAt=now;
   const MIN=20*60000;
   let changed=false;
