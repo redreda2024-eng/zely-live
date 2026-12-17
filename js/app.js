@@ -892,13 +892,21 @@ function syncMarkers(){
 /* ---------------- Historique ---------------- */
 const histSel=$('#histMember');
 function histDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function updateHistDualFill(){
+  const hr=histHourRange();
+  const fill=$('#histDualFill');
+  if(fill){ fill.style.left=(hr.start/24*100)+'%'; fill.style.width=Math.max(0,(hr.end-hr.start)/24*100)+'%'; }
+  const sv=$('#histHourStartVal'); if(sv) sv.textContent=hr.start+' h';
+  const hv=$('#histHourVal'); if(hv) hv.textContent=hr.end+' h';
+  const sum=$('#histHourSummary'); if(sum) sum.textContent=hr.start+' h → '+hr.end+' h';
+  const rs=$('#histRangeStart'); if(rs&&+rs.value!==hr.start) rs.value=hr.start;
+  const r=$('#histRange'); if(r&&+r.value!==hr.end) r.value=hr.end;
+}
 function histResetHours(){
   state.histHourStart=0; state.histHour=24; state.histIdx=100;
   const rs=$('#histRangeStart'); if(rs) rs.value=0;
   const r=$('#histRange'); if(r) r.value=24;
-  const sv=$('#histHourStartVal'); if(sv) sv.textContent='0 h';
-  const hv=$('#histHourVal'); if(hv) hv.textContent='24 h';
-  const sum=$('#histHourSummary'); if(sum) sum.textContent='0 h → 24 h';
+  updateHistDualFill();
 }
 function histHourRange(){
   let a=+((state.histHourStart!=null)?state.histHourStart:0);
@@ -929,36 +937,17 @@ function renderHistDays(){
   });
 }
 function histRunSearch(){
-  const box=$('#histRangeResult'); if(!box) return;
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||MEMBERS[0];
-  if(!m){ box.classList.add('hidden'); return; }
+  if(!m) return;
   const dayKey=state.histDay||histDayKey(new Date());
   const hr=histHourRange();
   const pts=(m.history||[]).filter(h=>{ const d=new Date(h.t); const mins=d.getHours()*60+d.getMinutes(); return histDayKey(d)===dayKey && mins>=hr.startMin && mins<=hr.endMin; })
     .sort((a,b)=>new Date(a.t)-new Date(b.t));
-  if(!pts.length){
-    box.classList.remove('hidden');
-    box.innerHTML='<b>🔍 Résultat</b><div class="hrres-empty">Aucune position enregistrée de '+hr.start+' h à '+hr.end+' h ce jour-là.</div>';
-    return;
-  }
+  renderHistOverlays();
+  if(!pts.length){ toast('🔍 Recherche', 'Aucune position entre '+hr.start+' h et '+hr.end+' h.'); return; }
   const isJump=(a,b)=>{ const dt=(new Date(b.t).getTime()-new Date(a.t).getTime())/1000; const d=haversine(a,b); return dt>0&&d>300&&d/dt>70; };
   let dist=0;
   for(let i=1;i<pts.length;i++){ if(!isJump(pts[i-1],pts[i])) dist+=haversine(pts[i-1],pts[i]); }
-  const first=pts[0], last=pts[pts.length-1];
-  const durMs=new Date(last.t).getTime()-new Date(first.t).getTime();
-  const placesHit=new Set();
-  (places||[]).forEach(pl=>{ if(haversine(first,pl)<=pl.radius||pts.some(p=>haversine(p,pl)<=pl.radius)) placesHit.add(pl.name); });
-  const durTxt=(()=>{ const mn=Math.round(durMs/60000); if(mn<60) return mn+' min'; return Math.floor(mn/60)+' h'+(mn%60?' '+(mn%60)+' min':''); })();
-  box.classList.remove('hidden');
-  box.innerHTML='<b>🔍 Résultat ('+hr.start+' h → '+hr.end+' h)</b>'
-    +'<div class="hrres-grid">'
-    +'<div><strong>'+pts.length+'</strong><span>positions</span></div>'
-    +'<div><strong>'+fmtDist(dist)+'</strong><span>distance</span></div>'
-    +'<div><strong>'+durTxt+'</strong><span>sur la plage</span></div>'
-    +'<div><strong>'+placesHit.size+'</strong><span> lieux</span></div>'
-    +'</div>'
-    +'<div class="hrres-times">De '+fmtTime(first.t)+' à '+fmtTime(last.t)+(placesHit.size?' · '+[...placesHit].slice(0,4).map(escHtml).join(', '):'')+'</div>';
-  renderHistOverlays();
   toast('🔍 Recherche terminée', pts.length+' positions · '+fmtDist(dist)+' entre '+hr.start+' h et '+hr.end+' h');
 }
 document.addEventListener('DOMContentLoaded',()=>{
@@ -1986,8 +1975,7 @@ async function loadHistoryForSelected(){
   const end=+((state.histHour!=null)?state.histHour:24);
   if(v>end){ v=end; e.target.value=end; }
   state.histHourStart=v; state.histIdx=100;
-  const sv=$('#histHourStartVal'); if(sv) sv.textContent=v+' h';
-  const sum=$('#histHourSummary'); if(sum) sum.textContent=v+' h → '+end+' h';
+  updateHistDualFill();
   renderHistOverlays();
 };
 $('#histRange').oninput=e=>{
@@ -1995,8 +1983,7 @@ $('#histRange').oninput=e=>{
   const start=+((state.histHourStart!=null)?state.histHourStart:0);
   if(v<start){ v=start; e.target.value=start; }
   state.histHour=v; state.histIdx=100;
-  const hv=$('#histHourVal'); if(hv) hv.textContent=v+' h';
-  const sum=$('#histHourSummary'); if(sum) sum.textContent=start+' h → '+v+' h';
+  updateHistDualFill();
   renderHistOverlays();
 };
 $('#btnPlayHist').onclick=()=>{
