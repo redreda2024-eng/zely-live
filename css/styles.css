@@ -1751,3 +1751,26 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Banniere Anniversaire reduite de 20 % */
 .bd-banner-wrap{margin:2px 0 8px!important}
 .bd-banner{width:80%!important;margin:0 auto!important}
+
+/* Ajouter un membre : date de naissance (jour/mois) + visibilites, compact pour garder la meme taille de fenetre */
+.am-bday-row{display:flex!important;gap:8px!important;margin-top:4px!important}
+.am-bday-row select{flex:1!important;min-width:0!important}
+#addMemberModal .field{padding-top:7px!important;padding-bottom:7px!important;font-size:13px!important}
+#addMemberModal .field-label{font-size:11.5px!important;margin-top:6px!important}
+#addMemberModal .am-info{margin:8px 14px 0!important;padding:7px 10px!important;font-size:11.5px!important;line-height:1.35!important}
+#addMemberModal .me-body{padding:8px 14px 0!important;gap:10px!important}
+#addMemberModal .am-photo-card{padding:8px 6px!important}
+#addMemberModal .me-photo{width:70px!important;height:70px!important}
+#addMemberModal .me-sexe-pill span{padding:5px 9px!important;font-size:11.5px!important}
+#addMemberModal .me-sexe-row{gap:5px!important;margin-bottom:0!important}
+#addMemberModal .am-phone-row{padding:4px 14px 0!important}
+#addMemberModal .me-actions{padding:8px 14px 10px!important}
+.am-vis{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:6px!important}
+.am-vis-block{background:#f3f8ff!important;border:1px solid #dbe8ff!important;border-radius:11px!important;padding:6px 7px!important;min-width:0!important}
+.am-vis-title{margin:0 0 4px!important;font-size:11px!important;color:#0a2a6b!important}
+.am-vis-list{display:flex!important;flex-wrap:wrap!important;gap:4px!important;max-height:76px!important;overflow:auto!important}
+.am-vis-item{display:inline-flex!important;align-items:center!important;gap:4px!important;background:#fff!important;border:1px solid #dbe8ff!important;border-radius:99px!important;padding:2px 7px 2px 4px!important;font-size:10.5px!important;color:#33507e!important;cursor:pointer!important;max-width:100%!important}
+.am-vis-item input{width:14px!important;height:14px!important;margin:0!important;accent-color:#0aa877!important}
+.am-vis-item .pm-av.mini{width:18px!important;height:18px!important;font-size:9px!important}
+.am-vis-name{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:72px!important}
+@media(max-width:640px){.am-vis{grid-template-columns:1fr!important}}

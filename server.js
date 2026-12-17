@@ -358,6 +358,12 @@ async function handleApi(req,res,url){
           if(inv.relation) existing.relation=inv.relation;
           if(b.device) existing.device=b.device;
         }
+        if(inv.birthday && !existing.birthday) existing.birthday=inv.birthday;
+        // Visibilite choisie a l'invitation
+        if(Array.isArray(inv.visHiddenFromNew)){ const hid=new Set(existing.hiddenMembers||[]); inv.visHiddenFromNew.forEach(id=>{ if(id!==existing.id) hid.add(id); }); existing.hiddenMembers=[...hid]; }
+        if(Array.isArray(inv.visHiddenFromViewers)&&inv.visHiddenFromViewers.length){
+          inv.visHiddenFromViewers.forEach(vid=>{ const v=DB.accounts.find(a=>a.id===vid); if(v&&v.id!==existing.id){ const hid=new Set(v.hiddenMembers||[]); hid.add(existing.id); v.hiddenMembers=[...hid]; } });
+        }
         inv.status='joined'; inv.joinedAt=Date.now(); inv.joinedAccountId=existing.id;
         saveDB();
         return json(res,200,{token:makeToken(existing.id),account:publicAccount(existing),circle:circleOf(existing)});
@@ -367,7 +373,13 @@ async function handleApi(req,res,url){
         address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:null,
         role:'member', circleId:inv.circleId, relation:inv.relation||'Membre',
         age:inv.age!=null?inv.age:null, adult18:!!inv.adult18, sexe:inv.sexe||null, createdAt:Date.now(),
+        birthday:inv.birthday||null,
+        hiddenMembers:Array.isArray(inv.visHiddenFromNew)?inv.visHiddenFromNew.slice():[],
         geoConsent:(b.geoConsent&&typeof b.geoConsent==='object')?{country:String(b.geoConsent.country||'XX').slice(0,4),law:String(b.geoConsent.law||'').slice(0,200),acceptedAt:Date.now(),version:'v1'}:null };
+      // Membres qui ne doivent pas voir le nouveau membre (cases decochees a l'invitation)
+      if(Array.isArray(inv.visHiddenFromViewers)&&inv.visHiddenFromViewers.length){
+        inv.visHiddenFromViewers.forEach(vid=>{ const v=DB.accounts.find(a=>a.id===vid); if(v&&v.id!==account.id){ const hid=new Set(v.hiddenMembers||[]); hid.add(account.id); v.hiddenMembers=[...hid]; } });
+      }
       inv.status='joined'; inv.joinedAt=Date.now(); inv.joinedAccountId=account.id;
       DB.accounts.push(account); saveDB();
       return json(res,201,{token:makeToken(account.id),account:publicAccount(account),circle:circleOf(account)});
@@ -485,7 +497,10 @@ async function handleApi(req,res,url){
       if(DB.invites.some(i=>digits(i.phone)===phone&&i.circleId===me.circleId&&i.status==='pending'&&Date.now()<=i.expiresAt))
         return json(res,409,{error:'Une invitation est déjà en cours pour ce numéro.'});      const inv={ id:uid('inv'), circleId:me.circleId, phone, code:genCode(), expiresAt:Date.now()+2*3600*1000, createdAt:Date.now(), status:'pending',
         prenom:b.prenom||null, nom:b.nom||null, relation:b.relation||null, age:b.age!=null?b.age:null, adult18:!!b.adult18,
-        sexe:b.sexe||null, photo:b.photo||null, address:b.address||null, addrLat:b.addrLat!=null?b.addrLat:null, addrLng:b.addrLng!=null?b.addrLng:null };
+        sexe:b.sexe||null, photo:b.photo||null, address:b.address||null, addrLat:b.addrLat!=null?b.addrLat:null, addrLng:b.addrLng!=null?b.addrLng:null,
+        birthday:(b.birthday&&/^\d{4}-\d{2}-\d{2}$/.test(String(b.birthday)))?b.birthday:null,
+        visHiddenFromViewers:Array.isArray(b.visHiddenFromViewers)?b.visHiddenFromViewers.map(String):[],
+        visHiddenFromNew:Array.isArray(b.visHiddenFromNew)?b.visHiddenFromNew.map(String):[] };
       DB.invites.push(inv); saveDB();
       return json(res,201,{invite:inv});
     }

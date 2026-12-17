@@ -2985,8 +2985,22 @@ function syncAmButtons(){
   const inp=$('#amPhone'); const ok=inp&&phoneValid(inp.value);
   ['btnCreateMember','btnGenProv'].forEach(id=>{ const b=$('#'+id); if(b){ b.disabled=!ok; b.classList.toggle('am-disabled',!ok); } });
 }
+function initAmBirthday(){
+  const d=$('#amBirthDay'), m=$('#amBirthMonth'); if(!d||!m) return;
+  if(d.options.length<=1){ let h='<option value="">Jour</option>'; for(let i=1;i<=31;i++) h+=`<option value="${i}">${i}</option>`; d.innerHTML=h; }
+  if(m.options.length<=1){ const ms=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']; let h='<option value="">Mois</option>'; ms.forEach((n,i)=>{ h+=`<option value="${String(i+1).padStart(2,'0')}">${n}</option>`; }); m.innerHTML=h; }
+}
+initAmBirthday();
+function renderAmVisibility(){
+  const who=$('#amVisWho'), sees=$('#amVisSees'); if(!who||!sees) return;
+  const list=MEMBERS.filter(x=>inCircle(x)&&x.serverId&&!x.dyn);
+  const mk=()=>list.map(x=>`<label class="am-vis-item"><input type="checkbox" data-sid="${x.serverId}" checked><span class="pm-av mini" style="--c:${x.color}">${avatarInner(x)}</span><span class="am-vis-name">${escHtml(x.id==='vous'?'Vous (Parent)':x.name)}</span></label>`).join('');
+  who.innerHTML=mk(); sees.innerHTML=mk();
+}
 function resetAddMemberForm(){
   ['amPrenom','amNom','amAge','amPhone'].forEach(id=>$('#'+id).value='');
+  const bd=$('#amBirthDay'), bm=$('#amBirthMonth'); if(bd) bd.value=''; if(bm) bm.value='';
+  renderAmVisibility();
   $('#am18').checked=true;
   const sr=document.querySelector('input[name="amSexeR"][value=""]'); if(sr) sr.checked=true;
   $('#amRelation').value='Membre';
@@ -3042,11 +3056,17 @@ $('#btnCreateMember').onclick=async()=>{
   const age=ageRaw===''?null:+ageRaw;
   if(age!=null && (isNaN(age)||age<0||age>120)){ authError('#amError','Âge invalide (0 à 120 ans).'); return; }
   const adult18=$('#am18').checked || (age!=null&&age>=18);
+  const bDay=$('#amBirthDay')?$('#amBirthDay').value:'', bMon=$('#amBirthMonth')?$('#amBirthMonth').value:'';
+  if((bDay&&!bMon)||(!bDay&&bMon)){ authError('#amError','Date de naissance : choisissez le jour ET le mois (ou laissez vide).'); return; }
+  const birthday=bDay&&bMon?('0000-'+bMon+'-'+String(bDay).padStart(2,'0')):null;
+  const visHiddenFromViewers=$$('#amVisWho input[type=checkbox]').filter(c=>!c.checked).map(c=>c.dataset.sid);
+  const visHiddenFromNew=$$('#amVisSees input[type=checkbox]').filter(c=>!c.checked).map(c=>c.dataset.sid);
   if(MEMBERS.some(m=>m.serverId&&phoneMatch(m.phone,phone))){ authError('#amError','Ce numéro est déjà membre du cercle.'); return; }
   if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='pending'&&Date.now()<=i.expiresAt)){ authError('#amError','Une invitation est déjà en cours pour ce numéro. Voir « En attente de connexion » ci-dessous (vous pouvez y renvoyer un code).'); return; }
   try{
     const r=await apiFetch('/api/invite','POST',{phone, prenom:$('#amPrenom').value.trim()||null, nom:$('#amNom').value.trim()||null,
-      age, adult18, sexe:(document.querySelector('input[name="amSexeR"]:checked')||{}).value||null, relation:$('#amRelation').value||null, photo:amPhotoData});
+      age, adult18, sexe:(document.querySelector('input[name="amSexeR"]:checked')||{}).value||null, relation:$('#amRelation').value||null, photo:amPhotoData,
+      birthday, visHiddenFromViewers, visHiddenFromNew});
     invitations.push(r.invite); saveJSON(LS_INV,invitations);
     showProvCode(r.invite); renderPending(); renderMembersView();
     addAlert('place',`Invitation créée pour ${inviteDisplayName(r.invite)}`,`Code provisoire valable 2 h · ${phone}`);
@@ -3218,6 +3238,7 @@ function daysToBirthday(bd){
 }
 function ageTurning(bd){
   const y=+String(bd).slice(0,4);
+  if(!y||y<1900) return null; // date de naissance jour/mois sans annee
   const d=new Date(); d.setDate(d.getDate()+daysToBirthday(bd));
   return d.getFullYear()-y;
 }
@@ -3228,8 +3249,9 @@ function renderBirthdays(){
   wrap.innerHTML='<div class="bd-banner-wrap"><img class="bd-banner" src="birthday-banner.png?v=193" alt="Anniversaire"></div><div class="bd-list">'+list.map(({m,days})=>{
     const dt=new Date(); dt.setDate(dt.getDate()+days);
     const lab=days===0?'Aujourd’hui !':(days===1?'Demain':'dans '+days+' j');
+    const ageT=ageTurning(m.birthday);
     return `<div class="bd-item"><span class="bd-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</span>
-      <div class="bd-main"><strong>${escHtml(m.fn||m.name)}</strong><span>${dt.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} · ${ageTurning(m.birthday)} ans · ${lab}</span></div></div>`;
+      <div class="bd-main"><strong>${escHtml(m.fn||m.name)}</strong><span>${dt.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${ageT!=null?' · '+ageT+' ans':''} · ${lab}</span></div></div>`;
   }).join('')+'</div>';
 }
 function renderMembersPending(){
