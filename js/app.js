@@ -3592,7 +3592,7 @@ function fillEditForm(f){
     const isInvite=editingTarget&&editingTarget.kind==='invite';
     const canDel=isParentLike()&&!(editingTarget&&editingTarget.kind==='member'&&editingTarget.id==='vous');
     delBtn.classList.toggle('hidden',!canDel);
-    delBtn.textContent=isInvite?'🗑 Supprimer cette invitation':'🗑 Supprimer ce membre';
+    delBtn.textContent='🗑 Supprimer membre';
   }
   const resendBtn=$('#btnResendCodeEdit');
   if(resendBtn) resendBtn.classList.toggle('hidden', !(editingTarget&&editingTarget.kind==='invite'));

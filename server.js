@@ -355,11 +355,12 @@ async function handleApi(req,res,url){
       const b=await readBody(req);
       const rlKey='login:'+digits(b.phone);
       if(rateLimited(rlKey,10,5*60*1000)) return json(res,429,{error:'Trop de tentatives de connexion. Réessayez dans quelques minutes.'});
-      const account=accountByPhone(b.phone);
-      let ok=false;
-      if(account) ok=checkPassword(b.password||'',account.passwordHash);
-      else checkPassword(b.password||'',DUMMY_HASH); // durée comparable : pas d'énumération par timing
-      if(!account||!ok) return json(res,401,{error:'Numéro ou mot de passe incorrect.'});
+      // Un même numéro peut appartenir à plusieurs familles (admin d'une + membre d'une autre) : on choisit le compte dont le mot de passe correspond.
+      const candidates=(DB.accounts||[]).filter(a=>samePhone(a.phone,b.phone)).sort((a,c)=>(c.createdAt||0)-(a.createdAt||0));
+      let account=null;
+      for(const cand of candidates){ if(checkPassword(b.password||'',cand.passwordHash)){ account=cand; break; } }
+      if(!account) checkPassword(b.password||'',DUMMY_HASH); // durée comparable : pas d'énumération par timing
+      if(!account) return json(res,401,{error:'Numéro ou mot de passe incorrect.'});
       rateReset(rlKey);
       return json(res,200,{token:makeToken(account.id),account:publicAccount(account),circle:circleOf(account)});
     }
@@ -371,31 +372,31 @@ async function handleApi(req,res,url){
       const inv=DB.invites.find(i=>samePhone(i.phone,phone) && String(i.code).toUpperCase()===code && i.status==='pending');
       if(!inv) return json(res,404,{error:'Code provisoire incorrect pour ce numéro.'});
       if(Date.now()>inv.expiresAt) return json(res,410,{error:'Ce code provisoire est expiré (validité 2 heures). Demandez un nouveau code à votre parent.'});
-      const existing=accountByPhone(phone);
-      if(existing){
-        // Compte déjà créé (souvent en « Parent » par erreur) : vérifier le mot de passe puis le rattacher au cercle invitant.
-        if(!checkPassword(password,existing.passwordHash)) return json(res,401,{error:'Ce numéro a déjà un compte avec un autre mot de passe. Entrez le mot de passe de ce compte pour rejoindre la famille.'});
-        if(existing.circleId!==inv.circleId){
-          existing.circleId=inv.circleId; existing.role='member';
-          if(inv.relation) existing.relation=inv.relation;
-          if(b.device) existing.device=b.device;
-        }
-        if(inv.birthday && !existing.birthday) existing.birthday=inv.birthday;
-        // Visibilite choisie a l'invitation
-        if(Array.isArray(inv.visHiddenFromNew)){ const hid=new Set(existing.hiddenMembers||[]); inv.visHiddenFromNew.forEach(id=>{ if(id!==existing.id) hid.add(id); }); existing.hiddenMembers=[...hid]; }
+      const allSamePhone=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
+      const existingSame=allSamePhone.find(a=>a.circleId===inv.circleId);
+      if(existingSame){
+        // Compte déjà présent DANS CE CERCLE : vérifier le mot de passe puis le rattacher.
+        if(!checkPassword(password,existingSame.passwordHash)) return json(res,401,{error:'Ce numéro a déjà un compte avec un autre mot de passe. Entrez le mot de passe de ce compte pour rejoindre la famille.'});
+        if(inv.relation) existingSame.relation=inv.relation;
+        if(b.device) existingSame.device=b.device;
+        if(inv.birthday && !existingSame.birthday) existingSame.birthday=inv.birthday;
+        if(Array.isArray(inv.visHiddenFromNew)){ const hid=new Set(existingSame.hiddenMembers||[]); inv.visHiddenFromNew.forEach(id=>{ if(id!==existingSame.id) hid.add(id); }); existingSame.hiddenMembers=[...hid]; }
         if(Array.isArray(inv.visHiddenFromViewers)&&inv.visHiddenFromViewers.length){
-          inv.visHiddenFromViewers.forEach(vid=>{ const v=DB.accounts.find(a=>a.id===vid); if(v&&v.id!==existing.id){ const hid=new Set(v.hiddenMembers||[]); hid.add(existing.id); v.hiddenMembers=[...hid]; } });
+          inv.visHiddenFromViewers.forEach(vid=>{ const v=DB.accounts.find(a=>a.id===vid); if(v&&v.id!==existingSame.id){ const hid=new Set(v.hiddenMembers||[]); hid.add(existingSame.id); v.hiddenMembers=[...hid]; } });
         }
-        inv.status='joined'; inv.joinedAt=Date.now(); inv.joinedAccountId=existing.id;
+        inv.status='joined'; inv.joinedAt=Date.now(); inv.joinedAccountId=existingSame.id;
         saveDB();
-        return json(res,200,{token:makeToken(existing.id),account:publicAccount(existing),circle:circleOf(existing)});
+        return json(res,200,{token:makeToken(existingSame.id),account:publicAccount(existingSame),circle:circleOf(existingSame)});
       }
+      // Sinon : NOUVEAU compte membre dans ce cercle, même si ce numéro est déjà admin/membre d'une autre famille.
+      // Le code provisoire utilisé (donc le cercle invitant) fait la différence ; l'autre compte reste intact.
+      const other=allSamePhone[0]||null;
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
-        prenom:inv.prenom||null, nom:inv.nom||null, photo:inv.photo||null, device:b.device||parseUA(req.headers['user-agent']),
-        address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:null,
+        prenom:inv.prenom||(other&&other.prenom)||null, nom:inv.nom||(other&&other.nom)||null, photo:inv.photo||(other&&other.photo)||null, device:b.device||parseUA(req.headers['user-agent']),
+        address:inv.address?{text:inv.address,lat:inv.addrLat,lng:inv.addrLng}:(other&&other.address)||null,
         role:'member', circleId:inv.circleId, relation:inv.relation||'Membre',
         age:inv.age!=null?inv.age:null, adult18:!!inv.adult18, sexe:inv.sexe||null, createdAt:Date.now(),
-        birthday:inv.birthday||null,
+        birthday:inv.birthday||(other&&other.birthday)||null,
         hiddenMembers:Array.isArray(inv.visHiddenFromNew)?inv.visHiddenFromNew.slice():[],
         geoConsent:(b.geoConsent&&typeof b.geoConsent==='object')?{country:String(b.geoConsent.country||'XX').slice(0,4),law:String(b.geoConsent.law||'').slice(0,200),acceptedAt:Date.now(),version:'v1'}:null };
       // Membres qui ne doivent pas voir le nouveau membre (cases decochees a l'invitation)
