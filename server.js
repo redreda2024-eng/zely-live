@@ -193,6 +193,17 @@ function silentWatchdog(){
 setInterval(silentWatchdog,60000);
 function maybeWatchdog(){ if(Date.now()-lastWatchdogAt>50000) silentWatchdog(); }
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
+// Meme numero accepte sous ses variantes : 212661388002 = 0661388002 (Maroc)
+function phoneVariants(p){
+  const d=digits(p); const out=[d];
+  if(d.startsWith('212')&&d.length===12) out.push('0'+d.slice(3));
+  if(d.startsWith('0')&&d.length>=9) out.push('212'+d.slice(1));
+  return out;
+}
+function samePhone(a,b){
+  const va=new Set(phoneVariants(a));
+  return phoneVariants(b).some(x=>va.has(x));
+}
 function haversineSrv(a,b){
   const R=6371000, rad=d=>d*Math.PI/180;
   const dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
@@ -305,7 +316,7 @@ async function handleApi(req,res,url){
     if(req.method==='POST' && route==='/api/auth/invite-status'){
       const b=await readBody(req); const phone=digits(b.phone); const code=String(b.code||'').toUpperCase().trim();
       if(phone.length<8) return json(res,200,{invited:false});
-      const inv=DB.invites.find(i=>digits(i.phone)===phone && i.status==='pending');
+      const inv=DB.invites.find(i=>samePhone(i.phone,phone) && i.status==='pending');
       if(!inv) return json(res,200,{invited:false});
       const expired=Date.now()>inv.expiresAt;
       return json(res,200,{invited:true, expired, codeMatches:!expired && String(inv.code).toUpperCase()===code});
@@ -346,7 +357,7 @@ async function handleApi(req,res,url){
       const phone=digits(b.phone), code=String(b.code||'').toUpperCase().trim(), password=String(b.password||'');
       if(password.length<6) return json(res,400,{error:'Choisissez un mot de passe (6 caractères minimum).'});
       if(rateLimited('join:'+phone,10,5*60*1000)) return json(res,429,{error:'Trop de tentatives. Réessayez dans quelques minutes.'});
-      const inv=DB.invites.find(i=>digits(i.phone)===phone && String(i.code).toUpperCase()===code && i.status==='pending');
+      const inv=DB.invites.find(i=>samePhone(i.phone,phone) && String(i.code).toUpperCase()===code && i.status==='pending');
       if(!inv) return json(res,404,{error:'Code provisoire incorrect pour ce numéro.'});
       if(Date.now()>inv.expiresAt) return json(res,410,{error:'Ce code provisoire est expiré (validité 2 heures). Demandez un nouveau code à votre parent.'});
       const existing=accountByPhone(phone);
@@ -493,8 +504,8 @@ async function handleApi(req,res,url){
       if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
       const b=await readBody(req); const phone=digits(b.phone);
       if(phone.length<8) return json(res,400,{error:'Numéro de téléphone invalide.'});
-      if(DB.accounts.some(a=>digits(a.phone)===phone&&a.circleId===me.circleId)) return json(res,409,{error:'Ce numéro est déjà membre du cercle.'});
-      if(DB.invites.some(i=>digits(i.phone)===phone&&i.circleId===me.circleId&&i.status==='pending'&&Date.now()<=i.expiresAt))
+      if(DB.accounts.some(a=>samePhone(a.phone,phone)&&a.circleId===me.circleId)) return json(res,409,{error:'Ce numéro est déjà membre du cercle.'});
+      if(DB.invites.some(i=>samePhone(i.phone,phone)&&i.circleId===me.circleId&&i.status==='pending'&&Date.now()<=i.expiresAt))
         return json(res,409,{error:'Une invitation est déjà en cours pour ce numéro.'});      const inv={ id:uid('inv'), circleId:me.circleId, phone, code:genCode(), expiresAt:Date.now()+2*3600*1000, createdAt:Date.now(), status:'pending',
         prenom:b.prenom||null, nom:b.nom||null, relation:b.relation||null, age:b.age!=null?b.age:null, adult18:!!b.adult18,
         sexe:b.sexe||null, photo:b.photo||null, address:b.address||null, addrLat:b.addrLat!=null?b.addrLat:null, addrLng:b.addrLng!=null?b.addrLng:null,
@@ -522,8 +533,8 @@ async function handleApi(req,res,url){
         const b=await readBody(req);
         if('phone' in b){
           const d=digits(b.phone);
-          const dup=DB.accounts.find(a=>a.circleId===me.circleId&&a.id!==inv.joinedAccountId&&digits(a.phone)===d);
-          const dupInv=DB.invites.find(i=>i.id!==inv.id&&i.circleId===me.circleId&&i.status==='pending'&&digits(i.phone)===d);
+          const dup=DB.accounts.find(a=>a.circleId===me.circleId&&a.id!==inv.joinedAccountId&&samePhone(a.phone,d));
+          const dupInv=DB.invites.find(i=>i.id!==inv.id&&i.circleId===me.circleId&&i.status==='pending'&&samePhone(i.phone,d));
           if(dup||dupInv) return json(res,409,{error:'Ce numéro est déjà utilisé par un autre membre de la famille.'});
           inv.phone=d;
         }
@@ -657,7 +668,7 @@ async function handleApi(req,res,url){
         const b=await readBody(req);
         if('phone' in b){
           const d=digits(b.phone);
-          const dup=DB.accounts.find(a=>a.circleId===me.circleId&&a.id!==target.id&&digits(a.phone)===d);
+          const dup=DB.accounts.find(a=>a.circleId===me.circleId&&a.id!==target.id&&samePhone(a.phone,d));
           if(dup) return json(res,409,{error:'Ce numéro est déjà utilisé par un autre membre de la famille.'});
           target.phone=d;
         }
