@@ -2587,6 +2587,7 @@ async function loadAlertsServer(){
 async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
   try{
     const {messages}=await apiFetch('/api/messages?after='+(after||0)+'&afterUpdate='+(afterUpd||0));
+    const baseline=!(after||afterUpd); // premier chargement : l'historique n'est pas "nouveau"
     let incoming=0,lastIncoming=null,updated=false;
     messages.forEach(msg=>{
       lastMsgT=Math.max(lastMsgT,msg.t||0);
@@ -2604,9 +2605,10 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1];
-      if(c){ c._sid=msg.id; if(msg.clientId) c._cid=msg.clientId; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; if(Array.isArray(msg.readBy)) c._readBy=msg.readBy; }
+      if(c){ c._sid=msg.id; if(msg.clientId) c._cid=msg.clientId; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; if(Array.isArray(msg.readBy)) c._readBy=msg.readBy; if(baseline&&!mine){ c._read=true; if(msg.id) readSids.add(msg.id); } }
       if(!mine && !(c&&c._read)){ incoming++; lastIncoming=msg; }
     });
+    if(baseline){ saveReadSids(); state.unreadMsg=0; updateBadge(); }
     saveChat();
     if(incoming>0) renderAlerts();
     if(incoming>0) renderConvList();
