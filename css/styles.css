@@ -1865,3 +1865,10 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .welcome-img{display:block;width:100%;height:auto;max-height:300px;object-fit:cover;border-radius:16px;margin:0 0 12px}
 .welcome-title{margin:0 0 6px!important;font-size:20px!important;color:#0a2a6b!important}
 .welcome-text{margin:0 0 14px!important;font-size:13px!important;line-height:1.55!important;color:#33507e!important}
+
+/* Bulle Messages : visible uniquement s'il y a un nouveau message non lu */
+#msgBubbleBtn{display:none!important}
+#msgBubbleBtn.has-unread{display:flex!important}
+#msgBubbleBtn{animation:none!important}
+#msgBubbleBtn.has-unread{animation:msgPop .25s ease-out}
+@keyframes msgPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
