@@ -1403,3 +1403,9 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #bottomNav #btnNavSettings{font-size:10.5px!important}
   #bottomNav button.active{border-radius:12px!important}
 }
+
+/* Barre du bas sans Parametres : 7 entrees */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+@media (max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}

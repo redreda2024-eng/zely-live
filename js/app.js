@@ -1131,7 +1131,6 @@ $('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.r
 $('#menuSos').onclick=()=>startSos();
 $('#menuSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#btnNavSos').onclick=()=>startSos();
-$('#btnNavSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); };
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
