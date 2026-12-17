@@ -27,8 +27,8 @@ self.addEventListener('push',e=>{
   try{ if(e.data) data=Object.assign(data,e.data.json()); }catch(err){}
   e.waitUntil(self.registration.showNotification(data.title,{
     body:data.body||'',
-    icon:'/app-icon-192.png',
-    badge:'/app-icon-192.png',
+    icon:'/zely-icon-192.png',
+    badge:'/zely-icon-192.png',
     tag:data.tag||'zely-msg',
     data:{url:data.url||'/?view=messages'}
   }));
