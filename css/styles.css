@@ -2146,3 +2146,14 @@ h2,h3{letter-spacing:-.2px}
 #memberEditModal .me-vis-grid .member-check:has(input:checked){border-color:#1668f2!important;background:#f2f7ff!important}
 #memberEditModal .modal-card{overflow-y:auto!important}
 @media(max-width:640px){.me-vis-grid{grid-template-columns:1fr!important}}
+
+/* Ajouter un membre : visibilites en pastilles sans scroll interne (tout l'espace utilise) */
+#addMemberModal .am-vis{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin-top:8px!important}
+#addMemberModal .am-vis-block{background:#f3f8ff!important;border:1.5px solid #dbe8ff!important;border-radius:14px!important;padding:8px 10px!important;min-width:0!important}
+#addMemberModal .am-vis-title{margin:0 0 6px!important;font-size:12px!important;color:#0a2a6b!important}
+#addMemberModal .am-vis-list{display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-height:none!important;overflow:visible!important}
+#addMemberModal .am-vis-item{padding:4px 10px 4px 6px!important;gap:6px!important;font-size:12px!important;font-weight:800!important;border:1.5px solid #dbe8ff!important}
+#addMemberModal .am-vis-item input{width:16px!important;height:16px!important;accent-color:#0aa877!important}
+#addMemberModal .am-vis-item .pm-av.mini{width:24px!important;height:24px!important;font-size:11px!important}
+#addMemberModal .am-vis-name{max-width:110px!important}
+@media(max-width:640px){#addMemberModal .am-vis{grid-template-columns:1fr!important}}
