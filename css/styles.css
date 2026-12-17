@@ -2160,3 +2160,8 @@ h2,h3{letter-spacing:-.2px}
 
 /* Ajouter un membre : la carte photo ne s'etire plus pour rien */
 #addMemberModal .am-photo-card{align-self:start!important;height:auto!important;min-height:0!important}
+
+/* Ajouter un membre : visibilites pleine largeur, pastilles sur une ligne horizontale */
+#addMemberModal .am-vis{grid-template-columns:1fr!important;gap:8px!important;margin:6px 14px 0!important;padding:0!important}
+#addMemberModal .am-vis-list{gap:6px!important;justify-content:flex-start!important}
+#addMemberModal .am-vis-item{flex:0 0 auto!important}
