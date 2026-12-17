@@ -1649,3 +1649,18 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Le logo reste toujours affiche, quelle que soit la fenetre ouverte */
 #app.map-full #panel .brandbar .logo{display:flex!important}
 #app.map-full #panel .brandbar .brand-logo{display:block!important;visibility:visible!important;opacity:1!important}
+
+/* Logo + version TOUJOURS affiche dans toutes les fenetres (sans :has) */
+#app.map-full #panel .brandbar .logo{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:0!important;height:auto!important;overflow:visible!important;position:static!important;
+}
+#app.map-full #panel .brandbar .brand-logo{
+  display:block!important;visibility:visible!important;opacity:1!important;height:48px!important;width:auto!important;max-width:200px!important;object-fit:contain!important;align-self:flex-start!important;
+}
+#app.map-full #panel .brandbar .brand-version{
+  display:inline-block!important;visibility:visible!important;opacity:1!important;position:static!important;
+  align-self:flex-start!important;margin:-2px 0 0 8px!important;white-space:nowrap!important;
+  font-size:9.5px!important;font-weight:800!important;line-height:1.4!important;padding:1px 6px!important;
+  color:#33507e!important;background:#eef3f1!important;border:1px solid #dfe8e3!important;border-radius:6px!important;
+}
+#app.map-full #panel .brandbar{overflow:visible!important}
