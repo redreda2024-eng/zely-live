@@ -3627,3 +3627,61 @@ setTimeout(()=>hideSplash(),7000); // sécurité : le splash ne reste jamais blo
 setInterval(tick,1000);
 setInterval(updateOtpCountdowns,500);
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
+
+/* Splash : lumiere plus rapide sur les lignes (+15%) et plus lente dans les courbes (-15%) */
+(function initSplashOrbitSpeed(){
+  const el=document.querySelector('.splash-orbit-ring i'); if(!el) return;
+  el.style.animation='none';
+  const W=360,H=140,R=19, baseDur=7.19;
+  const segs=[];
+  const addLine=(x1,y1,x2,y2)=>{ const len=Math.hypot(x2-x1,y2-y1); segs.push({type:'line',len,pt:t=>({x:x1+(x2-x1)*t,y:y1+(y2-y1)*t})}); };
+  const addArc=(cx,cy,a0,a1)=>{ const len=Math.PI*R/2; segs.push({type:'curve',len,pt:t=>{ const a=a0+(a1-a0)*t; return {x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}; }}); };
+  addLine(180,3,338,3);
+  addArc(338,22,-Math.PI/2,0);
+  addLine(357,22,357,118);
+  addArc(338,118,0,Math.PI/2);
+  addLine(338,137,22,137);
+  addArc(22,118,Math.PI/2,Math.PI);
+  addLine(3,118,3,22);
+  addArc(22,22,Math.PI,Math.PI*1.5);
+  addLine(22,3,180,3);
+  const total=segs.reduce((a,s)=>a+s.len,0);
+  const v0=total/baseDur; // vitesse de reference (px/s)
+  const speedOf=t=>v0*(t==='line'?1.15:0.85);
+  let s=0,last=performance.now(),rot=0,prevTheta=0;
+  function pointAt(dist){
+    let d=((dist%total)+total)%total;
+    for(const sg of segs){
+      if(d<=sg.len){ const p=sg.pt(sg.len?d/sg.len:0); return p; }
+      d-=sg.len;
+    }
+    return segs[segs.length-1].pt(1);
+  }
+  function angleOf(p){ // angle depuis le haut, sens horaire
+    const dx=p.x-W/2, dy=p.y-H/2;
+    return Math.atan2(dx,-dy)*180/Math.PI;
+  }
+  let first=true;
+  function frame(now){
+    const dt=Math.min(0.05,(now-last)/1000); last=now;
+    const p=pointAt(s);
+    const t=segType(s); s+=speedOf(t)*dt;
+    let th=angleOf(p);
+    if(first){ prevTheta=th; first=false; }
+    let d=th-prevTheta; while(d>180) d-=360; while(d<-180) d+=360;
+    rot+=d; prevTheta=th;
+    el.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';
+    const sp=document.getElementById('splash');
+    if(sp && sp.classList.contains('hide')) return; // arret une fois le splash masque
+    requestAnimationFrame(frame);
+  }
+  function segType(dist){
+    let d=((dist%total)+total)%total;
+    for(const sg of segs){
+      if(d<=sg.len) return sg.type;
+      d-=sg.len;
+    }
+    return 'line';
+  }
+  requestAnimationFrame(frame);
+})();
