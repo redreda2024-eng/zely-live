@@ -6,7 +6,7 @@
    publiée sur le serveur et à recharger la page (évite les onglets figés sur une
    ancienne version en cache). */
 const APP_VERSION = (document.currentScript && (String(document.currentScript.src).match(/[?&]v=(\d+)/) || [])[1]) || null;
-document.addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('mpVersion'); if(el&&APP_VERSION) el.textContent='Zely Live v'+APP_VERSION; const bv=document.getElementById('brandVersion'); if(bv&&APP_VERSION) bv.textContent='v'+APP_VERSION; });
+document.addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('mpVersion'); if(el&&APP_VERSION) el.textContent='Zely Live v'+APP_VERSION; const bv=document.getElementById('brandVersion'); if(bv&&APP_VERSION) bv.textContent='v'+APP_VERSION; const av=document.getElementById('alwaysVersion'); if(av&&APP_VERSION) av.textContent='v'+APP_VERSION; });
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const ACCEL = 12; // simulation accélérée : 1 s réelle = 12 s simulées

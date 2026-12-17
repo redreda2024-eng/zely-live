@@ -1680,3 +1680,27 @@ html,body{background:#f4f8f5;color:var(--ink)}
 /* Numero de version retire des fenetres : page principale uniquement */
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .brand-version{display:none!important}
 #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .logo{flex-direction:row!important;align-items:center!important}
+
+/* Logo de la page principale : toujours affiche en haut a gauche, meme fenetre ouverte */
+#alwaysBrand{
+  position:fixed!important;top:10px!important;left:12px!important;z-index:1350!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;
+  pointer-events:none!important;
+}
+#alwaysBrand img{
+  display:block!important;height:58px!important;width:auto!important;max-width:230px!important;object-fit:contain!important;
+  background:#fff!important;border-radius:14px!important;padding:4px 10px!important;
+  box-shadow:0 6px 18px rgba(11,61,46,.28)!important;
+}
+#alwaysBrand .always-version{
+  display:inline-block!important;margin:-1px 0 0 8px!important;padding:1px 7px!important;
+  font-size:10px!important;font-weight:800!important;line-height:1.45!important;color:#33507e!important;
+  background:#eef3f1!important;border:1px solid #dfe8e3!important;border-radius:6px!important;white-space:nowrap!important;
+}
+/* Sur la page principale, l'ancien logo de l'en-tete est remplace par le logo fixe (pas de doublon) */
+#app.map-full #panel:has(.view.active[data-view="accueil"]) .brandbar .logo{display:none!important}
+/* Sur telephone, logo fixe un peu plus petit pour ne pas couvrir la fenetre */
+@media(max-width:640px){
+  #alwaysBrand{top:8px!important;left:8px!important}
+  #alwaysBrand img{height:46px!important;max-width:175px!important}
+}
