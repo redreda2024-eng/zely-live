@@ -3632,6 +3632,7 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
 (function initSplashOrbitSpeed(){
   const el=document.querySelector('.splash-orbit-ring i'); if(!el) return;
   const wrap=document.querySelector('.splash-logo-wrap');
+  const logoImg=wrap?wrap.querySelector('#splashLogo'):null;
   el.style.animation='none';
   const W=360,H=140,R=19, baseDur=7.19;
   const segs=[];
@@ -3649,7 +3650,7 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   const total=segs.reduce((a,s)=>a+s.len,0);
   const v0=total/baseDur; // vitesse de reference (px/s)
   const speedOf=t=>v0*(t==='line'?1.15:0.85);
-  let s=0,last=performance.now(),rot=0,prevTheta=0;
+  let s=0,last=performance.now(),rot=0,prevTheta=0,curFactor=1;
   function pointAt(dist){
     let d=((dist%total)+total)%total;
     for(const sg of segs){
@@ -3666,13 +3667,18 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   function frame(now){
     const dt=Math.min(0.05,(now-last)/1000); last=now;
     const p=pointAt(s);
-    const t=segType(s); s+=speedOf(t)*dt;
+    // Transition douce entre vitesse ligne (+15%) et courbe (-15%)
+    const target=segType(s)==='line'?1.15:0.85;
+    curFactor+=(target-curFactor)*Math.min(1,dt*6);
+    s+=v0*curFactor*dt;
     let th=angleOf(p);
     if(first){ prevTheta=th; first=false; }
     let d=th-prevTheta; while(d>180) d-=360; while(d<-180) d+=360;
     rot+=d; prevTheta=th;
     el.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';
     if(wrap) wrap.style.transform='rotateY('+rot+'deg)';
+    // Texte toujours lisible : on inverse le miroir quand le logo passe de l'autre cote
+    if(logoImg){ const back=Math.cos(rot*Math.PI/180)<0; logoImg.style.transform=back?'scaleX(-1)':'none'; }
     const sp=document.getElementById('splash');
     if(sp && sp.classList.contains('hide')) return; // arret une fois le splash masque
     requestAnimationFrame(frame);
