@@ -3809,7 +3809,8 @@ function openAgendaEventModal(dateKey, ev){
   const del=$('#btnAgendaDelete'); if(del) del.classList.toggle('hidden',!ev);
   const memWrap=$('#agEventMembers');
   const mems=agVisibleMembers();
-  const all=!ev || ev.visibleTo==='all';
+  // Nouvel evenement : aucun membre coche par defaut -> il faut choisir explicitement qui voit l'evenement
+  const all=!!ev && ev.visibleTo==='all';
   const visSet=ev&&Array.isArray(ev.visibleTo)?new Set(ev.visibleTo):null;
   if(memWrap){
     memWrap.innerHTML=mems.map(m=>{

@@ -172,12 +172,17 @@ setTimeout(eventReminders,6000);
 let lastWatchdogAt=0;
 function silentWatchdog(){
   const now=Date.now(); lastWatchdogAt=now;
-  const MIN=20*60000, COOLDOWN=2*3600*1000;
+  const MIN=20*60000;
   let changed=false;
   (DB.accounts||[]).forEach(a=>{
     const pos=DB.positions[a.id]; if(!pos||!pos.t) return;
-    if(now-pos.t<MIN) return;
-    if(a.lastSilentWarnAt && now-a.lastSilentWarnAt<COOLDOWN) return;
+    if(now-pos.t<MIN){
+      // Position revenue : on reautorise une seule alerte pour une future perte de signal
+      if(a.lastSilentWarnAt){ a.lastSilentWarnAt=0; changed=true; }
+      return;
+    }
+    // Alerte deja envoyee pour cette periode sans signal : ne jamais repeter
+    if(a.lastSilentWarnAt) return;
     a.lastSilentWarnAt=now; changed=true;
     const name=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
     const minsAgo=Math.round((now-pos.t)/60000);
