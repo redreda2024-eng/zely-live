@@ -2457,7 +2457,9 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkApp
 async function subscribePush(){
   if(!authToken||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=167',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=265',{updateViaCache:'none'});
+    try{ await reg.update(); }catch(e){}
+    try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return; }
     if(Notification.permission!=='granted') return;
     const {key}=await apiFetch('/api/push/key');

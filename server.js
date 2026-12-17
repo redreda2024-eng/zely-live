@@ -60,10 +60,14 @@ function alertAudience(circleId, subjectId, actorId){
   const owner=circleOwnerId(circleId);
   return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId));
 }
+function pushSend(sub,payload){
+  // Priorite haute + duree de vie : livraison et affichage meme en veille / Doze sur Android
+  return webpush.sendNotification(sub,payload,{TTL:3600,urgency:'high'});
+}
 function sendPushToAudience(circleId, subjectId, actorId, payload){
   if(!webpush) return;
   alertAudience(circleId,subjectId,actorId).forEach(x=>{
-    (DB.subs[x.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+    (DB.subs[x.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
       if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
     }));
   });
@@ -71,7 +75,7 @@ function sendPushToAudience(circleId, subjectId, actorId, payload){
 function sendPushCircle(circleId, payload){
   if(!webpush) return;
   (DB.accounts||[]).filter(x=>x.circleId===circleId).forEach(x=>{
-    (DB.subs[x.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+    (DB.subs[x.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
       if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[x.id]=(DB.subs[x.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
     }));
   });
@@ -103,7 +107,7 @@ function birthdayReminders(){
     audience.forEach(id=>pushAlert(a.circleId,'birthday','🎂 Anniversaire',name+' fête son anniversaire aujourd’hui !',{accountId:id}));
     if(webpush){
       const payload=JSON.stringify({title:'🎂 Anniversaire',body:name+' fête son anniversaire aujourd’hui !',url:'/?view=membres',tag:key});
-      audience.forEach(id=>{ (DB.subs[id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+      audience.forEach(id=>{ (DB.subs[id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
         if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
       })); });
     }
@@ -155,7 +159,7 @@ function eventReminders(){
     const payload=JSON.stringify({title:'📅 Rappel '+ev.title,body,url:'/?view=agenda',tag:key});
     audience.forEach(id=>{
       pushAlert(ev.circleId,'event','📅 '+ev.title,body,{accountId:id,eventId:ev.id});
-      (DB.subs[id]||[]).forEach(sub=>{ if(webpush) webpush.sendNotification(sub,payload).catch(err=>{
+      (DB.subs[id]||[]).forEach(sub=>{ if(webpush) pushSend(sub,payload).catch(err=>{
         if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[id]=(DB.subs[id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
       }); });
     });
@@ -660,7 +664,7 @@ async function handleApi(req,res,url){
       target.posRequestAt=Date.now(); saveDB();
       if(webpush){
         const payload=JSON.stringify({title:'📍 Position demandée',body:'La famille demande votre position actuelle. Ouvrez Zely Live : elle sera envoyée tout de suite.',url:'/',tag:'posreq-'+target.id});
-        (DB.subs[target.id]||[]).forEach(sub=>{ webpush.sendNotification(sub,payload).catch(()=>{}); });
+        (DB.subs[target.id]||[]).forEach(sub=>{ pushSend(sub,payload).catch(()=>{}); });
       }
       return json(res,200,{ok:true,posRequestAt:target.posRequestAt});
     }
@@ -770,7 +774,7 @@ async function handleApi(req,res,url){
         const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages',tag:'zely-'+msg.id});
         // Push aux DESTINATAIRES uniquement : jamais a l'expediteur.
         (DB.accounts||[]).filter(a=>a.circleId===me.circleId&&a.id!==me.id&&(msg.to==='all'||msg.to===a.id)).forEach(a=>{
-          (DB.subs[a.id]||[]).forEach(sub=>webpush.sendNotification(sub,payload).catch(err=>{
+          (DB.subs[a.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
             if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410)){ DB.subs[a.id]=(DB.subs[a.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
           }));
         });

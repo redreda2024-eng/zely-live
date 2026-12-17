@@ -24,14 +24,35 @@ self.addEventListener('fetch',e=>{
 
 self.addEventListener('push',e=>{
   let data={title:'Zely Live',body:'Nouveau message',url:'/?view=messages'};
-  try{ if(e.data) data=Object.assign(data,e.data.json()); }catch(err){}
-  e.waitUntil(self.registration.showNotification(data.title,{
+  try{
+    if(e.data){
+      try{ data=Object.assign(data,e.data.json()); }
+      catch(err){ const t=e.data.text(); if(t) data.body=t; }
+    }
+  }catch(err){}
+  const isSos=/sos/i.test(String(data.title||'')+' '+String(data.url||''));
+  const options={
     body:data.body||'',
     icon:'/zely-icon-192.png',
     badge:'/zely-icon-192.png',
-    tag:data.tag||'zely-msg',
+    vibrate:[300,120,300],
+    tag:data.tag||('zely-'+Date.now()),
+    renotify:true,
+    requireInteraction:true,
+    silent:false,
+    dir:'ltr',
+    lang:'fr',
+    timestamp:Date.now(),
     data:{url:data.url||'/?view=messages'}
-  }));
+  };
+  if(isSos){ options.vibrate=[600,200,600,200,600]; options.requireInteraction=true; }
+  e.waitUntil((async()=>{
+    // Filet de securite : si une option n'est pas supportee par le navigateur, on reessaie en mode minimal
+    try{ await self.registration.showNotification(data.title||'Zely Live',options); }
+    catch(err){
+      try{ await self.registration.showNotification(data.title||'Zely Live',{body:data.body||'',icon:'/zely-icon-192.png',badge:'/zely-icon-192.png',tag:options.tag,vibrate:[300,120,300],data:options.data}); }catch(_){}
+    }
+  })());
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
