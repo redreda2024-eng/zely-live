@@ -768,7 +768,8 @@ function renderHistDays(){
     chips.push(`<button type="button" class="hist-day${key===state.histDay?' active':''}${has?'':' empty'}" data-day="${key}" title="${has?'Positions enregistrées':'Aucune position ce jour'}"><span>${lab}</span><b>${dm}</b></button>`);
   }
   wrap.innerHTML=chips.join('');
-  wrap.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
+  wrap.querySelectorAll('[data-day]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
     state.histDay=b.dataset.day; state.histHour=24; state.histIdx=100;
     const r=$('#histRange'); if(r) r.value=24; const hv=$('#histHourVal'); if(hv) hv.textContent='24 h';
     renderHistDays(); renderHistOverlays();
@@ -1183,7 +1184,12 @@ $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remo
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
 // Fermer la fenetre ouverte en touchant/cliquant a l'exterieur
+let _downInsideWindow=false;
+document.addEventListener('pointerdown',e=>{
+  _downInsideWindow=!!(e.target&&e.target.closest&&(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')||e.target.closest('#mapNav')));
+},true);
 document.addEventListener('click',e=>{
+  if(_downInsideWindow) return;
   const app=$('#app'); if(!app||!app.classList.contains('map-full')) return;
   const active=document.querySelector('.view.active');
   if(!active||active.dataset.view==='accueil') return;
