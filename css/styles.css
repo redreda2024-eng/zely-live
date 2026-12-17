@@ -1676,3 +1676,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
   display:inline-block!important;visibility:visible!important;position:static!important;
   align-self:flex-start!important;margin:-2px 0 0 8px!important;
 }
+
+/* Numero de version retire des fenetres : page principale uniquement */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .brand-version{display:none!important}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .logo{flex-direction:row!important;align-items:center!important}
