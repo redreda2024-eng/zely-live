@@ -53,6 +53,7 @@ const state = {
   alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', reply:null, settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
   agEvents:[], agMode:'month', agCursor:null, agColor:'#1668f2', agEditingId:null,
+  lastView:null,
 };
 let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
 const insidePlace = {}; // `${memberId}:${placeId}` -> bool
@@ -1108,6 +1109,7 @@ function updateChatHint(){ /* remplacé par l'en-tête de conversation */ }
 
 /* ---------------- Barre latérale / navigation ---------------- */
 function switchView(name){
+  if(name && !['accueil','menu','alertes'].includes(name)) state.lastView=name;
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
   $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
@@ -1125,7 +1127,7 @@ function switchView(name){
 $$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
-$('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView('menu'); };
+$('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 $('#menuSos').onclick=()=>startSos();
 $('#menuSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 $('#btnNavSos').onclick=()=>startSos();
