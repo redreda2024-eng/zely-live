@@ -1257,7 +1257,7 @@ $('#btnCloseWindow').onclick=()=>switchView('accueil');
 // Fermer la fenetre ouverte en touchant/cliquant a l'exterieur
 let _downInsideWindow=false;
 document.addEventListener('pointerdown',e=>{
-  _downInsideWindow=!!(e.target&&e.target.closest&&(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')||e.target.closest('#mapNav')));
+  _downInsideWindow=!!(e.target&&e.target.closest&&(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#quickMember')||e.target.closest('#memberSheet')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')||e.target.closest('#mapNav')));
 },true);
 document.addEventListener('click',e=>{
   if(_downInsideWindow) return;
@@ -1265,7 +1265,7 @@ document.addEventListener('click',e=>{
   const active=document.querySelector('.view.active');
   if(!active||active.dataset.view==='accueil') return;
   if(document.querySelector('.modal:not(.hidden)')) return;
-  if(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')) return;
+  if(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#quickMember')||e.target.closest('#memberSheet')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')) return;
   switchView('accueil');
 });
 $('#circleSelect').addEventListener('change', e=>{
@@ -1737,7 +1737,8 @@ $('#quickDetails').onclick=()=>{
   const id=state.selected; hideQuickMember();
   if(id) selectMember(id,false);
 };
-$('#quickMsg').onclick=()=>{
+$('#quickMsg').onclick=e=>{
+  if(e) e.stopPropagation();
   const m=MEMBERS.find(x=>x.id===state.selected); hideQuickMember();
   switchView('messages');
   if(m && m.id!=='vous') openChatWith(m.id); else openChatWith('all');
