@@ -2165,3 +2165,45 @@ h2,h3{letter-spacing:-.2px}
 #addMemberModal .am-vis{grid-template-columns:1fr!important;gap:8px!important;margin:6px 14px 0!important;padding:0!important}
 #addMemberModal .am-vis-list{gap:6px!important;justify-content:flex-start!important}
 #addMemberModal .am-vis-item{flex:0 0 auto!important}
+
+/* Ajouter un membre : tout tient dans la fenetre, SANS scroll */
+#addMemberModal .modal-card.am-card{
+  width:min(760px,100%)!important;max-height:calc(100dvh - 16px)!important;overflow:hidden!important;
+  padding:0!important;display:flex!important;flex-direction:column!important;
+}
+#addMemberModal #amStepForm{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#addMemberModal .am-head{padding:7px 14px!important}
+#addMemberModal .am-head h3{font-size:15px!important;line-height:1.1!important}
+#addMemberModal .am-head .am-logo{height:32px!important}
+#addMemberModal .am-info{margin:6px 12px 0!important;padding:4px 9px!important;font-size:10.5px!important;line-height:1.3!important;border-radius:10px!important}
+#addMemberModal .am-info-ic{width:20px!important;height:20px!important;font-size:12px!important}
+#addMemberModal .am-body{padding:6px 12px 0!important;gap:10px!important;grid-template-columns:150px 1fr!important}
+#addMemberModal .am-photo-card{padding:7px 6px!important;border-radius:14px!important}
+#addMemberModal .me-photo{width:54px!important;height:54px!important;font-size:20px!important}
+#addMemberModal .me-photo-btn{padding:5px 10px!important;font-size:11.5px!important}
+#addMemberModal .am-photo-card .hint{font-size:10px!important;line-height:1.25!important}
+#addMemberModal .field{padding:5px 8px!important;font-size:12.5px!important;border-radius:10px!important}
+#addMemberModal .field-label{font-size:11px!important;margin-top:3px!important}
+#addMemberModal .me-name-row{gap:8px!important}
+#addMemberModal .me-sexe-row{gap:4px!important;margin-bottom:0!important}
+#addMemberModal .me-sexe-pill span{padding:4px 8px!important;font-size:11px!important}
+#addMemberModal .am-bday-row{gap:6px!important;margin-top:2px!important}
+#addMemberModal .am-vis{margin:5px 12px 0!important;gap:5px!important}
+#addMemberModal .am-vis-block{padding:4px 8px!important;border-radius:11px!important}
+#addMemberModal .am-vis-title{margin:0 0 3px!important;font-size:10.5px!important}
+#addMemberModal .am-vis-list{gap:4px!important}
+#addMemberModal .am-vis-item{padding:2px 7px 2px 4px!important;gap:4px!important;font-size:10.5px!important}
+#addMemberModal .am-vis-item input{width:13px!important;height:13px!important}
+#addMemberModal .am-vis-item .pm-av.mini{width:19px!important;height:19px!important;font-size:9px!important}
+#addMemberModal .am-vis-name{max-width:90px!important}
+#addMemberModal .am-phone-row{padding:5px 12px 0!important;gap:8px!important;grid-template-columns:1fr 190px!important}
+#addMemberModal .am-phone-field .field{padding:7px 9px!important}
+#addMemberModal .am-gen-btn{padding:7px 8px!important;font-size:11px!important;line-height:1.15!important;border-radius:12px!important;min-height:0!important}
+#addMemberModal #amError{padding:0 12px!important;margin:2px 0 0!important;font-size:11px!important}
+#addMemberModal .me-actions{padding:6px 12px 8px!important;gap:8px!important}
+#addMemberModal .me-actions .ghost-btn,#addMemberModal .me-actions .primary-btn{min-height:38px!important;padding:7px 10px!important;font-size:12.5px!important;border-radius:12px!important}
+@media(max-width:640px){
+  #addMemberModal .am-body{grid-template-columns:1fr!important}
+  #addMemberModal .am-photo-card{display:none!important}
+  #addMemberModal .am-phone-row{grid-template-columns:1fr!important}
+}
