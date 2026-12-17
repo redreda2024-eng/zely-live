@@ -296,6 +296,21 @@ function updateSysNotifStatus(){
       ? 'Notifications refusées — autorisez-les dans les réglages du navigateur pour recevoir les alertes hors app.'
       : 'Non activées — touchez le bouton ci-dessus pour autoriser.';
 }
+let _msgBannerTimer=null;
+function showMsgBanner(name,text){
+  const el=$('#msgBanner'); if(!el) return;
+  const t=$('#msgBannerTitle'), b=$('#msgBannerText');
+  if(t) t.textContent='💬 '+(name||'Message');
+  if(b) b.textContent=String(text||'');
+  el.classList.remove('hidden');
+  if(_msgBannerTimer) clearTimeout(_msgBannerTimer);
+  _msgBannerTimer=setTimeout(()=>el.classList.add('hidden'),9000);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const el=$('#msgBanner'); const cl=$('#msgBannerClose');
+  if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; el.classList.add('hidden'); switchView('messages'); });
+  if(cl) cl.addEventListener('click',e=>{ e.stopPropagation(); el.classList.add('hidden'); });
+});
 function showSysNotif(title, body){
   try{
     if(!('Notification' in window) || Notification.permission!=='granted' || !document.hidden) return;
@@ -1014,7 +1029,8 @@ function postMessageToServer(text,toServer,localMsg,extra){
   const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   localMsg._cid=cid; saveChat();
   apiFetch('/api/messages','POST',Object.assign({text,to:toServer,clientId:cid},extra||{})).then(r=>{
-    const c=state.chat.find(x=>x._cid===cid); if(c&&r.message&&r.message.id){ c._sid=r.message.id; saveChat(); }
+    const c=state.chat.find(x=>x._cid===cid);
+    if(c&&r.message&&r.message.id){ c._sid=r.message.id; c._readBy=r.message.readBy||[]; saveChat(); renderChat(); renderConvList(); }
   }).catch(()=>{});
 }
 MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['👌','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route 🚗']; });
@@ -1035,7 +1051,14 @@ function renderChat(){
     const counts={}; Object.values(c.reactors||{}).forEach(e=>{ if(e) counts[e]=(counts[e]||0)+1; });
     const reacts=Object.keys(counts).length
       ? `<span class="reacts">${Object.entries(counts).map(([e,n])=>`<span class="react-chip${myE===e?' mine':''}">${e}${n>1?' '+n:''}</span>`).join('')}</span>`:'';
-    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${escHtml(c.who)}</span>`}${q}${escHtml(c.text)}${reacts}<time>${fmtTime(t)}</time>`;
+    let statusHtml='';
+    if(c.me){
+      const rb=Array.isArray(c._readBy)?c._readBy:[];
+      if(rb.length) statusHtml=' <span class="msg-status read" title="Lu">✓✓</span>';
+      else if(c._sid) statusHtml=' <span class="msg-status received" title="Reçu">✓✓</span>';
+      else statusHtml=' <span class="msg-status sent" title="Envoyé">✓</span>';
+    }
+    d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${escHtml(c.who)}</span>`}${q}${escHtml(c.text)}${reacts}<time>${fmtTime(t)}${statusHtml}</time>`;
     const tools=document.createElement('button');
     tools.type='button'; tools.className='msg-tools'; tools.textContent='⌄'; tools.title='Options du message';
     tools.onclick=e=>{ e.stopPropagation(); openMsgMenu(c); };
@@ -1049,6 +1072,14 @@ function renderChat(){
   const viewOpen=!document.querySelector('#chatView')?.classList.contains('hidden');
   if(viewOpen){
     let changed=false; msgs.forEach(c=>{ if(markEntryRead(c)) changed=true; });
+    // Accuse de lecture serveur : l'expediteur voit "lu ✓✓" jaune
+    msgs.forEach(c=>{
+      if(c.me||!c._sid||!authToken) return;
+      if(!window._readSent) window._readSent=new Set();
+      if(window._readSent.has(c._sid)) return;
+      window._readSent.add(c._sid);
+      apiFetch('/api/messages/'+encodeURIComponent(c._sid)+'/read','POST',{}).catch(()=>{});
+    });
     if(changed){
       saveChat(); saveReadSids();
       if(state.unreadMsg){ state.unreadMsg=0; updateBadge(); }
@@ -2393,6 +2424,7 @@ async function loadMessagesServer(after){  if(!authToken) return;
         if(msg.clientId && !ex._sid) ex._sid=msg.id;
         if(msg.reactors && JSON.stringify(msg.reactors)!==JSON.stringify(ex.reactors||{})){ ex.reactors=msg.reactors; updated=true; }
         if(msg.reply && JSON.stringify(msg.reply)!==JSON.stringify(ex.reply||null)){ ex.reply=msg.reply; updated=true; }
+        if(Array.isArray(msg.readBy) && JSON.stringify(msg.readBy)!==JSON.stringify(ex._readBy||[])){ ex._readBy=msg.readBy; updated=true; }
         return;
       }
       const mine=msg.accountId===state.myAccountId;
@@ -2400,7 +2432,7 @@ async function loadMessagesServer(after){  if(!authToken) return;
       if(msg.to&&msg.to!=='all') to=mine?('m_'+msg.to):('m_'+msg.accountId);
       pushChat(msg.name,msg.text,mine,null,to,mine?'vous':('m_'+msg.accountId));
       const c=state.chat[state.chat.length-1];
-      if(c){ c._sid=msg.id; if(msg.clientId) c._cid=msg.clientId; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; }
+      if(c){ c._sid=msg.id; if(msg.clientId) c._cid=msg.clientId; if(mine||readSids.has(msg.id)) c._read=true; if(msg.reactors) c.reactors=msg.reactors; if(msg.reply) c.reply=msg.reply; if(Array.isArray(msg.readBy)) c._readBy=msg.readBy; }
       if(!mine && !(c&&c._read)){ incoming++; lastIncoming=msg; }
     });
     saveChat();
@@ -2415,6 +2447,7 @@ async function loadMessagesServer(after){  if(!authToken) return;
         state.unreadMsg=(state.unreadMsg||0)+incoming; updateBadge();
         if(_msgBaselineDone){
           messageBeep();
+          showMsgBanner(lastIncoming.name, lastIncoming.text);
           showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text);
           toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
           const tel=document.querySelector('#toasts .toast:last-child');

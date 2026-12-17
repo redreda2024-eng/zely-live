@@ -35,17 +35,17 @@ self.addEventListener('push',e=>{
     body:data.body||'',
     icon:'/zely-icon-192.png',
     badge:'/zely-icon-192.png',
-    vibrate:[300,120,300],
+    vibrate:[350,150,350],
     tag:data.tag||('zely-'+Date.now()),
     renotify:true,
-    requireInteraction:true,
+    requireInteraction:!!isSos,
     silent:false,
     dir:'ltr',
     lang:'fr',
     timestamp:Date.now(),
     data:{url:data.url||'/?view=messages'}
   };
-  if(isSos){ options.vibrate=[600,200,600,200,600]; options.requireInteraction=true; }
+  if(isSos){ options.vibrate=[600,200,600,200,600]; }
   e.waitUntil((async()=>{
     // Filet de securite : si une option n'est pas supportee par le navigateur, on reessaie en mode minimal
     try{ await self.registration.showNotification(data.title||'Zely Live',options); }

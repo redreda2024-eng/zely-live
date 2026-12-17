@@ -760,7 +760,7 @@ async function handleApi(req,res,url){
       const text=String(b.text||'').trim(); if(!text) return json(res,400,{error:'Message vide.'});
       const msg={ id:uid('msg'), circleId:me.circleId, accountId:me.id,
         name:[me.prenom,me.nom].filter(Boolean).join(' ')||'Membre', text:text.slice(0,1000),
-        to:b.to||'all', t:Date.now(), reactors:{} };
+        to:b.to||'all', t:Date.now(), reactors:{}, readBy:[] };
       if(b.reply&&typeof b.reply==='object'){
         const rw=String(b.reply.who||'').slice(0,80);
         const rt=String(b.reply.text||'').slice(0,300);
@@ -786,6 +786,15 @@ async function handleApi(req,res,url){
       let list=DB.messages.filter(m=>m.circleId===me.circleId && (m.to==='all'||!m.to||m.accountId===me.id||m.to===me.id));
       list = after? list.filter(m=>m.t>after||(m.updatedAt||0)>after) : list.slice(-100);
       return json(res,200,{messages:list});
+    }
+    const readMatch=route.match(/^\/api\/messages\/([\w-]+)\/read$/);
+    if(readMatch && req.method==='POST'){
+      const msg=DB.messages.find(m=>m.id===readMatch[1]&&m.circleId===me.circleId);
+      if(msg && msg.accountId!==me.id && (msg.to==='all'||!msg.to||msg.to===me.id)){
+        if(!Array.isArray(msg.readBy)) msg.readBy=[];
+        if(!msg.readBy.includes(me.id)){ msg.readBy.push(me.id); msg.updatedAt=Date.now(); saveDB(); }
+      }
+      return json(res,200,{ok:true});
     }
     const reactMatch=route.match(/^\/api\/messages\/([\w-]+)$/);
     if(req.method==='PATCH' && reactMatch){

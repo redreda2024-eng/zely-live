@@ -1872,3 +1872,25 @@ html,body{background:#f4f8f5;color:var(--ink)}
 #msgBubbleBtn{animation:none!important}
 #msgBubbleBtn.has-unread{animation:msgPop .25s ease-out}
 @keyframes msgPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* Banniere de nouveau message en haut de l'app (mode normal) */
+.msg-banner{
+  position:fixed!important;top:10px!important;left:50%!important;transform:translateX(-50%)!important;z-index:8000!important;
+  display:flex!important;align-items:center!important;gap:10px!important;width:min(440px,calc(100vw - 20px))!important;
+  background:linear-gradient(135deg,#1668f2,#0a4fd6)!important;color:#fff!important;border-radius:18px!important;
+  padding:10px 12px!important;box-shadow:0 16px 40px rgba(10,42,107,.42)!important;cursor:pointer!important;
+  animation:msgBannerIn .25s ease-out;
+}
+.msg-banner.hidden{display:none!important}
+.msg-banner-ic{width:36px!important;height:36px!important;border-radius:50%!important;background:rgba(255,255,255,.2)!important;display:grid!important;place-items:center!important;font-size:18px!important;flex:0 0 auto!important}
+.msg-banner-main{display:flex!important;flex-direction:column!important;min-width:0!important;flex:1!important;line-height:1.25!important}
+.msg-banner-main b{font-size:13.5px!important;font-weight:900!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.msg-banner-main span{font-size:12.5px!important;font-weight:600!important;opacity:.95!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#msgBannerClose{width:28px!important;height:28px!important;border-radius:50%!important;border:none!important;background:rgba(255,255,255,.22)!important;color:#fff!important;font-size:12px!important;font-weight:900!important;display:grid!important;place-items:center!important;flex:0 0 auto!important;cursor:pointer!important}
+@keyframes msgBannerIn{from{transform:translate(-50%,-20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+
+/* Etats des messages envoyes : envoye v, recu vv, lu vv jaune */
+.msg-status{font-weight:900;letter-spacing:-1px}
+.msg-status.sent{color:rgba(255,255,255,.78)}
+.msg-status.received{color:rgba(255,255,255,.92)}
+.msg-status.read{color:#ffd43b!important}
