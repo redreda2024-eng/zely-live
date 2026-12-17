@@ -1459,3 +1459,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .splash-orbit-heads{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible;pointer-events:none}
 .orbit-head-green{fill:#4ade80;filter:drop-shadow(0 0 4px #4ade80) drop-shadow(0 0 9px #22c55e)}
 .orbit-head-blue{fill:#60a5fa;filter:drop-shadow(0 0 4px #60a5fa) drop-shadow(0 0 9px #3b82f6)}
+
+/* Splash : points retires, vitesse +15% (tour en 7,19 s) */
+.splash-orbit-ring i{animation-duration:7.19s!important}
+.splash-orbit-heads{display:none!important}
