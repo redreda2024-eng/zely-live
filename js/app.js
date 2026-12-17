@@ -3451,7 +3451,7 @@ function updatePendingCountdowns(){
 
 /* ----- Onglet Membres : voir, modifier, supprimer (Parent) ----- */
 const LS_DELETED='zely_deleted_members';
-let editingTarget=null, editPhotoData=null, editAddr=null;
+let editingTarget=null, editPhotoData=null, editAddr=null, editInitialBirthday=null;
 function ensureRelationOption(sel, val){
   if(!val) return;
   if(![...sel.options].some(o=>o.value===val)){ const o=document.createElement('option'); o.textContent=val; o.value=val; sel.appendChild(o); }
@@ -3565,6 +3565,7 @@ function fillEditForm(f){
   setEditPhotoUI(f.photo);
   $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
   const bdEl=$('#meBirthday'); if(bdEl) bdEl.value=f.birthday||'';
+  editInitialBirthday=bdEl?(bdEl.value||null):null;
   const bbEl=$('#meBirthdayBlock'); if(bbEl) bbEl.classList.toggle('hidden', !!(editingTarget&&editingTarget.kind==='invite'));
   const sexeRadio=document.querySelector(`input[name="meSexeR"][value="${CSS.escape(f.sexe||'')}"]`)||document.querySelector('input[name="meSexeR"][value=""]'); if(sexeRadio) sexeRadio.checked=true;
   syncSexeBtn(); const sl0=$('#meSexeList'); if(sl0) sl0.classList.add('hidden'); const sb0=$('#meSexeBtn'); if(sb0) sb0.textContent=sb0.textContent.replace(/[▴▾]\s*$/,'').trim()+' ▾';
@@ -3837,7 +3838,10 @@ $('#btnSaveMemberEdit').onclick=async()=>{
   const fn=prenom||nom||'Membre', name=[prenom,nom].filter(Boolean).join(' ')||fn;
   if(authToken){
     try{
-      const payload={prenom,nom,age,adult18,sexe,birthday:$('#meBirthday')?.value||null,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
+      const bdNow=$('#meBirthday')?($('#meBirthday').value||null):null;
+      const payload={prenom,nom,age,adult18,sexe,photo:editPhotoData,address:address?{text:address,lat:addrLat,lng:addrLng}:null};
+      // N'envoyer la date de naissance que si elle a ete modifiee (evite qu'une fiche restee ouverte ecrase la valeur serveur)
+      if(bdNow!==editInitialBirthday) payload.birthday=bdNow;
       if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
       else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
       else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){ await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); await applyVisibilityToViewers(mm.serverId); await applySeesVisibility(mm); } }
