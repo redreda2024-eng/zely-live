@@ -1990,3 +1990,23 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .bd-banner-wrap{margin:0 0 6px!important;padding:0!important;border-radius:12px!important;background:transparent!important;border:none!important;overflow:hidden!important;max-height:84px!important}
 .bd-banner{width:auto!important;max-width:100%!important;height:84px!important;max-height:84px!important;object-fit:contain!important;margin:0 auto!important;display:block!important}
 @media(max-width:640px){.bd-banner-wrap{max-height:68px!important}.bd-banner{height:68px!important;max-height:68px!important}}
+
+/* Toutes les fenetres du menu (Agenda compris) : MEME taille fixe que Membres */
+#app.map-full #panel:has(.view.active[data-view="agenda"]){
+  width:min(560px,94vw)!important;height:min(640px,88vh)!important;
+}
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+  width:min(560px,94vw)!important;height:min(640px,88vh)!important;
+}
+@media(max-width:640px){
+  #app.map-full #panel:has(.view.active[data-view="agenda"]),
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+    width:calc(100vw - 16px)!important;height:min(76dvh,700px)!important;
+  }
+}
+/* Agenda : mise en page compacte pour tenir dans la fenetre reduite */
+#app.map-full #panel:has(.view.active[data-view="agenda"]) #views{overflow-y:auto!important;overflow-x:hidden!important}
+#app.map-full #panel:has(.view.active[data-view="agenda"]) .ag-layout{grid-template-columns:1fr!important;gap:8px!important}
+#app.map-full #panel:has(.view.active[data-view="agenda"]) .ag-side{padding:8px 10px!important}
+#app.map-full #panel:has(.view.active[data-view="agenda"]) .ag-grid{gap:3px!important}
+#app.map-full #panel:has(.view.active[data-view="agenda"]) .ag-cell{min-height:46px!important;padding:3px!important}
