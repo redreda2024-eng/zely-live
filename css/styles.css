@@ -1928,3 +1928,12 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .notif-chip.ok{border-color:#22c55e!important;color:#0f7a3f!important;background:#f2fdf6!important}
 .notif-chip.ko{border-color:#e63946!important;color:#b91c1c!important;background:#fef4f4!important}
 @media (max-width:640px){ .notif-chip{top:8px!important;right:8px!important;padding:5px 9px!important;font-size:10.5px!important} }
+
+/* Historique : debut et fin sur la meme ligne */
+.hist-hour-line{flex-direction:row!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+.hist-hour-grp{display:inline-flex!important;align-items:center!important;gap:6px!important;flex:1 1 220px!important;min-width:0!important}
+.hist-hour-grp label{flex:0 0 auto!important;font-size:12px!important;font-weight:800!important;color:#0a2a6b!important}
+.hist-hour-grp input[type="range"]{flex:1!important;min-width:80px!important;height:28px!important;accent-color:#0aa877!important;touch-action:manipulation!important}
+.hist-hour-grp .hist-hour-val{flex:0 0 auto!important;font-size:12px!important;font-weight:800!important;color:#0a2a6b!important;background:#e8f6f0!important;border-radius:8px!important;padding:2px 8px!important;min-width:38px!important;text-align:center!important}
+.hist-hour-summary{align-self:flex-end!important;margin-top:4px!important}
+@media(max-width:640px){ .hist-hour-line{flex-direction:column!important;align-items:stretch!important} }
