@@ -1629,10 +1629,10 @@ html,body{background:#f4f8f5;color:var(--ink)}
 }
 
 /* Numero de version sous le logo, uniquement sur la page principale (accueil) */
-#app.map-full #panel:has(.view.active[data-view=""accueil""]) .brandbar .logo{
+#app.map-full #panel:has(.view.active[data-view="accueil"]) .brandbar .logo{
   flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:0!important;position:static!important;
 }
-#app.map-full #panel:has(.view.active[data-view=""accueil""]) .brand-version{
+#app.map-full #panel:has(.view.active[data-view="accueil"]) .brand-version{
   display:inline-block!important;position:static!important;
   align-self:flex-start!important;margin:-4px 0 0 10px!important;
   font-size:10px!important;font-weight:800!important;letter-spacing:.2px;
@@ -1640,3 +1640,7 @@ html,body{background:#f4f8f5;color:var(--ink)}
   border-radius:6px!important;padding:1px 7px!important;line-height:1.45!important;
   box-shadow:none!important;z-index:auto!important;
 }
+
+/* Le logo reste toujours affiche, quelle que soit la fenetre ouverte */
+#app.map-full #panel .brandbar .logo{display:flex!important}
+#app.map-full #panel .brandbar .brand-logo{display:block!important;visibility:visible!important;opacity:1!important}
