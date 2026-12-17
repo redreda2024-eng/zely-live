@@ -1477,3 +1477,38 @@ html,body{background:#f4f8f5;color:var(--ink)}
   #bottomNav button span svg{width:17px!important;height:17px!important}
   #bottomNav #btnNavSos{font-size:11px!important}
 }
+
+/* ===== Barre de menu : mise en page soignee PC + telephone ===== */
+#app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:4px!important;align-items:stretch!important;
+  margin:8px 10px 10px!important;padding:7px 7px calc(7px + env(safe-area-inset-bottom))!important;
+  background:#fff!important;border:1.5px solid #dbe8ff!important;border-radius:20px!important;
+  box-shadow:0 8px 24px rgba(22,104,242,.14)!important;
+}
+#bottomNav button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:4px!important;padding:7px 4px!important;min-height:58px!important;
+  border:2px solid transparent!important;border-radius:14px!important;
+  font-size:11px!important;font-weight:800!important;color:#12325e!important;
+  background:#fff!important;box-shadow:none!important;
+  line-height:1.1!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;
+}
+#bottomNav button span{width:30px!important;height:30px!important;border-radius:50%!important;background:#d9f6e2!important;color:#0f7a3f!important;display:grid!important;place-items:center!important;font-size:10px!important;flex:0 0 auto!important}
+#bottomNav button span svg{width:16px!important;height:16px!important}
+#bottomNav button:hover{background:#f5f9ff!important}
+#bottomNav button.active{background:#eef5ff!important;border-color:#0a2a6b!important;color:#0a2a6b!important;box-shadow:none!important}
+#bottomNav button.active span{background:#d9f6e2!important;color:#0f7a3f!important}
+#bottomNav #btnNavSos{color:#d31f2d!important;font-size:10.5px!important}
+#bottomNav #btnNavSos span{background:#e63946!important;color:#fff!important;font-size:9.5px!important;font-weight:900!important}
+#bottomNav #btnNavSos.active{background:#fdeeee!important;border-color:#e63946!important}
+@media (max-width:640px){
+  #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px 7px!important;
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;margin:8px 10px 10px!important;border-radius:20px!important;
+  }
+  #bottomNav button{font-size:11.5px!important;padding:7px 4px!important;min-height:60px!important;gap:4px!important;border-radius:14px!important}
+  #bottomNav button span{width:31px!important;height:31px!important}
+  #bottomNav button span svg{width:17px!important;height:17px!important}
+  #bottomNav #btnNavSos{font-size:10.5px!important}
+}
