@@ -1914,3 +1914,17 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .notif-prompt-txt b{font-size:13px!important;font-weight:900!important;color:#7c3a00!important}
 .notif-prompt-txt small{font-size:11px!important;font-weight:700!important;color:#8a5a1a!important}
 #notifPromptClose{width:26px!important;height:26px!important;border-radius:50%!important;border:none!important;background:#fde68a!important;color:#7c3a00!important;font-size:11px!important;font-weight:900!important;display:grid!important;place-items:center!important;flex:0 0 auto!important;cursor:pointer!important}
+
+/* Pastille d'etat des notifications (diagnostic) sur la carte */
+.notif-chip{
+  position:absolute!important;top:10px!important;right:10px!important;z-index:1180!important;
+  display:inline-flex!important;align-items:center!important;gap:6px!important;
+  background:#fff!important;border:1.5px solid #dbe8ff!important;border-radius:99px!important;
+  padding:6px 11px!important;box-shadow:0 8px 22px rgba(10,42,107,.18)!important;cursor:pointer!important;
+  font-size:11.5px!important;font-weight:900!important;color:#33507e!important;max-width:60vw!important;
+}
+.notif-chip.hidden{display:none!important}
+.notif-chip .notif-chip-ic{font-size:14px!important;line-height:1!important}
+.notif-chip.ok{border-color:#22c55e!important;color:#0f7a3f!important;background:#f2fdf6!important}
+.notif-chip.ko{border-color:#e63946!important;color:#b91c1c!important;background:#fef4f4!important}
+@media (max-width:640px){ .notif-chip{top:8px!important;right:8px!important;padding:5px 9px!important;font-size:10.5px!important} }

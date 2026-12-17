@@ -306,16 +306,26 @@ function updateSysNotifStatus(){
     }).catch(()=>{});
   }
 }
-let _msgBannerTimer=null;
+let _msgBannerTimer=null, _msgBannerData=null;
 function showMsgBanner(name,text){
   const el=$('#msgBanner'); if(!el) return;
+  _msgBannerData={name:name||'Message',text:String(text||'')};
   const t=$('#msgBannerTitle'), b=$('#msgBannerText');
   if(t) t.textContent='💬 '+(name||'Message');
   if(b) b.textContent=String(text||'');
   el.classList.remove('hidden');
   if(_msgBannerTimer) clearTimeout(_msgBannerTimer);
-  _msgBannerTimer=setTimeout(()=>el.classList.add('hidden'),9000);
+  // Si l'app est en arriere-plan, la banniere reste affichee au retour (pas de disparition automatique)
+  if(document.hidden) return;
+  _msgBannerTimer=setTimeout(()=>el.classList.add('hidden'),12000);
 }
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    try{ updateNotifPrompt(); }catch(e){}
+    // Si des messages sont en attente, la banniere reapparait
+    if((state.unreadMsg||0)>0 && _msgBannerData) showMsgBanner(_msgBannerData.name,_msgBannerData.text);
+  }
+});
 document.addEventListener('DOMContentLoaded',()=>{
   const el=$('#msgBanner'); const cl=$('#msgBannerClose');
   if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; el.classList.add('hidden'); switchView('messages'); });
@@ -326,6 +336,8 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message',e=>{
     const d=e.data;
     if(!d||d.type!=='sw-push') return;
+    window._lastPushAt=Date.now();
+    try{ refreshPushDiagStatus(); }catch(e){}
     const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
     messageBeep();
     showMsgBanner(title,d.body||'');
@@ -379,7 +391,37 @@ function updateNotifPrompt(){
   let dismissed=false; try{ dismissed=localStorage.getItem('zely_notif_dismiss')==='1'; }catch(e){}
   const need=('Notification' in window) && Notification.permission!=='granted' && !!authToken && !dismissed;
   el.classList.toggle('hidden',!need);
+  // Pastille d'etat visible sur la carte (diagnostic notifications)
+  const chip=$('#notifStateChip');
+  if(chip){
+    const p=('Notification' in window)?Notification.permission:'unsupported';
+    chip.classList.remove('hidden');
+    chip.classList.toggle('ok',p==='granted');
+    chip.classList.toggle('ko',p==='denied');
+    const t=chip.querySelector('.notif-chip-txt');
+    if(t) t.textContent = p==='granted' ? 'Notifications ON' : (p==='denied' ? 'Notifications BLOQUÉES' : 'Notifications à activer');
+  }
 }
+window._lastPushAt=0;
+async function pushDiag(){
+  const out={permission:('Notification' in window)?Notification.permission:'unsupported',sw:false,sub:false,controller:false,lastPush:window._lastPushAt||0};
+  try{ out.controller=!!(navigator.serviceWorker&&navigator.serviceWorker.controller); }catch(e){}
+  try{
+    if('serviceWorker' in navigator){
+      const regs=await navigator.serviceWorker.getRegistrations();
+      out.sw=regs.length>0;
+      if(regs.length){ const sub=await regs[0].pushManager.getSubscription(); out.sub=!!sub; }
+    }
+  }catch(e){}
+  return out;
+}
+async function refreshPushDiagStatus(){
+  const el=$('#sysNotifStatus'); if(!el) return;
+  const d=await pushDiag();
+  const st=$('#pushDiagStatus');
+  if(st) st.textContent='Diagnostic : permission='+d.permission+' · Service Worker='+(d.sw?'oui':'non')+' · contrôleur='+(d.controller?'oui':'non')+' · abonnement push='+(d.sub?'oui':'NON')+' · dernier push reçu='+(d.lastPush?new Date(d.lastPush).toLocaleTimeString('fr-FR'):'jamais');
+}
+setInterval(()=>{ try{ updateNotifPrompt(); }catch(e){} },15000);
 document.addEventListener('DOMContentLoaded',()=>{
   const el=$('#notifPrompt'), cl=$('#notifPromptClose');
   if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; el.classList.add('hidden'); enablePushFromGesture(); });
