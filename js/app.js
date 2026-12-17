@@ -835,13 +835,18 @@ function renderHistOverlays(){
       tip.innerHTML=html;
       tip.classList.remove('hidden');
       if(ev&&ev.originalEvent){
+        // Info juste au-dessus du doigt/curseur, bien visible (jamais dessous le doigt)
         const box=map.getSize();
-        tip.style.left=Math.min(box.x-190,Math.max(6,ev.originalEvent.offsetX+14))+'px';
-        tip.style.top=Math.min(box.y-90,Math.max(6,ev.originalEvent.offsetY+14))+'px';
+        const w=tip.offsetWidth||200, h=tip.offsetHeight||40;
+        let lx=Math.max(6,Math.min(box.x-w-6,ev.originalEvent.offsetX-w/2));
+        let ty=ev.originalEvent.offsetY-h-20;
+        if(ty<6) ty=ev.originalEvent.offsetY+20;
+        tip.style.left=lx+'px'; tip.style.top=ty+'px';
       }
+      state._histTipAt=Date.now();
     };
     histHitLine.on('mousemove',e=>histTipAt(e.latlng,e));
-    histHitLine.on('click',e=>histTipAt(e.latlng,e));
+    histHitLine.on('click',e=>{ if(e.originalEvent) e.originalEvent.stopPropagation(); histTipAt(e.latlng,e); });
     histHitLine.on('mouseout',()=>{ const tip=$('#histMapTip'); if(tip) tip.classList.add('hidden'); });
   }
   const cur=markers[m.id]; if(cur) cur.setLatLng([p.lat,p.lng]);
@@ -1778,6 +1783,7 @@ $('#btnPlayHist').onclick=()=>{
 };
 // Appui sur la carte (hors lecture) ou sur l'onglet Carte : efface les trajets affiches
 map.on('click',()=>{
+  if(Date.now()-(state._histTipAt||0)<700) return; // consultation d'un point du trajet : ne pas quitter ni recentrer
   if(state.histMode && !state.histPlaying && !state.pickingPlace && !state.pickingAddr){ exitHist(); }
 });
 $('#qaHistory').onclick=()=>switchView('historique');
