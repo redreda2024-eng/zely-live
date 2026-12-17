@@ -1937,3 +1937,23 @@ html,body{background:#f4f8f5;color:var(--ink)}
 .hist-hour-grp .hist-hour-val{flex:0 0 auto!important;font-size:12px!important;font-weight:800!important;color:#0a2a6b!important;background:#e8f6f0!important;border-radius:8px!important;padding:2px 8px!important;min-width:38px!important;text-align:center!important}
 .hist-hour-summary{align-self:flex-end!important;margin-top:4px!important}
 @media(max-width:640px){ .hist-hour-line{flex-direction:column!important;align-items:stretch!important} }
+
+/* Historique : bouton OK + resultat de recherche dans la meme fenetre */
+.hist-hours{position:relative!important}
+.hist-ok-btn{
+  position:absolute!important;right:0!important;top:0!important;padding:7px 16px!important;border-radius:12px!important;
+  font-size:13px!important;font-weight:900!important;min-width:54px!important;line-height:1!important;
+}
+.hist-hour-summary{margin-right:70px!important}
+.hist-range-result{
+  margin:8px 0 4px!important;background:#eef5ff!important;border:1.5px solid #1668f2!important;border-radius:14px!important;padding:9px 11px!important;
+}
+.hist-range-result.hidden{display:none!important}
+.hist-range-result b{display:block;font-size:12.5px;font-weight:900;color:#0a2a6b;margin-bottom:6px}
+.hrres-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hrres-grid div{background:#fff;border:1px solid #dbe8ff;border-radius:11px;padding:6px 4px;text-align:center}
+.hrres-grid strong{display:block;font-size:14px;font-weight:900;color:#0a2a6b}
+.hrres-grid span{font-size:10px;font-weight:700;color:#5a718c}
+.hrres-times{margin-top:6px;font-size:11.5px;font-weight:700;color:#33507e}
+.hrres-empty{font-size:12px;color:#5a718c;line-height:1.5}
+@media(max-width:640px){ .hrres-grid{grid-template-columns:repeat(2,1fr)!important} }
