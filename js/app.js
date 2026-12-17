@@ -940,7 +940,8 @@ function stopProbeZone(){
 $('#btnProbeZone').onclick=()=>{ if(state.probeZone){ stopProbeZone(); const c=$('#probeCard'); if(c) c.classList.add('hidden'); if(probeMarker){map.removeLayer(probeMarker);probeMarker=null;} if(probeCircle){map.removeLayer(probeCircle);probeCircle=null;} } else startProbeZone(); };
 $('#probeClose').onclick=()=>{ $('#probeCard').classList.add('hidden'); if(probeMarker){map.removeLayer(probeMarker);probeMarker=null;} if(probeCircle){map.removeLayer(probeCircle);probeCircle=null;} stopProbeZone(); };
 $$('#probeCard [data-pr]').forEach(b=>b.onclick=()=>{
-  probeRadius=Math.max(50,Math.min(2000,probeRadius+(b.dataset.pr==='+'?100:-100)));
+  const step=probeRadius<200?10:(probeRadius<500?50:100);
+  probeRadius=Math.max(10,Math.min(2000,probeRadius+(b.dataset.pr==='+'?step:-step)));
   if(probePt){ if(probeCircle) probeCircle.setRadius(probeRadius); showProbeCard(probePt); }
 });
 map.on('click',e=>{
