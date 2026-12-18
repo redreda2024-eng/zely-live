@@ -215,6 +215,19 @@ function samePhone(a,b){
   const va=new Set(phoneVariants(a));
   return phoneVariants(b).some(x=>va.has(x));
 }
+function intlPhone(p){ let d=digits(p); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='212'+d.slice(1); return d; }
+// CallMeBot (gratuit) : envoie un vrai message WhatsApp au numero (l'utilisateur active une fois avec sa cle)
+async function sendCallMeBotWhatsApp(phone, apikey, text){
+  try{
+    const url='https://api.callmebot.com/whatsapp.php?phone='+encodeURIComponent(intlPhone(phone))+'&text='+encodeURIComponent(text)+'&apikey='+encodeURIComponent(apikey);
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),10000);
+    const r=await fetch(url,{signal:ctl.signal}); clearTimeout(to);
+    const body=(await r.text()).slice(0,300);
+    if(!r.ok) return {ok:false,error:'HTTP '+r.status};
+    if(/invalid|apikey|error/i.test(body) && !/sent|success|ok/i.test(body)) return {ok:false,error:body};
+    return {ok:true};
+  }catch(e){ return {ok:false,error:(e&&e.message)||'reseau'}; }
+}
 function haversineSrv(a,b){
   const R=6371000, rad=d=>d*Math.PI/180;
   const dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
@@ -359,12 +372,30 @@ async function handleApi(req,res,url){
       if(rateLimited(rlKey,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
       const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
       if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
+      DB.callmebot=DB.callmebot||{};
+      const key9=phone.slice(-9);
+      const typedKey=String(b.callmebotKey||'').trim();
+      if(typedKey){ DB.callmebot[key9]=typedKey; saveDB(); }
+      const key=DB.callmebot[key9];
+      if(!key) return json(res,409,{error:'Pour recevoir le code sur WhatsApp (gratuit), activez CallMeBot : envoyez « I allow callmebot to send me messages » au +34 644 51 95 23 sur WhatsApp, puis collez la clé reçue ci-dessous.',needKey:true});
       const code=String(Math.floor(100000+Math.random()*900000));
+      const msg='Zely Live : votre code provisoire pour réinitialiser votre mot de passe est '+code+' (valable 10 minutes).';
+      const sent=await sendCallMeBotWhatsApp(accounts[0].phone||phone,key,msg);
+      if(!sent.ok) return json(res,502,{error:'Envoi WhatsApp impossible ('+(sent.error||'erreur')+'). Vérifiez votre clé CallMeBot et réessayez.',needKey:true});
       DB.resetCodes=DB.resetCodes||{};
-      DB.resetCodes[phone.slice(-9)]={code,expiresAt:Date.now()+10*60*1000,attempts:0,phone};
+      DB.resetCodes[key9]={code,expiresAt:Date.now()+10*60*1000,attempts:0,phone};
       saveDB();
-      // Code retourne pour etre envoye via WhatsApp de l'utilisateur (wa.me) sans frais Meta
-      return json(res,200,{ok:true,code,phone:accounts[0].phone,expiresIn:600});
+      // Le code n'est JAMAIS renvoye au navigateur : il n'existe que dans le message WhatsApp recu.
+      return json(res,200,{ok:true,sent:true,phone:accounts[0].phone,expiresIn:600});
+    }
+    if(req.method==='POST' && route==='/api/callmebot'){
+      const b=await readBody(req);
+      const key=String(b.key||'').trim();
+      if(!key) return json(res,400,{error:'Clé CallMeBot manquante.'});
+      DB.callmebot=DB.callmebot||{};
+      const phone=digits(me.phone);
+      DB.callmebot[phone.slice(-9)]=key; saveDB();
+      return json(res,200,{ok:true});
     }
     if(req.method==='POST' && route==='/api/auth/reset-password'){
       const b=await readBody(req);

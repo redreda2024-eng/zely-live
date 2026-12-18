@@ -3010,24 +3010,24 @@ $('#btnForgotSend').onclick=async()=>{
   const phone=($('#forgotPhone').value||'').trim();
   forgotErr('#forgotError','');
   if(!phoneValid(phone)){ forgotErr('#forgotError','Numéro de téléphone invalide.'); return; }
-  // Fenetre ouverte immediatement (geste utilisateur) : elle sera redirigee vers WhatsApp du demandeur
-  let waWin=null; try{ waWin=window.open('about:blank','_blank'); }catch(e){}
-  const btn=$('#btnForgotSend'); if(btn){ btn.disabled=true; btn.textContent='Génération du code…'; }
+  const cmbKey=($('#forgotCmbKey')||{}).value?$('#forgotCmbKey').value.trim():'';
+  const btn=$('#btnForgotSend'); if(btn){ btn.disabled=true; btn.textContent='Envoi du code sur WhatsApp…'; }
   try{
-    const r=await apiFetch('/api/auth/forgot-password','POST',{phone});
-    const code=String(r.code||'');
-    // Numero enregistre par l'admin a l'inscription (celui du demandeur)
-    const intl=forgotWaIntl(r.phone||phone);
-    const msg='Bonjour, voici mon code provisoire Zely Live pour réinitialiser mon mot de passe : '+code+' (valable 10 minutes).';
-    const waUrl='https://wa.me/'+intl+'?text='+encodeURIComponent(msg);
-    const wa=$('#btnForgotWa'); if(wa) wa.href=waUrl;
+    // Envoi reel par CallMeBot (gratuit) : le code n'est jamais renvoye a l'app
+    await apiFetch('/api/auth/forgot-password','POST',{phone,callmebotKey:cmbKey||undefined});
     forgotStep(2);
-    // Ouverture directe de WhatsApp du destinataire (numero du demandeur)
-    if(waWin && !waWin.closed){ try{ waWin.location.href=waUrl; }catch(e){ try{ waWin.location=waUrl; }catch(_){} } }
-    else { try{ window.open(waUrl,'_blank'); }catch(e){} }
     setTimeout(()=>{ const ci=$('#forgotCodeInput'); if(ci) ci.focus(); },80);
-  }catch(e){ try{ if(waWin&&!waWin.closed) waWin.close(); }catch(_){} forgotErr('#forgotError', e.message||'Envoi impossible.'); }
+  }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.');
+    const cb=$('#forgotCmbKey'); if(cb && /CallMeBot/i.test(e.message||'')) cb.focus();
+  }
   finally{ if(btn){ btn.disabled=false; btn.textContent='Recevoir le code sur WhatsApp'; } }
+};
+const _cbSave=$('#btnSaveCallmebot');
+if(_cbSave) _cbSave.onclick=async()=>{
+  const key=(($('#callmebotKeyInput')||{}).value||'').trim();
+  if(!key){ toast('Clé manquante','Collez la clé CallMeBot reçue sur WhatsApp.'); return; }
+  try{ await apiFetch('/api/callmebot','POST',{key}); toast('🔑 Clé WhatsApp enregistrée','Vous recevrez les codes « mot de passe oublié » sur WhatsApp.'); }
+  catch(e){ toast('Enregistrement impossible', e.message||''); }
 };
 $('#btnForgotReset').onclick=async()=>{
   const phone=($('#forgotPhone').value||'').trim();
