@@ -2643,6 +2643,8 @@ function startRealSync(){
   realTimers.push(setInterval(loadAlertsServer,5000));
   realTimers.push(setInterval(loadInvitesServer,30000));
   realTimers.push(setInterval(loadAgendaEvents,30000));
+  realTimers.push(setInterval(()=>{ try{ loadResetRequests(); }catch(e){} },5000));
+  setTimeout(()=>{ try{ loadResetRequests(); }catch(e){} },1500);
 }
 function urlBase64ToUint8Array(base64String){
   const padding='='.repeat((4-base64String.length%4)%4);
@@ -2992,62 +2994,97 @@ function setParentAuthMode(mode){
   const bb=$('#parentBackBtn'); if(bb){ bb.classList.toggle('hidden',login); bb.style.display=login?'none':''; } // pas de « Retour » sur la page de connexion (1re page)
 }
 /* Mot de passe oublie : code provisoire partage via WhatsApp de l'utilisateur (wa.me, gratuit) */
+/* Mot de passe oublie : demande envoyee au Parent qui valide dans l'app (gratuit, sans WhatsApp) */
+let _forgotReqId=null, _forgotPoll=null;
 function forgotErr(sel,msg){ const el=$(sel); if(!el) return; if(!msg){ el.classList.add('hidden'); el.textContent=''; return; } el.textContent=msg; el.classList.remove('hidden'); }
-function forgotStep(n){ const s1=$('#forgotStep1'), s2=$('#forgotStep2'); if(s1) s1.classList.toggle('hidden',n!==1); if(s2) s2.classList.toggle('hidden',n!==2); forgotErr('#forgotError',''); forgotErr('#forgotError2',''); }
-function forgotWaIntl(phone){ let d=String(phone||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) return '212'+d.slice(1); return d; }
+function forgotStep(n){
+  const s1=$('#forgotStep1'), s2=$('#forgotStep2'), s3=$('#forgotStep3');
+  if(s1) s1.classList.toggle('hidden',n!==1);
+  if(s2) s2.classList.toggle('hidden',n!==2);
+  if(s3) s3.classList.toggle('hidden',n!==3);
+  forgotErr('#forgotError',''); forgotErr('#forgotError2',''); forgotErr('#forgotError3','');
+}
+function stopForgotPoll(){ if(_forgotPoll){ clearInterval(_forgotPoll); _forgotPoll=null; } }
 $('#btnForgotPwd').onclick=()=>{
   const cur=($('#parentPhone')||{}).value||'';
   const fp=$('#forgotPhone'); if(fp) fp.value=cur;
-  const ci=$('#forgotCodeInput'), np=$('#forgotNewPwd'), np2=$('#forgotNewPwd2');
-  if(ci) ci.value=''; if(np) np.value=''; if(np2) np2.value='';
+  const np=$('#forgotNewPwd'), np2=$('#forgotNewPwd2');
+  if(np) np.value=''; if(np2) np2.value='';
+  stopForgotPoll(); _forgotReqId=null;
   forgotStep(1);
   openModal('forgotModal');
   setTimeout(()=>{ if(fp) fp.focus(); },80);
 };
-$('#forgotClose').onclick=()=>closeModal('forgotModal');
-$('#btnForgotBack').onclick=()=>forgotStep(1);
+$('#forgotClose').onclick=()=>{ stopForgotPoll(); closeModal('forgotModal'); };
+$('#btnForgotBack').onclick=()=>{ stopForgotPoll(); forgotStep(1); };
 $('#btnForgotSend').onclick=async()=>{
   const phone=($('#forgotPhone').value||'').trim();
   forgotErr('#forgotError','');
-  if(!phoneValid(phone)){ forgotErr('#forgotError','Numéro de téléphone invalide.'); return; }
-  const cmbKey=($('#forgotCmbKey')||{}).value?$('#forgotCmbKey').value.trim():'';
-  const btn=$('#btnForgotSend'); if(btn){ btn.disabled=true; btn.textContent='Envoi du code sur WhatsApp…'; }
+  if(!phoneValid(phone)){ forgotErr('#forgotError','Numero de telephone invalide.'); return; }
+  const btn=$('#btnForgotSend'); if(btn){ btn.disabled=true; btn.textContent='Envoi de la demande...'; }
   try{
-    // Envoi reel par CallMeBot (gratuit) : le code n'est jamais renvoye a l'app
-    await apiFetch('/api/auth/forgot-password','POST',{phone,callmebotKey:cmbKey||undefined});
+    const r=await apiFetch('/api/auth/forgot-password','POST',{phone});
+    _forgotReqId=r.requestId;
     forgotStep(2);
-    setTimeout(()=>{ const ci=$('#forgotCodeInput'); if(ci) ci.focus(); },80);
-  }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.');
-    const cb=$('#forgotCmbKey'); if(cb && /(CallMeBot|pingwa|clé)/i.test(e.message||'')) cb.focus();
-  }
-  finally{ if(btn){ btn.disabled=false; btn.textContent='Recevoir le code sur WhatsApp'; } }
-};
-const _cbSave=$('#btnSaveCallmebot');
-if(_cbSave) _cbSave.onclick=async()=>{
-  const key=(($('#callmebotKeyInput')||{}).value||'').trim();
-  if(!key){ toast('Clé manquante','Collez la clé CallMeBot reçue sur WhatsApp.'); return; }
-  try{ await apiFetch('/api/callmebot','POST',{key}); toast('🔑 Clé WhatsApp enregistrée','Vous recevrez les codes « mot de passe oublié » sur WhatsApp.'); }
-  catch(e){ toast('Enregistrement impossible', e.message||''); }
+    stopForgotPoll();
+    const check=async()=>{
+      if(!_forgotReqId) return;
+      try{
+        const st=await apiFetch('/api/auth/reset-status?id='+encodeURIComponent(_forgotReqId));
+        if(st.status==='approved'){ stopForgotPoll(); forgotStep(3); setTimeout(()=>{ const np=$('#forgotNewPwd'); if(np) np.focus(); },80); }
+        else if(st.status==='refused'){ stopForgotPoll(); forgotErr('#forgotError2','Le Parent a refuse la demande. Contactez-le ou reessayez.'); }
+        else if(st.status==='expired'){ stopForgotPoll(); forgotErr('#forgotError2','Demande expiree. Reessayez.'); }
+      }catch(e){}
+    };
+    _forgotPoll=setInterval(check,2500);
+    setTimeout(check,1500);
+  }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.'); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Demander au Parent'; } }
 };
 $('#btnForgotReset').onclick=async()=>{
-  const phone=($('#forgotPhone').value||'').trim();
-  const code=($('#forgotCodeInput').value||'').trim();
   const p1=$('#forgotNewPwd').value||'', p2=$('#forgotNewPwd2').value||'';
-  forgotErr('#forgotError2','');
-  if(!/^\d{6}$/.test(code)){ forgotErr('#forgotError2','Entrez le code à 6 chiffres.'); return; }
-  if(p1.length<6){ forgotErr('#forgotError2','Le nouveau mot de passe doit contenir au moins 6 caractères.'); return; }
-  if(p1!==p2){ forgotErr('#forgotError2','Les deux mots de passe ne sont pas identiques.'); return; }
-  const btn=$('#btnForgotReset'); if(btn){ btn.disabled=true; btn.textContent='Réinitialisation…'; }
+  forgotErr('#forgotError3','');
+  if(p1.length<6){ forgotErr('#forgotError3','Le nouveau mot de passe doit contenir au moins 6 caracteres.'); return; }
+  if(p1!==p2){ forgotErr('#forgotError3','Les deux mots de passe ne sont pas identiques.'); return; }
+  const btn=$('#btnForgotReset'); if(btn){ btn.disabled=true; btn.textContent='Reinitialisation...'; }
   try{
-    await apiFetch('/api/auth/reset-password','POST',{phone,code,password:p1});
+    await apiFetch('/api/auth/reset-password-request','POST',{id:_forgotReqId,password:p1});
+    stopForgotPoll();
     closeModal('forgotModal');
-    const pp=$('#parentPhone'); if(pp) pp.value=phone;
-    const ap=$('#acctPassword'); if(ap) ap.value='';
-    toast('🔑 Mot de passe modifié','Connectez-vous avec votre nouveau mot de passe.');
-    const ap2=$('#acctPassword'); if(ap2) ap2.focus();
-  }catch(e){ forgotErr('#forgotError2', e.message||'Réinitialisation impossible.'); }
-  finally{ if(btn){ btn.disabled=false; btn.textContent='Réinitialiser le mot de passe'; } }
+    const pp=$('#parentPhone'); if(pp) pp.value=($('#forgotPhone').value||'').trim();
+    const ap=$('#acctPassword'); if(ap){ ap.value=''; ap.focus(); }
+    toast('Mot de passe modifie','Connectez-vous avec votre nouveau mot de passe.');
+  }catch(e){ forgotErr('#forgotError3', e.message||'Reinitialisation impossible.'); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Reinitialiser le mot de passe'; } }
 };
+/* Cote Parent : demandes de reinitialisation a valider (Oui / Non) */
+let _shownResetReq=null;
+async function loadResetRequests(){
+  if(!authToken||typeof isParentLike!=='function'||!isParentLike()) return;
+  if(document.querySelector('.modal:not(.hidden)')) return;
+  try{
+    const r=await apiFetch('/api/reset-requests');
+    const list=r.requests||[];
+    if(!list.length) return;
+    const req=list[0];
+    if(_shownResetReq===req.id) return;
+    _shownResetReq=req.id; window._pendingResetReq=req;
+    const t=$('#resetApproveText');
+    if(t) t.innerHTML='<b>'+escHtml(req.name||'Un membre')+'</b>'+(req.phone?' ('+escHtml(req.phone)+')':'')+' demande a reinitialiser son mot de passe.<br>Autoriser cette reinitialisation ?';
+    openModal('resetApproveModal');
+  }catch(e){}
+}
+async function respondResetRequest(approve){
+  const req=window._pendingResetReq; if(!req){ closeModal('resetApproveModal'); return; }
+  try{
+    await apiFetch('/api/reset-requests/'+encodeURIComponent(req.id)+'/respond','POST',{approve:!!approve});
+    toast(approve?'Reinitialisation autorisee':'Demande refusee', req.name||'');
+  }catch(e){ toast('Erreur', e.message||''); }
+  window._pendingResetReq=null; _shownResetReq=null; closeModal('resetApproveModal');
+}
+$('#btnResetApprove').onclick=()=>respondResetRequest(true);
+$('#btnResetRefuse').onclick=()=>respondResetRequest(false);
+$('#resetApproveClose').onclick=()=>respondResetRequest(false);
 async function submitParentAuth(){
   const phone=$('#parentPhone').value.trim();
   const password=$('#acctPassword').value;

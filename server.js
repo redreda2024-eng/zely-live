@@ -383,46 +383,49 @@ async function handleApi(req,res,url){
       if(rateLimited(rlKey,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
       const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
       if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
-      DB.callmebot=DB.callmebot||{};
-      const key9=phone.slice(-9);
-      const typedKey=String(b.callmebotKey||'').trim();
-      if(typedKey){ DB.callmebot[key9]=typedKey; saveDB(); }
-      const key=DB.callmebot[key9];
-      if(!key) return json(res,409,{error:'Pour recevoir le code sur WhatsApp (gratuit), envoyez « join » au +48 697 317 731 sur WhatsApp : vous recevez une clé (pw_...) à coller ci-dessous.',needKey:true});
-      const code=String(Math.floor(100000+Math.random()*900000));
-      const msg='Zely Live : votre code provisoire pour réinitialiser votre mot de passe est '+code+' (valable 10 minutes).';
-      const sent=/^pw_/i.test(key) ? await sendPingwaWhatsApp(key,msg) : await sendCallMeBotWhatsApp(accounts[0].phone||phone,key,msg);
-      if(!sent.ok) return json(res,502,{error:'Envoi WhatsApp impossible ('+(sent.error||'erreur')+'). Vérifiez votre clé WhatsApp (pingwa) et réessayez.',needKey:true});
-      DB.resetCodes=DB.resetCodes||{};
-      DB.resetCodes[key9]={code,expiresAt:Date.now()+10*60*1000,attempts:0,phone};
+      const name=[accounts[0].prenom,accounts[0].nom].filter(Boolean).join(' ')||'Membre';
+      const circles=[...new Set(accounts.map(a=>a.circleId).filter(Boolean))];
+      DB.resetRequests=DB.resetRequests||[];
+      // Une seule demande active par numero
+      DB.resetRequests.forEach(r=>{ if(samePhone(r.phone,phone)&&r.status==='pending') r.status='expired'; });
+      const rec={id:uid('rr'),phone:accounts[0].phone,digits:phone,accountIds:accounts.map(a=>a.id),circles,name,requestedAt:Date.now(),expiresAt:Date.now()+15*60*1000,status:'pending'};
+      DB.resetRequests.push(rec);
+      if(DB.resetRequests.length>500) DB.resetRequests.splice(0,DB.resetRequests.length-500);
+      // Notifie le Parent (cloche + push) : il valide ou refuse dans l'app
+      circles.forEach(cid=>{
+        const ownerId=circleOwnerId(cid);
+        if(!ownerId) return;
+        pushAlert(cid,'reset','🔑 Réinitialisation mot de passe',name+' demande à réinitialiser son mot de passe.',{accountId:ownerId,resetReqId:rec.id});
+        if(webpush){
+          const payload=JSON.stringify({title:'🔑 Réinitialisation mot de passe',body:name+' demande à réinitialiser son mot de passe. Ouvrez Zely Live pour accepter ou refuser.',url:'/?view=alertes',tag:'reset-'+rec.id});
+          (DB.subs[ownerId]||[]).forEach(sub=>pushSend(sub,payload).catch(()=>{}));
+        }
+      });
       saveDB();
-      // Le code n'est JAMAIS renvoye au navigateur : il n'existe que dans le message WhatsApp recu.
-      return json(res,200,{ok:true,sent:true,phone:accounts[0].phone,expiresIn:600});
+      return json(res,200,{ok:true,pending:true,requestId:rec.id});
     }
-    if(req.method==='POST' && route==='/api/callmebot'){
-      const b=await readBody(req);
-      const key=String(b.key||'').trim();
-      if(!key) return json(res,400,{error:'Clé CallMeBot manquante.'});
-      DB.callmebot=DB.callmebot||{};
-      const phone=digits(me.phone);
-      DB.callmebot[phone.slice(-9)]=key; saveDB();
-      return json(res,200,{ok:true});
+    if(req.method==='GET' && route==='/api/auth/reset-status'){
+      const id=url.searchParams.get('id')||'';
+      const r=(DB.resetRequests||[]).find(x=>x.id===id);
+      if(!r) return json(res,404,{error:'Demande introuvable.'});
+      let status=r.status;
+      if((status==='pending'||status==='approved') && Date.now()>r.expiresAt) status='expired';
+      return json(res,200,{status,expiresAt:r.expiresAt});
     }
-    if(req.method==='POST' && route==='/api/auth/reset-password'){
+    if(req.method==='POST' && route==='/api/auth/reset-password-request'){
       const b=await readBody(req);
-      const phone=digits(b.phone), code=String(b.code||'').trim(), password=String(b.password||'');
+      const id=String(b.id||''), password=String(b.password||'');
       if(password.length<6) return json(res,400,{error:'Le nouveau mot de passe doit contenir au moins 6 caractères.'});
-      const rec=DB.resetCodes&&DB.resetCodes[phone.slice(-9)];
-      if(!rec) return json(res,400,{error:'Aucun code en cours : demandez un nouveau code.'});
-      if(Date.now()>rec.expiresAt) return json(res,410,{error:'Code expiré (10 minutes). Demandez un nouveau code.'});
-      if((rec.attempts||0)>=5) return json(res,429,{error:'Trop de tentatives. Demandez un nouveau code.'});
-      if(String(rec.code)!==code){ rec.attempts=(rec.attempts||0)+1; saveDB(); return json(res,401,{error:'Code incorrect.'}); }
-      const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
+      const r=(DB.resetRequests||[]).find(x=>x.id===id);
+      if(!r) return json(res,404,{error:'Demande introuvable.'});
+      if(r.status==='refused') return json(res,403,{error:'Demande refusée par le Parent.'});
+      if(r.status!=='approved') return json(res,409,{error:'En attente de la validation du Parent.'});
+      if(Date.now()>r.expiresAt) return json(res,410,{error:'Demande expirée. Refaites une demande.'});
+      const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,r.phone));
       if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
       accounts.forEach(a=>{ a.passwordHash=hashPassword(password); });
-      delete DB.resetCodes[phone.slice(-9)];
-      saveDB();
-      return json(res,200,{ok:true,count:accounts.length});
+      r.status='done'; r.doneAt=Date.now(); saveDB();
+      return json(res,200,{ok:true});
     }
     if(req.method==='POST' && route==='/api/auth/login'){
       const b=await readBody(req);
@@ -507,6 +510,24 @@ async function handleApi(req,res,url){
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
+    if(req.method==='GET' && route==='/api/reset-requests'){
+      if(!isCircleOwner(me)) return json(res,200,{requests:[]});
+      const list=(DB.resetRequests||[]).filter(r=>r.status==='pending'&&Date.now()<=r.expiresAt&&Array.isArray(r.circles)&&r.circles.includes(me.circleId));
+      return json(res,200,{requests:list.map(r=>({id:r.id,phone:r.phone,name:r.name||'Membre',requestedAt:r.requestedAt}))});
+    }
+    const resetRespMatch=route.match(/^\/api\/reset-requests\/([\w-]+)\/respond$/);
+    if(resetRespMatch && req.method==='POST'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent.'});
+      const r=(DB.resetRequests||[]).find(x=>x.id===resetRespMatch[1]);
+      if(!r) return json(res,404,{error:'Demande introuvable.'});
+      if(!Array.isArray(r.circles)||!r.circles.includes(me.circleId)) return json(res,403,{error:'Accès refusé.'});
+      if(r.status!=='pending') return json(res,409,{error:'Demande déjà traitée.'});
+      const b=await readBody(req);
+      r.status=b.approve?'approved':'refused'; r.resolvedAt=Date.now(); r.resolvedBy=me.id;
+      if(b.approve) r.expiresAt=Date.now()+15*60*1000;
+      saveDB();
+      return json(res,200,{ok:true,status:r.status});
+    }
     if(req.method==='GET' && route==='/api/alerts'){
       // Remplissage initial : reprend les derniers messages du cercle une seule fois
       DB.alertSeeded=DB.alertSeeded||{};

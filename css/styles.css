@@ -2255,3 +2255,12 @@ h2,h3{letter-spacing:-.2px}
   background:#e8f9ee!important;border:1px solid #bfe8cd!important;color:#0c7a3c!important;text-decoration:none!important;
   border-radius:10px!important;padding:6px 10px!important;font-size:12px!important;font-weight:800!important;
 }
+
+/* Mot de passe oublie : attente validation Parent + cartes d'approbation */
+.forgot-wait{display:flex;align-items:center;gap:12px;background:#eef5ff;border:1.5px solid #dbe8ff;border-radius:14px;padding:12px 14px;margin:6px 0 4px;font-size:13px;color:#12325e;line-height:1.45}
+.forgot-spin{width:26px;height:26px;border-radius:50%;border:3px solid #cfe0ff;border-top-color:#1668f2;animation:forgotSpin .8s linear infinite;flex:0 0 auto}
+@keyframes forgotSpin{to{transform:rotate(360deg)}}
+.reset-approve-card{width:min(440px,calc(100vw - 20px))!important}
+.reset-approve-actions{display:flex;gap:10px;margin-top:12px}
+.reset-approve-actions button{flex:1!important}
+#resetApproveModal{z-index:7300!important}
