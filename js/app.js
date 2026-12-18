@@ -3016,7 +3016,6 @@ $('#btnForgotSend').onclick=async()=>{
   try{
     const r=await apiFetch('/api/auth/forgot-password','POST',{phone});
     const code=String(r.code||'');
-    const cv=$('#forgotCodeVal'); if(cv) cv.textContent=code;
     // Numero enregistre par l'admin a l'inscription (celui du demandeur)
     const intl=forgotWaIntl(r.phone||phone);
     const msg='Bonjour, voici mon code provisoire Zely Live pour réinitialiser mon mot de passe : '+code+' (valable 10 minutes).';
