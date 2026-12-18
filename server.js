@@ -351,6 +351,37 @@ async function handleApi(req,res,url){
       DB.accounts.push(account); saveDB();
       return json(res,201,{token:makeToken(account.id),account:publicAccount(account),circle:DB.circles[circleId]});
     }
+    if(req.method==='POST' && route==='/api/auth/forgot-password'){
+      const b=await readBody(req);
+      const phone=digits(b.phone);
+      if(phone.length<8) return json(res,400,{error:'Numéro de téléphone invalide.'});
+      const rlKey='forgot:'+phone;
+      if(rateLimited(rlKey,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
+      const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
+      if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
+      const code=String(Math.floor(100000+Math.random()*900000));
+      DB.resetCodes=DB.resetCodes||{};
+      DB.resetCodes[phone.slice(-9)]={code,expiresAt:Date.now()+10*60*1000,attempts:0,phone};
+      saveDB();
+      // Code retourne pour etre envoye via WhatsApp de l'utilisateur (wa.me) sans frais Meta
+      return json(res,200,{ok:true,code,phone:accounts[0].phone,expiresIn:600});
+    }
+    if(req.method==='POST' && route==='/api/auth/reset-password'){
+      const b=await readBody(req);
+      const phone=digits(b.phone), code=String(b.code||'').trim(), password=String(b.password||'');
+      if(password.length<6) return json(res,400,{error:'Le nouveau mot de passe doit contenir au moins 6 caractères.'});
+      const rec=DB.resetCodes&&DB.resetCodes[phone.slice(-9)];
+      if(!rec) return json(res,400,{error:'Aucun code en cours : demandez un nouveau code.'});
+      if(Date.now()>rec.expiresAt) return json(res,410,{error:'Code expiré (10 minutes). Demandez un nouveau code.'});
+      if((rec.attempts||0)>=5) return json(res,429,{error:'Trop de tentatives. Demandez un nouveau code.'});
+      if(String(rec.code)!==code){ rec.attempts=(rec.attempts||0)+1; saveDB(); return json(res,401,{error:'Code incorrect.'}); }
+      const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
+      if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
+      accounts.forEach(a=>{ a.passwordHash=hashPassword(password); });
+      delete DB.resetCodes[phone.slice(-9)];
+      saveDB();
+      return json(res,200,{ok:true,count:accounts.length});
+    }
     if(req.method==='POST' && route==='/api/auth/login'){
       const b=await readBody(req);
       const rlKey='login:'+digits(b.phone);

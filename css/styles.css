@@ -2221,3 +2221,26 @@ h2,h3{letter-spacing:-.2px}
     width:calc(100vw - 14px)!important;height:92dvh!important;
   }
 }
+
+/* Fenetre Mot de passe oublie (au-dessus de l'ecran de connexion) */
+#forgotModal{z-index:7200!important}
+#forgotModal .forgot-card{
+  width:min(430px,calc(100vw - 20px))!important;max-height:90dvh!important;overflow:auto!important;
+  background:#fff!important;border-radius:22px!important;padding:16px 18px 18px!important;
+  border:2px solid #1668f2!important;box-shadow:0 28px 70px rgba(10,42,107,.45)!important;
+}
+.forgot-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.forgot-head h3{margin:0!important;font-size:18px!important;color:#0a2a6b!important;flex:1}
+.forgot-ic{width:34px;height:34px;border-radius:50%;background:#eef5ff;display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.forgot-card .field-label{margin-top:8px!important}
+.forgot-card .primary-btn{width:100%!important;margin-top:10px!important}
+.forgot-code-box{
+  margin:8px 0 10px;background:#eef5ff;border:2px dashed #1668f2;border-radius:16px;padding:12px;text-align:center;
+}
+.forgot-code-box strong{font-size:30px;font-weight:900;letter-spacing:6px;color:#0a2a6b}
+.forgot-wa-btn{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  background:linear-gradient(135deg,#25d366,#128c7e)!important;color:#fff!important;text-decoration:none!important;
+  border-radius:14px!important;padding:12px 14px!important;font-weight:900!important;font-size:14px!important;box-shadow:0 8px 20px rgba(18,140,126,.3)!important;
+}
+.forgot-card .link-btn{display:block;margin:10px auto 0;text-align:center}

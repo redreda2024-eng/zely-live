@@ -2988,8 +2988,60 @@ function setParentAuthMode(mode){
   if(tog) tog.innerHTML=login?'Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — Se connecter';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
   const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
+  const fp=$('#btnForgotPwd'); if(fp) fp.style.display=login?'':'none';
   const bb=$('#parentBackBtn'); if(bb){ bb.classList.toggle('hidden',login); bb.style.display=login?'none':''; } // pas de « Retour » sur la page de connexion (1re page)
 }
+/* Mot de passe oublie : code provisoire partage via WhatsApp de l'utilisateur (wa.me, gratuit) */
+function forgotErr(sel,msg){ const el=$(sel); if(!el) return; if(!msg){ el.classList.add('hidden'); el.textContent=''; return; } el.textContent=msg; el.classList.remove('hidden'); }
+function forgotStep(n){ const s1=$('#forgotStep1'), s2=$('#forgotStep2'); if(s1) s1.classList.toggle('hidden',n!==1); if(s2) s2.classList.toggle('hidden',n!==2); forgotErr('#forgotError',''); forgotErr('#forgotError2',''); }
+function forgotWaIntl(phone){ const d=String(phone||'').replace(/\D/g,''); if(d.startsWith('0')) return '212'+d.slice(1); return d; }
+$('#btnForgotPwd').onclick=()=>{
+  const cur=($('#parentPhone')||{}).value||'';
+  const fp=$('#forgotPhone'); if(fp) fp.value=cur;
+  const ci=$('#forgotCodeInput'), np=$('#forgotNewPwd'), np2=$('#forgotNewPwd2');
+  if(ci) ci.value=''; if(np) np.value=''; if(np2) np2.value='';
+  forgotStep(1);
+  openModal('forgotModal');
+  setTimeout(()=>{ if(fp) fp.focus(); },80);
+};
+$('#forgotClose').onclick=()=>closeModal('forgotModal');
+$('#btnForgotBack').onclick=()=>forgotStep(1);
+$('#btnForgotSend').onclick=async()=>{
+  const phone=($('#forgotPhone').value||'').trim();
+  forgotErr('#forgotError','');
+  if(!phoneValid(phone)){ forgotErr('#forgotError','Numéro de téléphone invalide.'); return; }
+  const btn=$('#btnForgotSend'); if(btn){ btn.disabled=true; btn.textContent='Génération du code…'; }
+  try{
+    const r=await apiFetch('/api/auth/forgot-password','POST',{phone});
+    const code=String(r.code||'');
+    const cv=$('#forgotCodeVal'); if(cv) cv.textContent=code;
+    const intl=forgotWaIntl(r.phone||phone);
+    const msg='Bonjour, voici mon code provisoire Zely Live pour réinitialiser mon mot de passe : '+code+' (valable 10 minutes).';
+    const wa=$('#btnForgotWa'); if(wa) wa.href='https://wa.me/'+intl+'?text='+encodeURIComponent(msg);
+    forgotStep(2);
+    setTimeout(()=>{ const ci=$('#forgotCodeInput'); if(ci) ci.focus(); },80);
+  }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.'); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Recevoir le code sur WhatsApp'; } }
+};
+$('#btnForgotReset').onclick=async()=>{
+  const phone=($('#forgotPhone').value||'').trim();
+  const code=($('#forgotCodeInput').value||'').trim();
+  const p1=$('#forgotNewPwd').value||'', p2=$('#forgotNewPwd2').value||'';
+  forgotErr('#forgotError2','');
+  if(!/^\d{6}$/.test(code)){ forgotErr('#forgotError2','Entrez le code à 6 chiffres.'); return; }
+  if(p1.length<6){ forgotErr('#forgotError2','Le nouveau mot de passe doit contenir au moins 6 caractères.'); return; }
+  if(p1!==p2){ forgotErr('#forgotError2','Les deux mots de passe ne sont pas identiques.'); return; }
+  const btn=$('#btnForgotReset'); if(btn){ btn.disabled=true; btn.textContent='Réinitialisation…'; }
+  try{
+    await apiFetch('/api/auth/reset-password','POST',{phone,code,password:p1});
+    closeModal('forgotModal');
+    const pp=$('#parentPhone'); if(pp) pp.value=phone;
+    const ap=$('#acctPassword'); if(ap) ap.value='';
+    toast('🔑 Mot de passe modifié','Connectez-vous avec votre nouveau mot de passe.');
+    const ap2=$('#acctPassword'); if(ap2) ap2.focus();
+  }catch(e){ forgotErr('#forgotError2', e.message||'Réinitialisation impossible.'); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Réinitialiser le mot de passe'; } }
+};
 async function submitParentAuth(){
   const phone=$('#parentPhone').value.trim();
   const password=$('#acctPassword').value;
