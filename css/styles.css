@@ -2248,3 +2248,10 @@ h2,h3{letter-spacing:-.2px}
 /* Mot de passe oublie : encadre CallMeBot */
 .forgot-cmb{background:#f3f8ff;border:1px solid #dbe8ff;border-radius:12px;padding:8px 10px;margin:8px 0 2px}
 .forgot-cmb .hint{font-size:11.5px!important;line-height:1.45!important;margin:0 0 6px!important}
+
+/* Mot de passe oublie : lien activation pingwa */
+.forgot-join-link{
+  display:inline-flex!important;align-items:center!important;gap:5px!important;margin:0 0 6px!important;
+  background:#e8f9ee!important;border:1px solid #bfe8cd!important;color:#0c7a3c!important;text-decoration:none!important;
+  border-radius:10px!important;padding:6px 10px!important;font-size:12px!important;font-weight:800!important;
+}

@@ -3018,7 +3018,7 @@ $('#btnForgotSend').onclick=async()=>{
     forgotStep(2);
     setTimeout(()=>{ const ci=$('#forgotCodeInput'); if(ci) ci.focus(); },80);
   }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.');
-    const cb=$('#forgotCmbKey'); if(cb && /CallMeBot/i.test(e.message||'')) cb.focus();
+    const cb=$('#forgotCmbKey'); if(cb && /(CallMeBot|pingwa|clé)/i.test(e.message||'')) cb.focus();
   }
   finally{ if(btn){ btn.disabled=false; btn.textContent='Recevoir le code sur WhatsApp'; } }
 };

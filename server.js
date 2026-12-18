@@ -216,6 +216,17 @@ function samePhone(a,b){
   return phoneVariants(b).some(x=>va.has(x));
 }
 function intlPhone(p){ let d=digits(p); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='212'+d.slice(1); return d; }
+// pingwa (API officielle Meta, gratuit 30 msg/mois) : l'utilisateur envoie "join" au bot et recoit une cle pw_...
+async function sendPingwaWhatsApp(apikey, text){
+  try{
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch('https://pingwa.dev/v1/notify',{method:'POST',signal:ctl.signal,headers:{'Authorization':'Bearer '+apikey,'Content-Type':'application/json'},body:JSON.stringify({text})});
+    clearTimeout(to);
+    const body=(await r.text()).slice(0,300);
+    if(!r.ok) return {ok:false,error:'HTTP '+r.status+' '+body};
+    return {ok:true};
+  }catch(e){ return {ok:false,error:(e&&e.message)||'reseau'}; }
+}
 // CallMeBot (gratuit) : envoie un vrai message WhatsApp au numero (l'utilisateur active une fois avec sa cle)
 async function sendCallMeBotWhatsApp(phone, apikey, text){
   try{
@@ -377,11 +388,11 @@ async function handleApi(req,res,url){
       const typedKey=String(b.callmebotKey||'').trim();
       if(typedKey){ DB.callmebot[key9]=typedKey; saveDB(); }
       const key=DB.callmebot[key9];
-      if(!key) return json(res,409,{error:'Pour recevoir le code sur WhatsApp (gratuit), activez CallMeBot : envoyez « I allow callmebot to send me messages » au +34 644 51 95 23 sur WhatsApp, puis collez la clé reçue ci-dessous.',needKey:true});
+      if(!key) return json(res,409,{error:'Pour recevoir le code sur WhatsApp (gratuit), envoyez « join » au +48 697 317 731 sur WhatsApp : vous recevez une clé (pw_...) à coller ci-dessous.',needKey:true});
       const code=String(Math.floor(100000+Math.random()*900000));
       const msg='Zely Live : votre code provisoire pour réinitialiser votre mot de passe est '+code+' (valable 10 minutes).';
-      const sent=await sendCallMeBotWhatsApp(accounts[0].phone||phone,key,msg);
-      if(!sent.ok) return json(res,502,{error:'Envoi WhatsApp impossible ('+(sent.error||'erreur')+'). Vérifiez votre clé CallMeBot et réessayez.',needKey:true});
+      const sent=/^pw_/i.test(key) ? await sendPingwaWhatsApp(key,msg) : await sendCallMeBotWhatsApp(accounts[0].phone||phone,key,msg);
+      if(!sent.ok) return json(res,502,{error:'Envoi WhatsApp impossible ('+(sent.error||'erreur')+'). Vérifiez votre clé WhatsApp (pingwa) et réessayez.',needKey:true});
       DB.resetCodes=DB.resetCodes||{};
       DB.resetCodes[key9]={code,expiresAt:Date.now()+10*60*1000,attempts:0,phone};
       saveDB();
