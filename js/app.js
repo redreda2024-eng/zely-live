@@ -2994,7 +2994,7 @@ function setParentAuthMode(mode){
 /* Mot de passe oublie : code provisoire partage via WhatsApp de l'utilisateur (wa.me, gratuit) */
 function forgotErr(sel,msg){ const el=$(sel); if(!el) return; if(!msg){ el.classList.add('hidden'); el.textContent=''; return; } el.textContent=msg; el.classList.remove('hidden'); }
 function forgotStep(n){ const s1=$('#forgotStep1'), s2=$('#forgotStep2'); if(s1) s1.classList.toggle('hidden',n!==1); if(s2) s2.classList.toggle('hidden',n!==2); forgotErr('#forgotError',''); forgotErr('#forgotError2',''); }
-function forgotWaIntl(phone){ const d=String(phone||'').replace(/\D/g,''); if(d.startsWith('0')) return '212'+d.slice(1); return d; }
+function forgotWaIntl(phone){ let d=String(phone||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) return '212'+d.slice(1); return d; }
 $('#btnForgotPwd').onclick=()=>{
   const cur=($('#parentPhone')||{}).value||'';
   const fp=$('#forgotPhone'); if(fp) fp.value=cur;
@@ -3010,17 +3010,24 @@ $('#btnForgotSend').onclick=async()=>{
   const phone=($('#forgotPhone').value||'').trim();
   forgotErr('#forgotError','');
   if(!phoneValid(phone)){ forgotErr('#forgotError','Numéro de téléphone invalide.'); return; }
+  // Fenetre ouverte immediatement (geste utilisateur) : elle sera redirigee vers WhatsApp du demandeur
+  let waWin=null; try{ waWin=window.open('about:blank','_blank'); }catch(e){}
   const btn=$('#btnForgotSend'); if(btn){ btn.disabled=true; btn.textContent='Génération du code…'; }
   try{
     const r=await apiFetch('/api/auth/forgot-password','POST',{phone});
     const code=String(r.code||'');
     const cv=$('#forgotCodeVal'); if(cv) cv.textContent=code;
+    // Numero enregistre par l'admin a l'inscription (celui du demandeur)
     const intl=forgotWaIntl(r.phone||phone);
     const msg='Bonjour, voici mon code provisoire Zely Live pour réinitialiser mon mot de passe : '+code+' (valable 10 minutes).';
-    const wa=$('#btnForgotWa'); if(wa) wa.href='https://wa.me/'+intl+'?text='+encodeURIComponent(msg);
+    const waUrl='https://wa.me/'+intl+'?text='+encodeURIComponent(msg);
+    const wa=$('#btnForgotWa'); if(wa) wa.href=waUrl;
     forgotStep(2);
+    // Ouverture directe de WhatsApp du destinataire (numero du demandeur)
+    if(waWin && !waWin.closed){ try{ waWin.location.href=waUrl; }catch(e){ try{ waWin.location=waUrl; }catch(_){} } }
+    else { try{ window.open(waUrl,'_blank'); }catch(e){} }
     setTimeout(()=>{ const ci=$('#forgotCodeInput'); if(ci) ci.focus(); },80);
-  }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.'); }
+  }catch(e){ try{ if(waWin&&!waWin.closed) waWin.close(); }catch(_){} forgotErr('#forgotError', e.message||'Envoi impossible.'); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='Recevoir le code sur WhatsApp'; } }
 };
 $('#btnForgotReset').onclick=async()=>{
