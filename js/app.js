@@ -3992,7 +3992,9 @@ $('#btnSaveMemberEdit').onclick=async()=>{
   const ageRaw=$('#meAge').value.trim(), age=ageRaw===''?null:+ageRaw;
   if(age!=null && (isNaN(age)||age<0||age>120)){ authError('#meError','Âge invalide (0 à 120 ans).'); return; }
   const adult18=$('#me18').checked || (age!=null&&age>=18);
-  const sexe=(document.querySelector('input[name="meSexeR"]:checked')||{}).value||null, relation=$('#meRelation').value||null;
+  const sexeRadioEl=document.querySelector('input[name="meSexeR"]:checked');
+  const sexeCourant=editingTarget.kind==='invite'?(invitations.find(i=>i.id===editingTarget.id)||{}).sexe:(MEMBERS.find(x=>x.id===editingTarget.id)||{}).sexe;
+  const sexe=sexeRadioEl?(sexeRadioEl.value||null):(sexeCourant||null), relation=$('#meRelation').value||null;
   const phone=$('#mePhone').value.trim();
   const isInvite = editingTarget.kind==='invite';
   if(isInvite && !phone){ authError('#meError','Le numéro de téléphone est obligatoire pour un membre invité.'); return; }
