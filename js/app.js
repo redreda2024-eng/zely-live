@@ -894,10 +894,21 @@ function fillQuickMember(m){
   if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.textContent=w.ic+' '+w.t+'°'; el.hidden=false; } });
 }
 
+/* Contrôle par lieu seul : le membre n'est affiché sur la carte que dans les lieux choisis */
+function memberIsPlaceOnly(m){
+  const byPlace=m.controlPlace===true||m.controlMode==='place'||m.controlMode==='both';
+  const perm=m.controlPermanent!==false&&m.controlMode!=='place';
+  return byPlace&&!perm;
+}
+function memberOutsideControlledPlaces(m){
+  if(!memberIsPlaceOnly(m)||!m.pos) return false;
+  const sel=m.controlPlaceIds||[];
+  return !(places||[]).some(p=>p.enabled!==false&&sel.includes(p.id)&&haversine(m.pos,p)<=(+p.radius||300));
+}
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
   MEMBERS.forEach(m=>{
-    if(!inCircle(m)||m.hiddenFromMe||m.posUnknown||!m.pos){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; } return; }
+    if(!inCircle(m)||m.hiddenFromMe||m.posUnknown||!m.pos||memberOutsideControlledPlaces(m)){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; } return; }
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
       markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
@@ -2505,7 +2516,7 @@ async function loadFamily(){
       if(self&&a.id===self.id) return; keep.add(a.id);
       const fullName=[a.prenom,a.nom].filter(Boolean).join(' ')||'Membre';
       const addrPos=(!a.hiddenFromMe&&a.address&&a.address.lat!=null)?{lat:a.address.lat,lng:a.address.lng}:null;
-      const pos=a.hiddenFromMe?null:(a.position?{lat:a.position.lat,lng:a.position.lng}:addrPos);
+      const pos=(a.hiddenFromMe||a.controlHidden)?null:(a.position?{lat:a.position.lat,lng:a.position.lng}:addrPos);
       const unknown=!pos;
       let m=MEMBERS.find(x=>x.serverId===a.id);
       if(!m){
@@ -2517,13 +2528,13 @@ async function loadFamily(){
           batterySource:a.batterySource||null, batteryAt:a.batteryAt||null,
           circle:['famille'], itinerary:route('maison','maison'), speedKmh:40, startKey:'maison',
           addr:(a.address&&a.address.text)||'', phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, birthday:a.birthday||null,
-          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, controlMode:a.controlMode||'permanent', controlPermanent:a.controlPermanent, controlPlace:a.controlPlace, controlPlaceIds:a.controlPlaceIds||[], controlHidden:!!a.controlHidden, device:a.device||null, driver:!!a.adult18, history:[], real:!!a.position, pos:pos, posUnknown:unknown, paused:true, speed:0, mode:'arrêté' };
         MEMBERS.push(m); initAgent(m,'maison'); m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(a.position) pushHist(m,a.position);
       } else {
         const wasRealM=m.real;
         Object.assign(m,{name:fullName, fn:a.prenom||a.nom||m.fn, rel:a.relation||m.rel,
-          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, birthday:a.birthday||null, driver:!!a.adult18, device:a.device||m.device||null});
+          photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, controlMode:a.controlMode||'permanent', controlPermanent:a.controlPermanent, controlPlace:a.controlPlace, controlPlaceIds:a.controlPlaceIds||[], controlHidden:!!a.controlHidden, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, birthday:a.birthday||null, driver:!!a.adult18, device:a.device||m.device||null});
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
         if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
@@ -2708,7 +2719,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=306',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=307',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

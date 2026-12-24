@@ -807,13 +807,24 @@ async function handleApi(req,res,url){
       const hidePhotos=new Set(Array.isArray(me.hidePhotosOf)?me.hidePhotosOf:[]);
       const members=DB.accounts.filter(a=>a.circleId===me.circleId&&(a.id===me.id||!hidden.has(a.id)||isCircleOwner(me))).map(a=>{
         const isHidden=a.id!==me.id&&hidden.has(a.id);
-        const pos=isHidden?null:(DB.positions[a.id]||null);
+        const rawPos=isHidden?null:(DB.positions[a.id]||null);
+        // Contrôle par lieu seul (sans permanent) : la position n'est visible que dans les lieux choisis.
+        // Hors de ces lieux, le serveur ne transmet pas la position -> pas de marqueur sur la carte.
+        const byPlace=a.controlPlace===true||a.controlMode==='place'||a.controlMode==='both';
+        const perm=a.controlPermanent!==false&&a.controlMode!=='place';
+        const placeOnly=byPlace&&!perm;
+        let pos=rawPos, controlHidden=false;
+        if(placeOnly&&rawPos){
+          const sel=new Set(Array.isArray(a.controlPlaceIds)?a.controlPlaceIds:[]);
+          const atPlace=(DB.places[a.circleId]||[]).some(p=>sel.has(p.id)&&p.enabled!==false&&haversineSrv(rawPos,p)<=(+p.radius||300)*1.15);
+          if(!atPlace){ pos=null; controlHidden=true; }
+        }
         const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;
         const man=(a.battery&&a.battery.level!=null&&Date.now()-a.battery.t<48*3600*1000)
           ?{level:a.battery.level,t:a.battery.t,source:(a.battery.via==='raccourci'?'raccourci':'manuel')}:null;
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
-        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, birthday:isHidden?null:a.birthday, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden,
+        return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, birthday:isHidden?null:a.birthday, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden, controlHidden,
           batteryAt:isHidden?null:(battery?battery.t:null), online:!!(pos&&Date.now()-pos.t<5*60*1000) };
       });
       const trackers=(DB.trackers||[]).filter(t=>t.circleId===me.circleId).map(publicTracker);
