@@ -204,6 +204,31 @@ function pinIcon(m, opts={}){
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
   html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
+/* Trackers cartes BLE (Find Hub / Find My) : alimentés par le pont externe (voir TRACKERS.md).
+   OBJECTS est le tableau déjà rendu sur la carte (syncMarkers) et dans la liste d'objets. */
+function syncServerTrackers(list){
+  const seen=new Set();
+  (list||[]).forEach(t=>{
+    seen.add(t.id);
+    const pos=t.position?{lat:t.position.lat,lng:t.position.lng}:null;
+    let o=OBJECTS.find(x=>x.id===t.id);
+    if(!o){
+      o={ id:t.id, serverTracker:true, name:t.name, icon:t.icon||'🎒', kind:t.kind||'Carte tracker',
+        provider:t.provider||'google-findhub', color:'#7c3aed', battery:t.position?t.position.battery:null,
+        pos:pos||{lat:POIS.maison.lat,lng:POIS.maison.lng}, hasPos:!!pos, paused:true, itinerary:route('maison','maison'), startKey:'maison', history:[] };
+      OBJECTS.push(o);
+    }
+    Object.assign(o,{ name:t.name, icon:t.icon||o.icon, kind:t.kind||o.kind, battery:t.position?t.position.battery:null,
+      hasPos:!!pos, updatedAt:t.position?t.position.t:0, accuracy:t.position?t.position.accuracy:null });
+    if(pos) o.pos=pos;
+  });
+  for(let i=OBJECTS.length-1;i>=0;i--){
+    if(OBJECTS[i].serverTracker && !seen.has(OBJECTS[i].id)){
+      if(objMarkers[OBJECTS[i].id]){ map.removeLayer(objMarkers[OBJECTS[i].id]); delete objMarkers[OBJECTS[i].id]; }
+      OBJECTS.splice(i,1);
+    }
+  }
+}
 
 /* ---------------- Moteur de simulation ---------------- */
 function initAgent(a, itineraryKeyStart){
@@ -455,7 +480,13 @@ function checkPlaces(){
       const dist=haversine(m.pos,p);
       if(m.geoAccuracy!=null&&m.geoAccuracy>p.radius) return; // trop imprécis : pas d'alerte
       const insideRaw = dist <= p.radius;
-      if(p.memberIds && !p.memberIds.includes(m.id)){ insidePlace[key]=insideRaw; return; }
+      { // Cases indépendantes : lieu choisi (par lieu) OU rattachement classique (permanent)
+        const byPlace=m.controlPlace===true||m.controlMode==='place'||m.controlMode==='both';
+        const perm=m.controlPermanent!==false&&m.controlMode!=='place';
+        const viaPlace=byPlace&&(m.controlPlaceIds||[]).includes(p.id);
+        const viaPerm=perm&&!(p.memberIds&&!p.memberIds.includes(m.id));
+        if(!viaPlace&&!viaPerm){ insidePlace[key]=insideRaw; return; }
+      }
       const was = insidePlace[key];
       if(was===undefined){ insidePlace[key]=insideRaw; return; }
       const inside = was ? dist<=p.radius*1.15 : dist<=p.radius*0.85; // hystérésis anti-clignotement
@@ -642,13 +673,16 @@ function renderMembers(){
   const ol=$('#objectList'); ol.innerHTML='';
   OBJECTS.forEach(o=>{
     const d=document.createElement('button'); d.className='member-card';
+    const batt=(o.battery==null||o.battery===undefined)?null:o.battery;
+    const ageTxt=o.updatedAt?(' · il y a '+Math.max(0,Math.round((Date.now()-o.updatedAt)/60000))+' min'):'';
     d.innerHTML=`<div class="m-avatar" style="--c:${o.color};font-size:22px">${o.icon}</div>
-      <div class="m-main"><div class="m-name">${o.name}</div><div class="m-status">${o.kind} · ${o.paused?'Ici':'Perdu de vue ? non, en mouvement'} · ${addrFor(o.pos.lat,o.pos.lng)}</div></div>
-      <div class="m-meta"><span class="batt-bar"><i class="${battClass(o.battery)}" style="width:${o.battery}%"></i></span><span>${o.battery}%</span></div>`;
-    d.onclick=()=>{ map.flyTo([o.pos.lat,o.pos.lng],15); toast(o.icon+' '+o.name, addrFor(o.pos.lat,o.pos.lng)+' · batterie '+o.battery+'%'); };
+      <div class="m-main"><div class="m-name">${escHtml(o.name)}</div><div class="m-status">${escHtml(o.kind)} · ${o.serverTracker?(o.hasPos?('vu '+addrFor(o.pos.lat,o.pos.lng)+ageTxt):'aucune position pour le moment'):addrFor(o.pos.lat,o.pos.lng)}</div></div>
+      <div class="m-meta">${batt==null?'<span>batterie n.d.</span>':`<span class="batt-bar"><i class="${battClass(batt)}" style="width:${batt}%"></i></span><span>${batt}%</span>`}</div>`;
+    d.onclick=()=>{ if(!o.hasPos && o.serverTracker){ toast(o.icon+' '+o.name,'Aucune position reçue pour le moment.'); return; } map.flyTo([o.pos.lat,o.pos.lng],15); toast(o.icon+' '+o.name, addrFor(o.pos.lat,o.pos.lng)+(batt==null?'':' · batterie '+batt+'%')); };
     ol.appendChild(d);
   });
-  const ob=$('#objectsBlock'); if(ob) ob.classList.toggle('hidden', !OBJECTS.length && OBJECTS.length===0);
+  const ob=$('#objectsBlock'); if(ob) ob.classList.toggle('hidden', !OBJECTS.length && !isParentLike());
+  const addTrk=$('#btnAddTracker'); if(addTrk) addTrk.classList.toggle('hidden', !isParentLike());
 }
 function renderRail(){
   const rail=$('#avatarRail'); rail.innerHTML='';
@@ -880,8 +914,11 @@ function syncMarkers(){
     } else if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
   });
   OBJECTS.forEach(o=>{
-    if(!objMarkers[o.id]) objMarkers[o.id]=L.marker([o.pos.lat,o.pos.lng],{icon:objIcon(o)}).addTo(map).bindPopup(`<b>${o.icon} ${o.name}</b><br>${o.kind} · batterie ${o.battery}%`);
-    else objMarkers[o.id].setLatLng([o.pos.lat,o.pos.lng]);
+    if(o.serverTracker && !o.hasPos){ if(objMarkers[o.id]){ map.removeLayer(objMarkers[o.id]); delete objMarkers[o.id]; } return; }
+    const ageTxt=o.updatedAt?(' · il y a '+Math.max(0,Math.round((Date.now()-o.updatedAt)/60000))+' min'):'';
+    const battTxt=(o.battery==null||o.battery===undefined)?'batterie inconnue':'batterie '+o.battery+'%';
+    if(!objMarkers[o.id]) objMarkers[o.id]=L.marker([o.pos.lat,o.pos.lng],{icon:objIcon(o)}).addTo(map).bindPopup(`<b>${escHtml(o.icon)} ${escHtml(o.name)}</b><br>${escHtml(o.kind)} · ${battTxt}${ageTxt}`);
+    else { objMarkers[o.id].setLatLng([o.pos.lat,o.pos.lng]); objMarkers[o.id].setPopupContent(`<b>${escHtml(o.icon)} ${escHtml(o.name)}</b><br>${escHtml(o.kind)} · ${battTxt}${ageTxt}`); }
   });
   // bulle autour de vous
   if(state.bubble){
@@ -2273,7 +2310,7 @@ function tick(){
     m.history.push({lat:m.pos.lat,lng:m.pos.lng,t:new Date()});
     if(m.history.length>600) m.history.splice(0,50);
   });
-  OBJECTS.forEach(o=>stepAgent(o,dt*0.7));
+  OBJECTS.forEach(o=>{ if(!o.serverTracker) stepAgent(o,dt*0.7); }); // trackers réels : jamais simulés
   checkPlaces(); checkPerimeter(); checkBattery(); updatePendingCountdowns();
   if(!state.histMode) syncMarkers(); else { syncMarkers(); renderHistOverlays(); }
   renderMembers(); renderRail(); renderMembersView();
@@ -2328,6 +2365,7 @@ function fmtClock(ts){ return new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-d
 /* ---------------- API serveur (mode réel) ---------------- */
 const LS_TOKEN='zely_token';
 let authToken=null; try{ authToken=localStorage.getItem(LS_TOKEN); }catch(e){}
+try{ if(authToken&&window.ZelyNative) ZelyNative.setToken(authToken); }catch(e){} // APK : réactive les push natifs à l'ouverture
 let realTimers=[], lastMsgT=0, lastMsgUpd=0, lastPosSentAt=0, lastPosSent=null, lastPosSentAcc=null, lastSelfFixAt=0, devBattery=null, _familyCentered=false, _msgBaselineDone=false;
 const geoState={active:false,error:null,lastFixAt:0};
 if(navigator.getBattery) navigator.getBattery().then(b=>{
@@ -2398,7 +2436,7 @@ function deviceLabel(d){
   return icon+' '+(d.platform||'Appareil')+(d.browser?' · '+d.browser:'');
 }
 function getToken(){ return authToken; }
-function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} }
+function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} try{ if(window.ZelyNative) ZelyNative.setToken(t||''); }catch(e){} }
 async function apiFetch(path,method,body){
   const r=await fetch(path,{method:method||'GET',headers:{'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));
@@ -2424,7 +2462,8 @@ function applyServerAccountToYou(a){
 async function loadFamily(){
   if(!authToken) return;
   try{
-    const {members,circle}=await apiFetch('/api/family');
+    const {members,circle,trackers}=await apiFetch('/api/family');
+    syncServerTrackers(trackers||[]);
     if(circle&&circle.name){ circleNames.famille=circle.name; try{ saveJSON('zely_circle_names',circleNames); }catch(e){} }
     const self=members.find(a=>a.id===state.myAccountId)||members.find(a=>phoneDigits(a.phone)===phoneDigits(state.session&&state.session.phone));
     const you=MEMBERS[0];
@@ -3737,6 +3776,49 @@ function fillEditForm(f){
     }
   }
 }
+  // Mode de contrôle permanent / par lieu (Parent, membre réel)
+  const cb=$('#meControlBlock');
+  if(cb){
+    const tgt=MEMBERS.find(x=>editingTarget&&editingTarget.kind==='member'&&x.id===editingTarget.id);
+    const showCtrl=!!(tgt&&tgt.id!=='vous'&&!tgt.dyn&&tgt.serverId&&typeof isParentLike==='function'&&isParentLike());
+    cb.classList.toggle('hidden',!showCtrl);
+    if(showCtrl){
+      const permCb=$('#meCtrlPermanent'), placeCb=$('#meCtrlPlace');
+      if(permCb) permCb.checked=tgt.controlPermanent!==false&&tgt.controlMode!=='place';
+      if(placeCb) placeCb.checked=tgt.controlPlace===true||tgt.controlMode==='place';
+      const sel=new Set((tgt.controlPlaceIds||[]).map(String));
+      const list=$('#meControlPlacesList'); if(list){
+        list.innerHTML='';
+        (places||[]).filter(p=>p.enabled!==false).forEach(p=>{
+          const row=document.createElement('label'); row.className='member-check vis-card';
+          row.innerHTML=`<input type="checkbox" data-ctrlplace="${p.id}" ${sel.has(p.id)?'checked':''}><span class="pm-mname">${escHtml(p.icon||'◎')} ${escHtml(p.name)}</span><span class="pm-check">✓</span>`;
+          list.appendChild(row);
+        });
+      }
+      const empty=$('#meControlPlacesEmpty'); if(empty) empty.classList.toggle('hidden',!!(places&&places.filter(p=>p.enabled!==false).length));
+      syncControlPlacesVisibility();
+      // Derniers passages en mémoire
+      const logEl=$('#meControlLog');
+      if(logEl){
+        logEl.textContent='Chargement…';
+        apiFetch('/api/place-log?accountId='+encodeURIComponent(tgt.serverId)).then(r=>{
+          const entries=(r&&r.log)||[];
+          logEl.innerHTML=entries.length?entries.slice(0,10).map(e=>`${e.event==='arrive'?'📍 Arrivé':'🚪 Parti'} à <strong>${escHtml(e.placeName)}</strong> — ${new Date(e.t).toLocaleString('fr-FR')}`).join('<br>'):'Aucun passage enregistré pour le moment.';
+        }).catch(()=>{ logEl.textContent='Journal indisponible hors ligne.'; });
+      }
+    }
+  }
+function syncControlPlacesVisibility(){
+  const isPlace=$('#meCtrlPlace')?.checked===true;
+  const w=$('#meControlPlaces'); if(w) w.classList.toggle('hidden',!isPlace);
+}
+$('#meCtrlPlace')?.addEventListener('change',syncControlPlacesVisibility);
+function collectControl(){
+  const permanent=$('#meCtrlPermanent')?.checked===true;
+  const byPlace=$('#meCtrlPlace')?.checked===true;
+  const ids=$$('#meControlPlacesList input[type=checkbox][data-ctrlplace]:checked').map(cb=>cb.dataset.ctrlplace);
+  return {controlPermanent:permanent,controlPlace:byPlace,controlPlaceIds:ids,controlMode:permanent&&byPlace?'both':(byPlace?'place':(permanent?'permanent':'none'))};
+}
 function setVisTab(who){
   // Les deux blocs sont affiches cote a cote (tout l'espace disponible)
   const vb=$('#meVisibilityBlock'), sb=$('#meSeesBlock'), bw=$('#btnVisWho'), bs=$('#btnVisSees');
@@ -3952,7 +4034,12 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       if(bdNow!==editInitialBirthday) payload.birthday=bdNow;
       if(editingTarget.kind==='invite'){ await apiFetch('/api/invites/'+editingTarget.id,'PATCH',{...payload,relation,phone}); }
       else if(editingTarget.id==='vous'){ await apiFetch('/api/me','PATCH',payload); }
-      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){ await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation}); await applyVisibilityToViewers(mm.serverId); await applySeesVisibility(mm); } }
+      else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId){
+        const ctrl=collectControl();
+        if(ctrl.controlPlace&&!ctrl.controlPlaceIds.length){ authError('#meError','Contrôle par lieu : choisissez au moins un lieu.'); return; }
+        await apiFetch('/api/members/'+mm.serverId,'PATCH',{...payload,relation,...ctrl});
+        mm.controlMode=ctrl.controlMode; mm.controlPermanent=ctrl.controlPermanent; mm.controlPlace=ctrl.controlPlace; mm.controlPlaceIds=ctrl.controlPlaceIds;
+        await applyVisibilityToViewers(mm.serverId); await applySeesVisibility(mm); } }
       closeModal('memberEditModal');
       await loadFamily(); await loadInvitesServer();
       renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();
@@ -4022,6 +4109,18 @@ function deleteMemberById(id){
   toast('🗑 Membre supprimé',`${display} a été retiré de la famille.`);
 }
 $('#btnAddMemberFromView').onclick=()=>{ resetAddMemberForm(); openModal('addMemberModal'); };
+const btnAddTracker=$('#btnAddTracker');
+if(btnAddTracker) btnAddTracker.onclick=async()=>{
+  const name=prompt('Nom de la carte tracker (ex. Sac, Portefeuille…) :'); if(!name||!name.trim()) return;
+  const provider=confirm('Réseau utilisé par la carte :\nOK = Google Find Hub (Android)\nAnnuler = Apple Find My (iOS)')?'google-findhub':'apple-findmy';
+  const externalId=prompt('Identifiant externe de la carte dans Find Hub / Find My (device_id Google ou nom du tag Apple) :\nLaissez vide si inconnu, vous pourrez le renseigner plus tard côté pont.')||null;
+  try{
+    const {tracker,token}=await apiFetch('/api/trackers','POST',{name:name.trim(),provider,externalId:externalId?externalId.trim():null});
+    syncServerTrackers([tracker]); syncMarkers(); renderMembers();
+    prompt('Carte « '+tracker.name+' » créée.\n\nJETON DU PONT (à conserver côté pont/poller, affiché une seule fois) :', token);
+    toast('🎒 Tracker créé','Copiez le jeton dans la configuration du pont (voir TRACKERS.md).');
+  }catch(e){ toast('Tracker non créé', (e&&e.body&&e.body.error)||'Erreur serveur.'); }
+};
 
 /* ---------------- Agenda familial ---------------- */
 const LS_AGENDA='zely_agenda_events_v1';

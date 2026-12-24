@@ -8,10 +8,17 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
-let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[],reminderSent:{},events:[]};
+let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[],reminderSent:{},events:[],trackers:[]};
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 DB.reminderSent=DB.reminderSent||{};
 DB.events=DB.events||[];
+DB.trackers=DB.trackers||[];
+function hashTrackerToken(t){ return crypto.createHash('sha256').update(String(t||'')).digest('hex'); }
+function publicTracker(tr){
+  if(!tr) return null;
+  const {tokenHash,...pub}=tr;
+  return pub;
+}
 let saveTimer=null;
 function saveDB(){
   if(saveTimer) clearTimeout(saveTimer);
@@ -507,8 +514,62 @@ async function handleApi(req,res,url){
       return json(res,200,{ok:true,level:owner.battery.level,at:owner.battery.t});
     }
 
+    // Trackers externes (carte Find Hub / Find My via pont/poller) : jeton propre au tracker, aucun compte requis.
+    // POST /api/trackers/ingest  Authorization: Bearer zt_...   {lat,lng,accuracy?,battery?,t?}
+    if(req.method==='POST' && route==='/api/trackers/ingest'){
+      const h=req.headers.authorization||'';
+      const tok=(h.startsWith('Bearer ')?h.slice(7).trim():'')||String(req.headers['x-tracker-token']||'');
+      if(!tok) return json(res,401,{error:'Jeton tracker manquant.'});
+      const th=hashTrackerToken(tok);
+      const tr=(DB.trackers||[]).find(x=>x.tokenHash===th);
+      if(!tr) return json(res,401,{error:'Jeton tracker invalide.'});
+      const b=await readBody(req);
+      const lat=+b.lat, lng=+b.lng;
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return json(res,400,{error:'Coordonnées invalides.'});
+      const bt=+b.battery;
+      tr.position={ lat, lng,
+        accuracy:(b.accuracy!=null&&Number.isFinite(+b.accuracy))?+b.accuracy:null,
+        battery:(b.battery!=null&&Number.isFinite(bt))?Math.max(0,Math.min(100,Math.round(bt))):(tr.position?tr.position.battery:null),
+        t:(b.t&&Number.isFinite(+b.t))?+b.t:Date.now() };
+      tr.lastIngestAt=Date.now();
+      if(b.externalId) tr.externalId=String(b.externalId).slice(0,120);
+      saveDB();
+      return json(res,200,{ok:true,tracker:publicTracker(tr)});
+    }
+
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
+
+    // ---- Trackers / objets du cercle (carte BLE Find Hub / Find My lue par un pont externe) ----
+    if(route==='/api/trackers' && req.method==='GET'){
+      return json(res,200,{trackers:(DB.trackers||[]).filter(t=>t.circleId===me.circleId).map(publicTracker)});
+    }
+    if(route==='/api/trackers' && req.method==='POST'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
+      const b=await readBody(req);
+      const name=String(b.name||'').replace(/[<>&"]/g,'').trim().slice(0,60);
+      if(!name) return json(res,400,{error:'Nom du tracker requis.'});
+      const token='zt_'+crypto.randomBytes(18).toString('hex');
+      const tr={ id:uid('trk'), circleId:me.circleId, name,
+        icon:String(b.icon||'🎒').slice(0,8),
+        kind:String(b.kind||'Carte tracker').slice(0,60),
+        provider:['google-findhub','apple-findmy','generic'].includes(b.provider)?b.provider:'google-findhub',
+        externalId:b.externalId?String(b.externalId).slice(0,180):null,
+        tokenHash:hashTrackerToken(token),
+        position:null, createdAt:Date.now(), createdBy:me.id, lastIngestAt:0 };
+      DB.trackers.push(tr); saveDB();
+      // Le jeton en clair n'est renvoyé qu'à la création (à conserver côté pont/poller).
+      return json(res,201,{tracker:publicTracker(tr),token});
+    }
+    const trMatch=route.match(/^\/api\/trackers\/([\w-]+)$/);
+    if(trMatch && req.method==='DELETE'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
+      const before=(DB.trackers||[]).length;
+      DB.trackers=DB.trackers.filter(t=>!(t.id===trMatch[1]&&t.circleId===me.circleId));
+      if(DB.trackers.length===before) return json(res,404,{error:'Tracker introuvable.'});
+      saveDB();
+      return json(res,200,{ok:true});
+    }
 
     if(req.method==='GET' && route==='/api/reset-requests'){
       if(!isCircleOwner(me)) return json(res,200,{requests:[]});
@@ -699,7 +760,12 @@ async function handleApi(req,res,url){
         const fullName=[me.prenom,me.nom].filter(Boolean).join(' ')||'Membre';
         (DB.places[me.circleId]||[]).filter(p=>p.enabled!==false).forEach(p=>{
           const ids=Array.isArray(p.memberIds)?p.memberIds:[];
-          const concerned=ids.includes(me.id)||ids.includes('m_'+me.id)||(ids.includes('vous')&&circle&&circle.ownerId===me.id);
+          // Cases indépendantes : « par lieu » (lieux choisis) OU « permanent » (rattachement classique du lieu)
+          const byPlace=me.controlPlace===true||me.controlMode==='place'||me.controlMode==='both';
+          const perm=me.controlPermanent!==false&&me.controlMode!=='place';
+          const viaPlace=byPlace&&(Array.isArray(me.controlPlaceIds)&&me.controlPlaceIds.includes(p.id));
+          const viaPerm=perm&&(ids.includes(me.id)||ids.includes('m_'+me.id)||(ids.includes('vous')&&circle&&circle.ownerId===me.id));
+          const concerned=viaPlace||viaPerm;
           if(!concerned) return;
           const radius=+p.radius||300;
           if(pos.accuracy!=null&&+pos.accuracy>radius) return; // position trop imprécise : pas d'alerte
@@ -710,6 +776,11 @@ async function handleApi(req,res,url){
           const inside=was? dist<=radius*1.15 : dist<=radius*0.85; // hystérésis anti-clignotement aux bordures
           if(inside===was) return;
           DB.geoState[key]=inside;
+          // Mémoire des passages : horodatés entrée/sortie, conservés côté serveur (Parent uniquement)
+          DB.placeLog=DB.placeLog||[];
+          DB.placeLog.push({id:uid('pl'),circleId:me.circleId,accountId:me.id,placeId:p.id,placeName:p.name,event:inside?'arrive':'leave',t:Date.now(),dist:Math.round(dist)});
+          if(DB.placeLog.length>5000) DB.placeLog.splice(0,DB.placeLog.length-5000);
+          saveDB();
           if(inside&&p.arrive===false) return;
           if(!inside&&p.leave===false) return;
           const geoTitle=inside?fullName+' est arrivé à '+p.name:fullName+' a quitté '+p.name;
@@ -745,7 +816,8 @@ async function handleApi(req,res,url){
         return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, birthday:isHidden?null:a.birthday, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden,
           batteryAt:isHidden?null:(battery?battery.t:null), online:!!(pos&&Date.now()-pos.t<5*60*1000) };
       });
-      return json(res,200,{circle:circleOf(me),members});
+      const trackers=(DB.trackers||[]).filter(t=>t.circleId===me.circleId).map(publicTracker);
+      return json(res,200,{circle:circleOf(me),members,trackers});
     }
     if(req.method==='PATCH' && route==='/api/circle'){
       if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
@@ -796,6 +868,16 @@ async function handleApi(req,res,url){
         const cleanIds=(v)=>Array.isArray(v)?[...new Set(v.map(String).filter(id=>id!==target.id&&DB.accounts.some(a=>a.id===id&&a.circleId===me.circleId)))].slice(0,50):null;
         const hList=cleanIds(b.hiddenMembers); if(hList) target.hiddenMembers=hList;
         const pList=cleanIds(b.hidePhotosOf); if(pList) target.hidePhotosOf=pList;
+        // Modes de contrôle indépendants : permanent et/ou par lieu (+ lieux choisis, validés contre les lieux du cercle)
+        if(typeof b.controlPermanent==='boolean') target.controlPermanent=b.controlPermanent;
+        if(typeof b.controlPlace==='boolean') target.controlPlace=b.controlPlace;
+        if(['permanent','place','both','none'].includes(b.controlMode)) target.controlMode=b.controlMode;
+        else if(typeof b.controlPermanent==='boolean'||typeof b.controlPlace==='boolean')
+          target.controlMode=target.controlPlace?(target.controlPermanent===false?'place':'both'):(target.controlPermanent===false?'none':'permanent');
+        if(Array.isArray(b.controlPlaceIds)){
+          const valid=new Set((DB.places[target.circleId]||[]).map(p=>p.id));
+          target.controlPlaceIds=[...new Set(b.controlPlaceIds.map(String).filter(id=>valid.has(id)))].slice(0,100);
+        }
         saveDB(); return json(res,200,{account:publicAccount(target)});
       }
       if(req.method==='DELETE'){
@@ -808,6 +890,13 @@ async function handleApi(req,res,url){
       }
     }
     if(req.method==='GET' && route==='/api/places') return json(res,200,{places:DB.places[me.circleId]||[]});
+    // Journal des passages par lieu (arrivées/départs horodatés) — Parent ou membre concerné
+    if(req.method==='GET' && route==='/api/place-log'){
+      const wantAcc=new URL(req.url,'http://x').searchParams.get('accountId');
+      if(!isCircleOwner(me)&&wantAcc&&wantAcc!==me.id) return json(res,403,{error:'Journal réservé au Parent ou au membre concerné.'});
+      const log=(DB.placeLog||[]).filter(e=>e.circleId===me.circleId&&(!wantAcc||e.accountId===wantAcc)).slice(-200).reverse();
+      return json(res,200,{log});
+    }
     if(req.method==='POST' && route==='/api/places'){
       if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});
       const b=await readBody(req);

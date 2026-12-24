@@ -105,7 +105,8 @@
         <div id="objectsBlock">
           <h3 class="section-title">Objets &amp; animal</h3>
           <div id="objectList"></div>
-          <p class="hint">Inspiré des traqueurs Tile / GPS animal : clés, sac et Mia le chat apparaissent sur la même carte.</p>
+          <button class="primary-btn hidden" id="btnAddTracker">+ Ajouter une carte tracker (Find Hub / Find My)</button>
+          <p class="hint">Cartes BLE type Tile / AirTag : la position vient du réseau Google Find Hub ou Apple Find My, via le pont décrit dans TRACKERS.md. Le jeton du pont s'affiche une seule fois à la création — conservez-le côté pont, pas dans l'app.</p>
         </div>
       </section>
 
@@ -864,6 +865,23 @@
         <h4 id="meSeesTitle">👁 Ce membre peut voir</h4>
         <p class="hint" style="margin-top:0">Réservé au Parent. Activez <strong>les membres que cette personne peut voir</strong> : activé = photo + position visibles pour elle ; désactivé = elle ne voit pas du tout ce membre.</p>
         <div id="meSeesList" class="vis-cards"></div>
+      </div>
+    </div>
+    <div id="meControlBlock" class="hidden me-vis" style="margin-top:12px">
+      <h4>📍 Mode de contrôle</h4>
+      <p class="hint" style="margin-top:0">Réservé au Parent. Les deux cases sont <strong>indépendantes</strong> : vous pouvez cocher l’une, l’autre, ou les deux. <strong>Contrôle permanent</strong> : la position est suivie en continu. <strong>Contrôle par lieu</strong> : notification à l’arrivée / au départ du ou des lieux choisis, avec l’heure gardée en mémoire — même sans suivi permanent.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px">
+        <label class="member-check vis-card"><input type="checkbox" id="meCtrlPermanent" checked><span class="pm-mname">🔄 Contrôle permanent</span><span class="pm-check">✓</span></label>
+        <label class="member-check vis-card"><input type="checkbox" id="meCtrlPlace"><span class="pm-mname">📍 Contrôle par lieu</span><span class="pm-check">✓</span></label>
+      </div>
+      <div id="meControlPlaces" class="hidden">
+        <div class="field-label" style="margin-bottom:6px">Choisir le ou les lieux à contrôler :</div>
+        <div id="meControlPlacesList" class="vis-cards"></div>
+        <p class="hint" id="meControlPlacesEmpty">Aucun lieu créé pour le moment. Créez d’abord un lieu (ex. « Maison ») dans l’onglet Lieux.</p>
+      </div>
+      <div id="meControlLogWrap" style="margin-top:8px">
+        <div class="field-label" style="margin-bottom:4px">🕘 Derniers passages (en mémoire)</div>
+        <div id="meControlLog" class="hint">Chargement…</div>
       </div>
     </div>
     <div class="me-bottom-grid" id="meBottomGrid">
