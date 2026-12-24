@@ -2264,3 +2264,13 @@ h2,h3{letter-spacing:-.2px}
 .reset-approve-actions{display:flex;gap:10px;margin-top:12px}
 .reset-approve-actions button{flex:1!important}
 #resetApproveModal{z-index:7300!important}
+
+/* Contrôle permanent / par lieu (fiche membre) */
+#meControlBlock .vis-cards{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-top:6px!important;overflow:visible!important;max-height:none!important}
+#meControlBlock .member-check{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;background:#fff!important;border:1.5px solid #dbe8ff!important;border-radius:99px!important;padding:5px 11px!important;font-size:12px!important;font-weight:800!important;color:#12325e!important}
+#meControlBlock .member-check input{position:static!important;opacity:1!important;pointer-events:auto!important;width:16px!important;height:16px!important;margin:0!important;accent-color:#0aa877!important;flex:0 0 auto!important}
+#meControlBlock .member-check .pm-mname{white-space:nowrap!important}
+#meControlBlock .member-check .pm-check{display:none!important}
+#meControlBlock .member-check:has(input:checked){border-color:#1668f2!important;background:#f2f7ff!important}
+#memberEditModal #meControlBlock .hint{display:block!important;font-size:11.5px}
+#memberEditModal .me-ctrl-log{font-size:11.5px;line-height:1.5;color:#3b5a82;background:#fff;border:1px solid #dbe8ff;border-radius:10px;padding:7px 10px;max-height:110px;overflow-y:auto}

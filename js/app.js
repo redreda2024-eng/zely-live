@@ -2708,7 +2708,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=305',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=306',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3775,8 +3775,10 @@ function fillEditForm(f){
       setVisTab(true);
     }
   }
+  renderControlBlock();
 }
-  // Mode de contrôle permanent / par lieu (Parent, membre réel)
+// Mode de contrôle permanent / par lieu — cases indépendantes (Parent, membre réel)
+function renderControlBlock(){
   const cb=$('#meControlBlock');
   if(cb){
     const tgt=MEMBERS.find(x=>editingTarget&&editingTarget.kind==='member'&&x.id===editingTarget.id);
@@ -3808,6 +3810,7 @@ function fillEditForm(f){
       }
     }
   }
+}
 function syncControlPlacesVisibility(){
   const isPlace=$('#meCtrlPlace')?.checked===true;
   const w=$('#meControlPlaces'); if(w) w.classList.toggle('hidden',!isPlace);
