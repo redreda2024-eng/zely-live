@@ -767,7 +767,7 @@ async function handleApi(req,res,url){
           const viaPerm=perm&&(ids.includes(me.id)||ids.includes('m_'+me.id)||(ids.includes('vous')&&circle&&circle.ownerId===me.id));
           const concerned=viaPlace||viaPerm;
           if(!concerned) return;
-          const radius=+p.radius||300;
+          const radius=1000; // rayon des lieux fixe et non modifiable
           if(pos.accuracy!=null&&+pos.accuracy>radius) return; // position trop imprécise : pas d'alerte
           const dist=haversineSrv(pos,p);
           const key=me.id+':'+p.id;
@@ -816,7 +816,7 @@ async function handleApi(req,res,url){
         let pos=rawPos, controlHidden=false;
         if(placeOnly&&rawPos){
           const sel=new Set(Array.isArray(a.controlPlaceIds)?a.controlPlaceIds:[]);
-          const atPlace=(DB.places[a.circleId]||[]).some(p=>sel.has(p.id)&&p.enabled!==false&&haversineSrv(rawPos,p)<=(+p.radius||300)*1.15);
+          const atPlace=(DB.places[a.circleId]||[]).some(p=>sel.has(p.id)&&p.enabled!==false&&haversineSrv(rawPos,p)<=1000*1.15);
           if(!atPlace){ pos=null; controlHidden=true; }
         }
         const fromPos=(pos&&pos.battery!=null)?{level:pos.battery,t:pos.t,source:'gps'}:null;
@@ -900,7 +900,7 @@ async function handleApi(req,res,url){
         saveDB(); return json(res,200,{ok:true});
       }
     }
-    if(req.method==='GET' && route==='/api/places') return json(res,200,{places:DB.places[me.circleId]||[]});
+    if(req.method==='GET' && route==='/api/places') return json(res,200,{places:(DB.places[me.circleId]||[]).map(p=>({...p,radius:1000}))});
     // Journal des passages par lieu (arrivées/départs horodatés) — Parent ou membre concerné
     if(req.method==='GET' && route==='/api/place-log'){
       const wantAcc=new URL(req.url,'http://x').searchParams.get('accountId');
@@ -919,7 +919,7 @@ async function handleApi(req,res,url){
         return { id:String(p.id||uid('p')).slice(0,64), name:String(p.name||'Lieu').slice(0,100),
           icon:typeof p.icon==='string'?p.icon.slice(0,8):'◎',
           lat:Math.max(-90,Math.min(90,lat)), lng:Math.max(-180,Math.min(180,lng)),
-          radius:Math.max(50,Math.min(10000,+p.radius||300)),
+          radius:1000, // rayon des lieux fixe et non modifiable
           enabled:p.enabled!==false, arrive:p.arrive!==false, leave:p.leave!==false, noshow:!!p.noshow,
           address:typeof p.address==='string'?p.address.slice(0,300):null,
           memberIds:Array.isArray(p.memberIds)?p.memberIds.filter(x=>typeof x==='string').slice(0,50):[] };

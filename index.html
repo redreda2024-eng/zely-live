@@ -355,11 +355,11 @@
       </div>
       <button class="pm-locate" id="btnPickPlaceLoc" type="button"><svg class="lx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>Localiser dans la carte</button>
       <p class="pm-status" id="pmAddrStatus"></p>
-      <div class="field-label pm-radius-label"><svg class="lx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="12" r="10" /></svg>Rayon de détection (alerte) — de 20 m à 1000 m</div>
+      <div class="field-label pm-radius-label"><svg class="lx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="12" r="10" /></svg>Rayon de détection (alerte) — fixé à 1000 m</div>
       <div class="pm-radius-row">
-        <input id="pmRadius" class="field" type="number" min="20" max="1000" step="10" inputmode="numeric" aria-label="Rayon de détection en mètres">
-        <input type="range" id="pmRadiusRange" min="20" max="1000" step="10" aria-label="Curseur du rayon de détection">
-        <span class="pm-radius-val" id="pmRadiusVal">50 m</span>
+        <input id="pmRadius" class="field" type="number" min="1000" max="1000" step="10" value="1000" inputmode="numeric" aria-label="Rayon de détection en mètres (fixe)" disabled readonly>
+        <input type="range" id="pmRadiusRange" min="1000" max="1000" step="10" value="1000" aria-label="Curseur du rayon de détection (fixe)" disabled>
+        <span class="pm-radius-val" id="pmRadiusVal">1000 m</span>
       </div>
       <div class="field-label pm-members-label">Membres concernés</div>
       <div id="pmList" class="pm-members"></div>
@@ -386,14 +386,14 @@
       <button class="ghost-btn" id="btnDetectPlaceAddr" type="button"><svg class="lx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></svg>Détecter ma position</button>
     </div>
     <p class="hint" id="placeAddrStatus">Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».</p>
-    <label class="field-label">Rayon du lieu — périmètre <span id="placeRadiusVal">300 m</span>
+    <label class="field-label">Rayon du lieu — périmètre <span id="placeRadiusVal">1000 m</span>
       <div style="display:flex;gap:10px;align-items:center;margin-top:4px">
-        <input type="range" id="placeRadius" min="50" max="5000" step="10" value="300" style="flex:1">
-        <input type="number" id="placeRadiusNum" min="50" max="5000" step="10" value="300" class="field" style="width:110px" inputmode="numeric" aria-label="Rayon en mètres">
+        <input type="range" id="placeRadius" min="1000" max="1000" step="10" value="1000" style="flex:1" aria-label="Rayon du lieu (fixe)" disabled>
+        <input type="number" id="placeRadiusNum" min="1000" max="1000" step="10" value="1000" class="field" style="width:110px" inputmode="numeric" aria-label="Rayon en mètres (fixe)" disabled readonly>
         <span>m</span>
       </div>
     </label>
-    <p class="hint">L’alerte « quitter » se déclenche quand un membre sort de ce rayon (jusqu’à 5 km).</p>
+    <p class="hint">Rayon fixé à 1000 m : l’alerte « quitter » se déclenche quand un membre sort de ce cercle.</p>
     <label class="check"><input type="checkbox" id="placeArrive" checked> M’avertir à l’arrivée</label>
     <label class="check"><input type="checkbox" id="placeLeave" checked> M’avertir au départ</label>
     <label class="check"><input type="checkbox" id="placeNoShow"> Alerte d’absence (No-Show) : prévenir s’il n’est pas arrivé à l’heure prévue</label>
@@ -1100,6 +1100,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=308"></script>
+<script src="js/app.js?v=311"></script>
 </body>
 </html>

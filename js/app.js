@@ -55,7 +55,9 @@ const state = {
   agEvents:[], agMode:'month', agCursor:null, agColor:'#1668f2', agEditingId:null,
   lastView:null,
 };
-let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
+const PLACE_RADIUS = 1000; // rayon des lieux : fixe et non modifiable (1000 m)
+const normalizePlace = p => (p && typeof p === 'object') ? Object.assign({}, p, { radius: PLACE_RADIUS }) : p;
+let places = (JSON.parse(localStorage.getItem('zely_places') || 'null') || []).map(normalizePlace);
 const insidePlace = {}; // `${memberId}:${placeId}` -> bool
 const lowBattSent = {};
 const driverStats = {}; // id -> {dist, top, brakes, accel, phone}
@@ -732,7 +734,7 @@ function renderPlaces(){
     wrap.appendChild(card);
   });
 }
-function savePlaces(){ try{ localStorage.setItem('zely_places', JSON.stringify(places)); }catch(e){} if(authToken) apiFetch('/api/places','POST',{places}).catch(()=>{}); }
+function savePlaces(){ places=places.map(normalizePlace); try{ localStorage.setItem('zely_places', JSON.stringify(places)); }catch(e){} if(authToken) apiFetch('/api/places','POST',{places}).catch(()=>{}); }
 function drawPlaces(){
   Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
   for(const k in placeMarkers) delete placeMarkers[k];
@@ -1623,15 +1625,12 @@ $('#btnMapBell').onclick=()=>{
 
 /* Lieux */
 let pmPlaceId=null;
-// Rayon : case, curseur et badge synchronises (20 m a 1000 m)
+// Rayon fixe : 1000 m, non modifiable (champs et curseur désactivés)
 (function(){
   const num=$('#pmRadius'), rg=$('#pmRadiusRange'), vl=$('#pmRadiusVal');
-  if(!num||!rg) return;
-  const clamp=v=>Math.max(20,Math.min(1000,Math.round(v)||20));
-  const sync=(v,src)=>{ const r=clamp(+v); if(src!==num) num.value=r; if(src!==rg) rg.value=r; if(vl) vl.textContent=r+' m'; };
-  rg.addEventListener('input',e=>sync(e.target.value,rg));
-  num.addEventListener('input',e=>sync(e.target.value,num));
-  num.addEventListener('change',e=>sync(e.target.value,null));
+  if(num){ num.value=PLACE_RADIUS; num.disabled=true; num.readOnly=true; }
+  if(rg){ rg.value=PLACE_RADIUS; rg.disabled=true; }
+  if(vl) vl.textContent=PLACE_RADIUS+' m';
 })();
 function openPlaceMembersModal(p){
   if(authToken&&!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un lieu.'); return; }
@@ -1640,8 +1639,8 @@ function openPlaceMembersModal(p){
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
-  const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(20,Math.min(1000,Math.round(p.radius||300))); pmR.value=rv; const rg=$('#pmRadiusRange'); if(rg) rg.value=rv; const vl=$('#pmRadiusVal'); if(vl) vl.textContent=rv+' m'; }
-  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
+  const pmR=$('#pmRadius'); if(pmR){ pmR.value=PLACE_RADIUS; pmR.disabled=true; pmR.readOnly=true; const rg=$('#pmRadiusRange'); if(rg){ rg.value=PLACE_RADIUS; rg.disabled=true; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent=PLACE_RADIUS+' m'; }
+  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(PLACE_RADIUS)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
     const lab=document.createElement('label'); lab.className='member-check'; lab.dataset.mid=m.id;
@@ -1668,8 +1667,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   const newName=$('#pmName').value.trim();
   if(!newName){ $('#pmAddrStatus').textContent='Le nom du lieu est requis.'; return; }
   if(!addr){ $('#pmAddrStatus').textContent='Écrivez une adresse avant d’enregistrer.'; return; }
-  const newRadius=parseInt(($('#pmRadius')?.value||''),10);
-  if(isNaN(newRadius)||newRadius<20||newRadius>1000){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 20 m à 1000 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
+  const newRadius=PLACE_RADIUS;
   const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
   const manualPin=!!state.placeManualPin;
   btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
@@ -1723,20 +1721,13 @@ function fillPlaceMemberChecks(){
   });
 }
 $('#btnAddPlace').onclick=()=>{ fillPlaceMemberChecks(); openModal('placeModal'); };
-$('#placeRadius').oninput=e=>{ $('#placeRadiusVal').textContent=fmtRadius(+e.target.value); const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
-const placeRadiusNumEl=$('#placeRadiusNum');
-if(placeRadiusNumEl){
-  const applyRadiusNum=()=>{
-    let v=parseInt(placeRadiusNumEl.value,10);
-    if(isNaN(v)) return;
-    v=Math.max(50,Math.min(5000,v));
-    placeRadiusNumEl.value=v;
-    $('#placeRadius').value=v;
-    $('#placeRadiusVal').textContent=fmtRadius(v);
-  };
-  placeRadiusNumEl.addEventListener('input',applyRadiusNum);
-  placeRadiusNumEl.addEventListener('change',applyRadiusNum);
-}
+// Rayon du lieu fixe à 1000 m : curseur et champ désactivés, non modifiables
+(function(){
+  const rg=$('#placeRadius'), num=$('#placeRadiusNum'), vl=$('#placeRadiusVal');
+  if(rg){ rg.value=PLACE_RADIUS; rg.disabled=true; }
+  if(num){ num.value=PLACE_RADIUS; num.disabled=true; num.readOnly=true; }
+  if(vl) vl.textContent=fmtRadius(PLACE_RADIUS);
+})();
 async function geocodeAddress(text){
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=${encodeURIComponent(text)}`);
@@ -1879,7 +1870,7 @@ $('#btnSavePlace').onclick=async()=>{
     }
     const memberIds=[...document.querySelectorAll('#placeMembers input:checked')].map(i=>i.value);
     places.push({ id:'p'+Date.now(), name, icon:'◎', lat:pos.lat, lng:pos.lng, address,
-      radius:+$('#placeRadius').value, arrive:$('#placeArrive').checked, leave:$('#placeLeave').checked,
+      radius:PLACE_RADIUS, arrive:$('#placeArrive').checked, leave:$('#placeLeave').checked,
       noshow:$('#placeNoShow').checked, enabled:true, memberIds: memberIds.length?memberIds:MEMBERS.map(m=>m.id) });
     savePlaces(); drawPlaces(); renderPlaces(); closeModal('placeModal');
     if(pickMarker){ map.removeLayer(pickMarker); pickMarker=null; }
@@ -2578,7 +2569,7 @@ async function loadPlacesServer(){
   if(!authToken) return;
   try{
     const {places:pl}=await apiFetch('/api/places');
-    if(Array.isArray(pl)){ places=pl; try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
+    if(Array.isArray(pl)){ places=pl.map(normalizePlace); try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
       drawPlaces(); drawPerimeter(); renderPlaces(); }
   }catch(e){}
 }
@@ -2719,7 +2710,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=308',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=311',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
