@@ -1625,12 +1625,16 @@ $('#btnMapBell').onclick=()=>{
 
 /* Lieux */
 let pmPlaceId=null;
-// Rayon fixe : 1000 m, non modifiable (champs et curseur désactivés)
+// Badge fixe a 1000 m (inchangeable) ; curseur et champ restent mobiles
 (function(){
   const num=$('#pmRadius'), rg=$('#pmRadiusRange'), vl=$('#pmRadiusVal');
-  if(num){ num.value=PLACE_RADIUS; num.disabled=true; num.readOnly=true; }
-  if(rg){ rg.value=PLACE_RADIUS; rg.disabled=true; }
-  if(vl) vl.textContent=PLACE_RADIUS+' m';
+  if(!num||!rg) return;
+  if(vl){ vl.textContent=PLACE_RADIUS+' m'; }
+  const clamp=v=>Math.max(20,Math.min(1000,Math.round(v)||20));
+  const sync=(v,src)=>{ const r=clamp(+v); if(src!==num) num.value=r; if(src!==rg) rg.value=r; if(vl) vl.textContent=PLACE_RADIUS+' m'; };
+  rg.addEventListener('input',e=>sync(e.target.value,rg));
+  num.addEventListener('input',e=>sync(e.target.value,num));
+  num.addEventListener('change',e=>sync(e.target.value,null));
 })();
 function openPlaceMembersModal(p){
   if(authToken&&!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un lieu.'); return; }
@@ -1639,7 +1643,7 @@ function openPlaceMembersModal(p){
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
-  const pmR=$('#pmRadius'); if(pmR){ pmR.value=PLACE_RADIUS; pmR.disabled=true; pmR.readOnly=true; const rg=$('#pmRadiusRange'); if(rg){ rg.value=PLACE_RADIUS; rg.disabled=true; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent=PLACE_RADIUS+' m'; }
+  const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(20,Math.min(1000,Math.round(p.radius||1000))); pmR.value=rv; pmR.disabled=false; pmR.readOnly=false; const rg=$('#pmRadiusRange'); if(rg){ rg.value=rv; rg.disabled=false; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent=PLACE_RADIUS+' m'; }
   $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(PLACE_RADIUS)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
@@ -1721,13 +1725,21 @@ function fillPlaceMemberChecks(){
   });
 }
 $('#btnAddPlace').onclick=()=>{ fillPlaceMemberChecks(); openModal('placeModal'); };
-// Rayon du lieu fixe à 1000 m : curseur et champ désactivés, non modifiables
-(function(){
-  const rg=$('#placeRadius'), num=$('#placeRadiusNum'), vl=$('#placeRadiusVal');
-  if(rg){ rg.value=PLACE_RADIUS; rg.disabled=true; }
-  if(num){ num.value=PLACE_RADIUS; num.disabled=true; num.readOnly=true; }
-  if(vl) vl.textContent=fmtRadius(PLACE_RADIUS);
-})();
+// Badge du rayon du lieu fixe a 1000 m ; curseur et champ restent mobiles
+$('#placeRadius').oninput=e=>{ $('#placeRadiusVal').textContent=fmtRadius(PLACE_RADIUS); const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
+const placeRadiusNumEl=$('#placeRadiusNum');
+if(placeRadiusNumEl){
+  const applyRadiusNum=()=>{
+    let v=parseInt(placeRadiusNumEl.value,10);
+    if(isNaN(v)) return;
+    v=Math.max(50,Math.min(5000,v));
+    placeRadiusNumEl.value=v;
+    $('#placeRadius').value=v;
+    $('#placeRadiusVal').textContent=fmtRadius(PLACE_RADIUS);
+  };
+  placeRadiusNumEl.addEventListener('input',applyRadiusNum);
+  placeRadiusNumEl.addEventListener('change',applyRadiusNum);
+}
 async function geocodeAddress(text){
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=${encodeURIComponent(text)}`);
@@ -2710,7 +2722,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=311',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=312',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
