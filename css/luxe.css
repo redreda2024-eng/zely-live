@@ -232,9 +232,10 @@ html body .auth-card{border-radius:26px!important;border-color:var(--lx-gold)!im
 html body .auth-logo-img{box-shadow:none!important;background:transparent!important;padding:6px 0!important;width:min(250px,70vw)!important}
 html body .auth-input{font-size:16px!important}
 html body .auth-sep{color:var(--lx-mist)!important}
-html body #splash .splash-logo-wrap{transform:none!important;animation:lxIn .7s ease-out both!important;border-top:1px solid var(--lx-gold);border-bottom:1px solid var(--lx-gold);aspect-ratio:auto;padding:22px 0}
-html body #splashLogo{transform:none!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important;filter:brightness(0) invert(.96) sepia(.18)}
-html body .splash-orbit-ring{display:none!important}
+/* Splash d'origine : logo blanc qui tourne (rotation 3D + orbite) */
+html body #splash .splash-logo-wrap{animation:none!important;border:none!important;aspect-ratio:360/140!important;padding:0!important;width:min(380px,82vw)!important;transform-style:preserve-3d;will-change:transform;backface-visibility:visible}
+html body #splashLogo{background:#fff!important;box-shadow:0 18px 44px rgba(0,0,0,.35)!important;padding:14px 22px!important;border-radius:18px!important;filter:none!important;width:100%!important;height:100%!important;object-fit:contain!important;display:block}
+html body .splash-orbit-ring{display:block!important}
 @keyframes lxIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html body *{animation-duration:.01ms!important}}
 
