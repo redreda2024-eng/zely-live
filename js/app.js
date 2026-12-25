@@ -2212,14 +2212,54 @@ $('#quickPos').onclick=async()=>{
     toast('⌖ Position demandée à '+m.fn,'Dès qu’il ouvre Zely Live, sa position actuelle sera envoyée. En attendant, la carte montre sa dernière position ('+posAgeText(m)+').');
   }catch(e){ toast('Demande impossible', e.message||'Seul le Parent peut demander une position.'); }
 };
-$('#sheetDir').onclick=()=>{
-  const m=MEMBERS.find(x=>x.id===state.selected); const you=MEMBERS[0]; if(!m) return;
+async function showRouteTo(m){
+  const you=MEMBERS[0];
+  if(!m||!you||!you.pos) return;
   if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
-  if(routeLine) map.removeLayer(routeLine);
-  routeLine=L.polyline([[you.pos.lat,you.pos.lng],[m.pos.lat,m.pos.lng]],{color:'#2563eb',weight:4,dashArray:'7 7'}).addTo(map);
-  map.flyToBounds(routeLine.getBounds(),{padding:[50,50]});
-  const d=haversine(you.pos,m.pos);
-  toast('🧭 Itinéraire vers '+m.fn, fmtDist(d)+' · ~'+Math.max(1,Math.round(d/8000*60/12))+' min en voiture');
+  clearRoute();
+  $('#memberSheet').classList.add('hidden'); state.selected=null; hideQuickMember();
+  const from={lat:you.pos.lat,lng:you.pos.lng}, to={lat:m.pos.lat,lng:m.pos.lng};
+  const d0=haversine(from,to);
+  const bn=$('#routeBanner'), lbl=$('#routeBannerText');
+  if(lbl) lbl.textContent='🧭 Recherche de l’itinéraire vers '+m.fn+'…';
+  if(bn) bn.classList.remove('hidden');
+  if(d0<25){
+    if(lbl) lbl.textContent='📍 '+m.fn+' est déjà tout près ('+fmtDist(d0)+')';
+    return;
+  }
+  let coords=null, dist=null, dur=null;
+  try{
+    const url=`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=false`;
+    const r=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(r.ok){
+      const j=await r.json(); const rt=j&&j.routes&&j.routes[0];
+      if(rt&&rt.geometry&&Array.isArray(rt.geometry.coordinates)&&rt.geometry.coordinates.length>1){
+        coords=rt.geometry.coordinates.map(c=>[c[1],c[0]]); dist=rt.distance; dur=rt.duration;
+      }
+    }
+  }catch(e){}
+  if(coords){
+    const casing=L.polyline(coords,{color:'#FFFFFF',weight:9,opacity:.92,interactive:false});
+    const core=L.polyline(coords,{color:'#2448D8',weight:5,opacity:.96});
+    routeLine=L.layerGroup([casing,core]).addTo(map);
+    map.flyToBounds(L.latLngBounds(coords),{padding:[60,60]});
+    if(lbl) lbl.textContent='🚗 '+fmtDist(dist)+' · '+Math.max(1,Math.round(dur/60))+' min jusqu’à '+m.fn;
+    toast('🧭 Itinéraire vers '+m.fn, fmtDist(dist)+' par la route · '+Math.max(1,Math.round(dur/60))+' min');
+  } else {
+    routeLine=L.polyline([[from.lat,from.lng],[to.lat,to.lng]],{color:'#2448D8',weight:4,dashArray:'8 8'}).addTo(map);
+    map.flyToBounds(routeLine.getBounds(),{padding:[60,60]});
+    if(lbl) lbl.textContent='📍 Chemin routier indisponible — ligne directe ('+fmtDist(d0)+')';
+    toast('🧭 Itinéraire','Calcul routier indisponible : ligne directe affichée.');
+  }
+}
+function clearRoute(){
+  if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
+  const bn=$('#routeBanner'); if(bn) bn.classList.add('hidden');
+}
+const _routeStop=$('#routeStop'); if(_routeStop) _routeStop.onclick=clearRoute;
+$('#sheetDir').onclick=()=>{
+  const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
+  showRouteTo(m);
 };
 $('#sheetMsg').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected);
@@ -2918,7 +2958,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=342',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=343',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

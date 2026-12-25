@@ -124,6 +124,16 @@ test('Premiere utilisation : 3 etapes avec Passer', () => {
   assert.ok(js.includes('onboardHome'));
 });
 
+test('itineraire : masque la fiche et suit les routes (OSRM), pas une ligne directe', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  assert.ok(html.includes('id="routeBanner"'));
+  assert.ok(js.includes('router.project-osrm.org/route/v1/driving'));
+  assert.ok(js.includes('function showRouteTo'));
+  assert.ok(js.includes("$('#memberSheet').classList.add('hidden')"));
+  assert.ok(js.includes('clearRoute'));
+});
+
 test('section Avance et retraits SOS / Premium / Life360', () => {
   const html = read('index.html');
   assert.ok(html.includes('id="setSecAdvanced"'));
