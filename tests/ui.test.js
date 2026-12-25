@@ -180,14 +180,13 @@ test('appel telephone : lien tel: fiable', () => {
   assert.ok(js.includes("link.href='tel:'+num"));
 });
 
-test('bouton Reglages sur l accueil et panneau Reglages en sidebar verticale', () => {
+test('menu Reglages comme la photo : sidebar verticale avec icones, sans bouton ajoute sur l accueil', () => {
   const html = read('index.html');
-  const js = read('js/app.js');
   const css = read('css/simple.css');
-  assert.ok(html.includes('id="btnHomeSettings"'));
-  assert.ok(js.includes('_homeSet.onclick'));
+  assert.ok(!html.includes('btnHomeSettings'));
   assert.ok(css.includes('#settingsModal .set-body{display:grid!important; grid-template-columns:172px 1fr!important'));
   assert.ok(css.includes('#settingsModal .set-side-btn.active'));
+  assert.ok(css.includes('grid-template-columns:124px 1fr!important'));
 });
 
 test('section Avance et retraits SOS / Premium / Life360', () => {

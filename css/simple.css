@@ -846,24 +846,13 @@ html body #authGate .auth-step h2{font-size:26px!important}
 html body #authGate .auth-card input{background:#FFFFFF!important; color:#14204A!important; border:2px solid #DCE5FF!important}
 html body #authGate .auth-card .primary-btn,html body #authGate .auth-card button[type="submit"]{background:#2448D8!important; color:#FFFFFF!important; border-color:#2448D8!important}
 
-/* v348 : bouton Reglages sur l'accueil + panneau Reglages comme la maquette (sidebar verticale sur ordinateur et telephone) */
-html body #btnHomeSettings{
-  position:absolute!important; top:12px!important; right:12px!important; z-index:1450!important;
-  width:48px!important; height:48px!important; min-height:48px!important; min-width:48px!important; padding:0!important;
-  border-radius:50%!important; display:grid!important; place-items:center!important;
-  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important;
-  box-shadow:0 4px 14px rgba(20,32,74,.16)!important; pointer-events:auto!important;
-}
-html body #btnHomeSettings svg{width:24px!important; height:24px!important; color:#2448D8!important; display:block!important}
-html body #btnHomeSettings:hover{background:#EEF2FF!important; border-color:#2448D8!important}
-html body:has(#panel .view.active:not([data-view="accueil"])) #btnHomeSettings{display:none!important}
-html body.nav-on #btnHomeSettings{display:none!important}
-html body.big-text #btnHomeSettings{width:54px!important; height:54px!important}
 
+/* v349 : menu Reglages comme la photo fournie (sidebar verticale avec icones, sur ordinateur et telephone) */
 html body #settingsModal .set-card2{width:min(960px,96vw)!important; max-height:92dvh!important; border-radius:24px!important}
-html body #settingsModal .pm-head{background:#FFFFFF!important; border-bottom:1px solid #E6ECFF!important; padding:14px 18px!important}
-html body #settingsModal .me-head h3{font-size:26px!important; color:#14204A!important; margin:0!important}
-html body #settingsModal .me-head h3 svg{color:#2448D8!important; width:26px!important; height:26px!important; vertical-align:middle!important; margin-right:8px!important}
+html body #settingsModal .pm-head{background:#FFFFFF!important; border-bottom:1px solid #E6ECFF!important; padding:14px 18px!important; gap:10px!important}
+html body #settingsModal .pm-head-pin{background:transparent!important; width:auto!important; height:auto!important; padding:0!important; border:none!important; box-shadow:none!important}
+html body #settingsModal .me-head h3{font-size:26px!important; color:#14204A!important; margin:0!important; display:flex!important; align-items:center!important; gap:8px!important}
+html body #settingsModal .me-head h3 svg{color:#2448D8!important; width:26px!important; height:26px!important; margin:0!important}
 html body #settingsModal .me-close{background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; width:44px!important; height:44px!important; border-radius:50%!important; box-shadow:none!important}
 html body #settingsModal .set-body{display:grid!important; grid-template-columns:172px 1fr!important; min-height:0!important; flex:1!important}
 html body #settingsModal .set-side{
@@ -871,31 +860,30 @@ html body #settingsModal .set-side{
   padding:14px 10px!important; border-right:1px solid #E6ECFF!important; border-bottom:none!important; background:#FFFFFF!important; overflow-y:auto!important;
 }
 html body #settingsModal .set-side-btn{
-  display:flex!important; align-items:center!important; justify-content:flex-start!important; gap:8px!important; text-align:left!important;
-  flex:0 0 auto!important;
+  display:flex!important; flex-direction:row!important; align-items:center!important; justify-content:flex-start!important; gap:8px!important; text-align:left!important;
+  flex:0 0 auto!important; white-space:nowrap!important;
   background:#FFFFFF!important; color:#2448D8!important; border:2px solid #E0E8FF!important; border-radius:16px!important;
-  min-height:50px!important; padding:10px 12px!important; font-size:16px!important; font-weight:700!important; white-space:nowrap!important;
+  min-height:50px!important; padding:10px 12px!important; font-size:16px!important; font-weight:700!important;
 }
 html body #settingsModal .set-side-btn.active{background:#2448D8!important; color:#FFFFFF!important; border-color:#2448D8!important}
 html body #settingsModal .set-side-btn svg{width:20px!important; height:20px!important; flex:0 0 auto!important; color:inherit!important}
-html body #settingsModal .set-side-art{display:flex!important; flex-direction:column!important; align-items:center!important; margin-top:auto!important; padding:10px 4px 4px!important; background:#F3F6FF!important; border:1px solid #E0E8FF!important; border-radius:18px!important}
+html body #settingsModal .set-side-art{display:flex!important; flex-direction:column!important; align-items:center!important; flex:0 0 auto!important; margin-top:auto!important; padding:10px 4px 6px!important; background:#F3F6FF!important; border:1px solid #E0E8FF!important; border-radius:18px!important}
 html body #settingsModal .set-side-art img{width:84px!important; height:84px!important; border-radius:50%!important; object-fit:cover!important; margin:0 auto 6px!important}
 html body #settingsModal .set-side-art strong{font-size:15px!important; color:#14204A!important}
 html body #settingsModal .set-side-art span{display:block!important; font-size:11.5px!important; color:#53638A!important; line-height:1.35!important}
 html body #settingsModal .set-main{padding:16px!important; overflow-y:auto!important; gap:12px!important}
 @media(max-width:700px){
   html body #settingsModal .modal-card.set-card2{width:100vw!important; max-width:100vw!important; height:100dvh!important; max-height:100dvh!important; border-radius:0!important; margin:0!important}
-  html body #settingsModal .set-body{grid-template-columns:104px 1fr!important}
+  html body #settingsModal .set-body{grid-template-columns:124px 1fr!important}
   html body #settingsModal .set-side{padding:8px 6px!important; gap:6px!important}
-  html body #settingsModal .set-side-btn{flex:0 0 auto!important; flex-direction:column!important; justify-content:center!important; text-align:center!important; font-size:12px!important; padding:6px 4px!important; min-height:58px!important; gap:3px!important; border-radius:12px!important; white-space:normal!important; line-height:1.15!important}
-  html body #settingsModal .set-side-art{flex:0 0 auto!important; margin-top:auto!important}
+  html body #settingsModal .set-side-btn{font-size:12.5px!important; padding:9px 6px!important; min-height:48px!important; gap:6px!important; border-radius:13px!important; white-space:normal!important; line-height:1.1!important}
   html body #settingsModal .set-side-btn svg{width:16px!important; height:16px!important}
-  html body #settingsModal .set-side-art{padding:6px 2px!important}
-  html body #settingsModal .set-side-art img{width:58px!important; height:58px!important}
-  html body #settingsModal .set-side-art strong{font-size:11px!important}
-  html body #settingsModal .set-side-art span{display:none!important}
+  html body #settingsModal .set-side-art{padding:8px 2px!important}
+  html body #settingsModal .set-side-art img{width:64px!important; height:64px!important}
+  html body #settingsModal .set-side-art strong{font-size:12px!important}
+  html body #settingsModal .set-side-art span{font-size:9.5px!important}
   html body #settingsModal .set-main{padding:10px!important}
-  html body #settingsModal .set-card{padding:12px 12px!important}
+  html body #settingsModal .set-card{padding:12px!important}
   html body #settingsModal .set-toggles{display:flex!important; flex-direction:column!important; gap:4px!important}
   html body #settingsModal .me-head h3{font-size:22px!important}
   html body #settingsModal .me-head h3 svg{width:22px!important; height:22px!important}
