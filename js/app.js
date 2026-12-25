@@ -1273,13 +1273,26 @@ function pushChat(who, text, me=false, color=null, to='all', fromId=null){
 }
 // Envoi serveur avec identifiant client : le poll ne créera pas de doublon quand l'écho arrive avant la réponse POST.
 function postMessageToServer(text,toServer,localMsg,extra){
-  if(!authToken||!localMsg) return;
-  const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-  localMsg._cid=cid; saveChat();
+  if(!localMsg) return;
+  if(!authToken){ localMsg._status='sent'; return; }
+  const cid=localMsg._cid||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+  localMsg._cid=cid; localMsg._status='sending'; saveChat(); renderChat();
   apiFetch('/api/messages','POST',Object.assign({text,to:toServer,clientId:cid},extra||{})).then(r=>{
-    const c=state.chat.find(x=>x._cid===cid);
-    if(c&&r.message&&r.message.id){ c._sid=r.message.id; c._readBy=r.message.readBy||[]; saveChat(); renderChat(); renderConvList(); }
-  }).catch(()=>{});
+    const c=state.chat.find(x=>x._cid===cid)||localMsg;
+    if(r.message&&r.message.id){ c._sid=r.message.id; c._readBy=r.message.readBy||[]; c._status='sent'; saveChat(); renderChat(); renderConvList(); }
+    else { c._status='failed'; c._cid=null; saveChat(); renderChat(); renderConvList(); }
+  }).catch(()=>{
+    const c=state.chat.find(x=>x._cid===cid)||localMsg;
+    c._status='failed'; c._cid=null; saveChat(); renderChat(); renderConvList();
+    toast('Message non envoyé','Touchez « Non envoyé, réessayer » sous le message.');
+  });
+}
+function retryMessage(c){
+  if(!c||!c.me||c._status!=='failed') return;
+  let toServer='all';
+  const to=c.to||'all';
+  if(to!=='all'){ const mm=MEMBERS.find(x=>x.id===to); toServer=mm&&mm.serverId?mm.serverId:'all'; }
+  postMessageToServer(c.text,toServer,c,c.reply?{reply:c.reply}:undefined);
 }
 MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['👌','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route 🚗']; });
 function renderChat(){
@@ -1302,11 +1315,14 @@ function renderChat(){
     let statusHtml='';
     if(c.me){
       const rb=Array.isArray(c._readBy)?c._readBy:[];
-      if(rb.length) statusHtml=' <span class="msg-status read" title="Lu">✓✓</span>';
-      else if(c._sid) statusHtml=' <span class="msg-status received" title="Reçu">✓✓</span>';
-      else statusHtml=' <span class="msg-status sent" title="Envoyé">✓</span>';
+      if(c._status==='failed') statusHtml=' <button type="button" class="msg-status failed msg-retry">Non envoyé, réessayer</button>';
+      else if(c._status==='sending'&&authToken) statusHtml=' <span class="msg-status sending">Envoi…</span>';
+      else if(rb.length) statusHtml=' <span class="msg-status read">Lu ✓✓</span>';
+      else statusHtml=' <span class="msg-status sent">Envoyé ✓</span>';
     }
     d.innerHTML=`${c.me?'':`<span class="who" style="color:${c.color||'#0b3d2e'}">${escHtml(c.who)}</span>`}${q}${escHtml(c.text)}${reacts}<time>${fmtTime(t)}${statusHtml}</time>`;
+    const retryEl=d.querySelector('.msg-retry');
+    if(retryEl) retryEl.onclick=e=>{ e.stopPropagation(); retryMessage(c); };
     const tools=document.createElement('button');
     tools.type='button'; tools.className='msg-tools'; tools.textContent='⌄'; tools.title='Options du message';
     tools.onclick=e=>{ e.stopPropagation(); openMsgMenu(c); };
@@ -2013,8 +2029,13 @@ $('#chatForm').onsubmit=e=>{
   const last=state.chat[state.chat.length-1];
   if(last&&rep){ last.reply={who:rep.who,text:rep.text}; saveChat(); renderChat(); }
   postMessageToServer(txt,toServer,last,rep?{reply:{who:rep.who,text:rep.text}}:undefined);
-  if(authToken) setTimeout(()=>{ if(last&&!last._sid) toast('💬 Message non envoyé','Connexion au serveur impossible.'); },8000);
 };
+$$('#chatQuickReplies [data-quick]').forEach(b=>b.onclick=()=>{
+  const inp=$('#chatInput'); if(!inp) return;
+  inp.value=b.dataset.quick;
+  const f=$('#chatForm');
+  if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+});
 $$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{
   const inp=$('#chatInput'); if(!inp) return;
   inp.value=(inp.value||'')+b.dataset.react;
@@ -2760,7 +2781,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=329',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=330',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3491,6 +3512,27 @@ $('#amAgeSel').addEventListener('change',e=>{
 });
 $('#btnGenProv').onclick=()=>{ const b=$('#btnCreateMember'); if(b&&!b.disabled) b.click(); };
 $('#amPhone').addEventListener('input',syncAmButtons);
+(function initAmMore(){
+  const b=$('#btnAmMore'), box=$('#amMoreOptions'); if(!b||!box) return;
+  b.onclick=()=>{ const open=box.classList.toggle('hidden')===false; b.setAttribute('aria-expanded',open?'true':'false'); b.textContent=open?'Masquer les options':'Plus d’options (photo, nom, anniversaire, visibilité)'; };
+})();
+(function initContactPicker(){
+  const b=$('#btnPickContact'); if(!b) return;
+  const ok=('contacts' in navigator)&&navigator.contacts&&typeof navigator.contacts.select==='function';
+  if(!ok){ b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  b.onclick=async()=>{
+    try{
+      const sel=await navigator.contacts.select(['name','tel'],{multiple:false});
+      if(!sel||!sel.length) return;
+      const c=sel[0];
+      const nm=(c.name&&c.name[0])||''; const tel=(c.tel&&c.tel[0])||'';
+      if(nm&&!$('#amPrenom').value.trim()) $('#amPrenom').value=nm.split(' ')[0];
+      if(tel) $('#amPhone').value=tel;
+      syncAmButtons();
+    }catch(e){ toast('Contacts','Impossible de choisir un contact sur cet appareil.'); }
+  };
+})();
 /* « + Ajouter un membre » : affiché uniquement dans la vue Membres (#btnAddMemberFromView) */
 $('#amPhoto').addEventListener('change',async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -3510,9 +3552,11 @@ function fileToSmallDataURL(file){
 }
 $('#btnCreateMember').onclick=async()=>{
   let phone=$('#amPhone').value.trim();
+  const rawPhone=phone;
   const pd=phone.replace(/\D/g,'');
   const cc=($('#amCountry')?.value||'212').replace(/\D/g,'')||'212';
-  if(pd.startsWith(cc)) phone=pd;
+  if(rawPhone.trim().startsWith('+')) phone=pd;
+  else if(pd.startsWith(cc)) phone=pd;
   else if(pd.startsWith('0')) phone=cc+pd.slice(1);
   else if(pd) phone=cc+pd;
   if(!phone){ authError('#amError','Le numéro de téléphone est obligatoire (seul champ requis).'); $('#amPhone').focus(); return; }

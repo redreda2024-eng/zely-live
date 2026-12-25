@@ -48,6 +48,30 @@ test('aucun doublon d identifiant dans index.html', () => {
   assert.deepStrictEqual(dup, []);
 });
 
+test('messages : reponses pretes et statuts clairs', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  const bar = html.match(/<div id="chatQuickReplies"[\s\S]*?<\/div>/)[0];
+  for (const t of ['Oui, j’arrive', 'Je serai en retard', 'Appelle-moi', 'Tout va bien']) assert.ok(bar.includes(t), t);
+  assert.ok(html.includes('id="chatForm"'));
+  assert.ok(js.includes('Non envoyé, réessayer'));
+  assert.ok(js.includes('Envoyé ✓'));
+  assert.ok(js.includes('function retryMessage'));
+  assert.ok(js.includes("toast('Message non envoyé'"));
+});
+
+test('ajout d un proche : formulaire simple + contacts conditionnels', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  assert.ok(html.includes('Qui voulez-vous ajouter ?'));
+  assert.ok(html.includes('Envoyer l’invitation'));
+  assert.ok(html.includes('value="212" selected'));
+  assert.ok(html.includes('id="amAgeSel"'));
+  assert.ok(js.includes("navigator.contacts.select"));
+  assert.ok(js.includes("b.classList.add('hidden')"), 'bouton contacts masque si non disponible');
+  assert.ok(html.includes('Choisir dans mes contacts'));
+});
+
 test('section Avance et retraits SOS / Premium / Life360', () => {
   const html = read('index.html');
   assert.ok(html.includes('id="setSecAdvanced"'));
