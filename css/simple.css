@@ -888,3 +888,122 @@ html body #settingsModal .set-main{padding:16px!important; overflow-y:auto!impor
   html body #settingsModal .me-head h3{font-size:22px!important}
   html body #settingsModal .me-head h3 svg{width:22px!important; height:22px!important}
 }
+
+/* v350 : menu Réglages identique à la photo (écran téléphone : en-tête bleu, grandes cartes, bas 4 onglets) */
+html body #settingsModal .modal-card.set-card2.zset{
+  width:min(470px,96vw)!important; max-width:none!important; height:min(900px,94dvh)!important; max-height:94dvh!important;
+  padding:0!important; border-radius:30px!important; overflow:hidden!important; display:flex!important; flex-direction:column!important;
+  background:#EEF4FF!important; border:1px solid #DCE5FF!important; box-shadow:0 24px 70px rgba(20,32,74,.28)!important;
+}
+html body #settingsModal .zset-head{
+  position:relative!important; flex:0 0 auto!important; padding:16px 16px 30px!important; text-align:center!important; overflow:hidden!important;
+  background:linear-gradient(135deg,#1C39B0 0%,#2448D8 55%,#4C7DFF 100%)!important; color:#FFFFFF!important;
+}
+html body #settingsModal .zset-head::after{
+  content:''!important; position:absolute!important; left:-12%!important; right:-12%!important; bottom:-30px!important; height:60px!important;
+  background:#EEF4FF!important; border-radius:50% 50% 0 0 / 100% 100% 0 0!important; z-index:0!important;
+}
+html body #settingsModal .zset-brand img{height:66px!important; width:auto!important; max-width:240px!important; background:#FFFFFF!important; padding:5px 12px!important; border-radius:16px!important; box-shadow:0 6px 18px rgba(20,32,74,.18)!important; display:inline-block!important}
+html body #settingsModal .zset-title{display:block!important; position:relative!important; z-index:1!important; margin-top:6px!important; font-size:19px!important; font-weight:800!important; color:#FFFFFF!important; letter-spacing:.01em!important}
+html body #settingsModal .zset-close{
+  position:absolute!important; top:14px!important; right:14px!important; z-index:2!important;
+  width:44px!important; height:44px!important; border-radius:50%!important; display:grid!important; place-items:center!important;
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; font-size:20px!important; font-weight:800!important; box-shadow:0 4px 12px rgba(20,32,74,.16)!important;
+}
+html body #settingsModal .zset-body{flex:1!important; min-height:0!important; overflow-y:auto!important; padding:22px 14px 14px!important; background:#EEF4FF!important; display:flex!important; flex-direction:column!important; gap:12px!important}
+html body #settingsModal .zset-page{display:flex!important; flex-direction:column!important; gap:12px!important}
+html body #settingsModal .zset-page.hidden{display:none!important}
+html body #settingsModal .zcard{background:#FFFFFF!important; border:1px solid #E3EBFF!important; border-radius:22px!important; box-shadow:0 6px 18px rgba(36,72,216,.08)!important; color:#14204A!important; padding:0!important; margin:0!important}
+html body #settingsModal .zcard-family{padding-bottom:2px!important}
+html body #settingsModal .zcard-head,html body #settingsModal .zrow,html body #settingsModal .zrow-btn{display:flex!important; align-items:center!important; gap:12px!important; width:100%!important; background:transparent!important; border:none!important; box-shadow:none!important; text-align:left!important; padding:14px!important; min-height:0!important; border-radius:0!important}
+html body #settingsModal .zrow-btn{padding:14px!important}
+html body #settingsModal .zic{width:46px!important; height:46px!important; flex:0 0 auto!important; display:grid!important; place-items:center!important; color:#1E6BFF!important; background:transparent!important; border:none!important; padding:0!important; box-shadow:none!important; min-height:0!important}
+html body #settingsModal .zic svg{width:34px!important; height:34px!important; color:inherit!important; display:block!important}
+html body #settingsModal .zic-green{color:#16A34A!important}
+html body #settingsModal .zcard-txt,html body #settingsModal .zrow-txt{flex:1!important; min-width:0!important; display:flex!important; flex-direction:column!important; gap:2px!important}
+html body #settingsModal .zcard-txt strong,html body #settingsModal .zrow-main strong,html body #settingsModal .zrow-txt strong{font-size:21px!important; font-weight:800!important; color:#14204A!important; line-height:1.2!important; display:block!important}
+html body #settingsModal .zrow-main{flex:1!important; min-width:0!important; display:flex!important; flex-direction:column!important; gap:2px!important; background:transparent!important; border:none!important; padding:0!important; text-align:left!important; box-shadow:none!important; align-items:flex-start!important; justify-content:center!important}
+html body #settingsModal .zrow-main span,html body #settingsModal .zrow-txt span,html body #settingsModal .zcard-txt span{font-size:15px!important; font-weight:600!important; color:#3B4A73!important; line-height:1.3!important; display:block!important}
+html body #settingsModal .zrow-wide{flex-direction:row!important; align-items:center!important; gap:12px!important}
+html body #settingsModal .zrow-wide .zrow-txt{flex:1!important}
+html body #settingsModal .zchev,html body #settingsModal .zchev-btn{flex:0 0 auto!important; margin-left:auto!important; color:#14204A!important; background:transparent!important; border:none!important; padding:4px!important; min-width:30px!important; min-height:44px!important; display:grid!important; place-items:center!important; box-shadow:none!important}
+html body #settingsModal .zchev svg,html body #settingsModal .zchev-btn svg{width:24px!important; height:24px!important; display:block!important}
+html body #settingsModal .zswitch{flex:0 0 auto!important; display:inline-flex!important; align-items:center!important; cursor:pointer!important; margin:0 2px!important; padding:0!important; min-height:0!important}
+html body #settingsModal .zswitch input{position:absolute!important; opacity:0!important; width:0!important; height:0!important; min-height:0!important; pointer-events:none!important}
+html body #settingsModal .zswitch .track{width:58px!important; height:34px!important; border-radius:99px!important; background:#B9CCFF!important; display:block!important; position:relative!important; transition:background .15s!important; box-shadow:none!important; border:none!important}
+html body #settingsModal .zswitch .track::after{content:''!important; position:absolute!important; top:3px!important; left:3px!important; width:28px!important; height:28px!important; border-radius:50%!important; background:#FFFFFF!important; box-shadow:0 2px 5px rgba(0,0,0,.22)!important; transition:left .15s!important}
+html body #settingsModal .zswitch input:checked + .track{background:#1E7BFF!important}
+html body #settingsModal .zswitch input:checked + .track::after{left:27px!important}
+html body #settingsModal .zfamily-row{display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; padding:2px 10px 6px!important; flex-wrap:wrap!important}
+html body #settingsModal .zfam-chip{display:inline-flex!important; align-items:center!important; gap:6px!important; font-size:17px!important; font-weight:700!important; color:#14204A!important; white-space:nowrap!important}
+html body #settingsModal .zfam-ic{display:inline-grid!important; place-items:center!important; color:#1E6BFF!important}
+html body #settingsModal .zfam-ic svg{width:26px!important; height:26px!important; display:block!important}
+html body #settingsModal .zfam-sep{width:1.5px!important; height:28px!important; background:#C9D5FF!important; flex:0 0 auto!important}
+html body #settingsModal .zrename{display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; width:100%!important; min-height:48px!important; padding:8px 12px 14px!important; background:transparent!important; border:none!important; box-shadow:none!important; color:#1E6BFF!important; font-size:18px!important; font-weight:700!important}
+html body #settingsModal .zrename svg{width:22px!important; height:22px!important; color:#1E6BFF!important}
+html body #settingsModal .zcard-account{padding-bottom:2px!important}
+html body #settingsModal .zlogout{display:flex!important; align-items:center!important; justify-content:center!important; gap:10px!important; width:calc(100% - 24px)!important; margin:2px 12px 14px!important; min-height:54px!important; border-radius:18px!important; background:#FDECEC!important; color:#C81E1E!important; border:2px solid #F06A6A!important; font-size:19px!important; font-weight:800!important; box-shadow:none!important}
+html body #settingsModal .zlogout svg{width:24px!important; height:24px!important; color:#C81E1E!important}
+html body #settingsModal .zprivacy{display:flex!important; align-items:flex-start!important; gap:12px!important; padding:14px!important; background:#EAF3FF!important; border:1.5px solid #C9D5FF!important}
+html body #settingsModal .zprivacy > div{display:flex!important; flex-direction:column!important; gap:2px!important; min-width:0!important}
+html body #settingsModal .zprivacy strong{font-size:19px!important; color:#1E6BFF!important; font-weight:800!important}
+html body #settingsModal .zprivacy p{margin:0!important; font-size:16px!important; line-height:1.4!important; color:#14204A!important; font-weight:600!important}
+html body #settingsModal .zback{align-self:flex-start!important; min-height:44px!important; padding:0 14px!important; border-radius:99px!important; border:2px solid #C9D5FF!important; background:#FFFFFF!important; color:#2448D8!important; font-size:16px!important; font-weight:700!important; box-shadow:none!important; margin:0!important}
+html body #settingsModal .zcard-pad{padding:16px!important; display:flex!important; flex-direction:column!important; gap:10px!important}
+html body #settingsModal .zcard-pad h4{font-size:22px!important; margin:0!important; color:#14204A!important}
+html body #settingsModal .zcard-pad .field-label{display:flex!important; flex-direction:column!important; gap:6px!important; color:#14204A!important; font-size:16px!important; font-weight:600!important}
+html body #settingsModal .zcard-pad .field{width:100%!important}
+html body #settingsModal .zcard-pad .ghost-btn.wide,html body #settingsModal .zcard-pad .primary-btn.wide{width:100%!important; margin:2px 0!important}
+html body #settingsModal .zcard-pad .set-rename{display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; width:100%!important; margin:0!important}
+html body #settingsModal .zcard-pad #batteryShortcutBox{background:#F7F9FF!important; border:1px solid #DCE5FF!important; border-radius:16px!important; padding:12px!important; margin-top:6px!important; display:flex!important; flex-direction:column!important; gap:8px!important}
+html body #settingsModal .zcard-pad #batteryShortcutBox.hidden{display:none!important}
+html body #settingsModal .zcard-pad .check{display:flex!important; align-items:flex-start!important; gap:10px!important; font-size:16px!important; color:#14204A!important; line-height:1.35!important; margin:2px 0!important; padding:4px 0!important}
+html body #settingsModal .zcard-pad #setBigText{width:44px!important; height:26px!important; min-height:0!important; appearance:none!important; -webkit-appearance:none!important; border-radius:99px!important; background:#C9D5FF!important; position:relative!important; flex:0 0 auto!important; margin:0!important}
+html body #settingsModal .zcard-pad #setBigText:checked{background:#2448D8!important}
+html body #settingsModal .zcard-pad .set-toggles{display:flex!important; flex-direction:column!important; gap:2px!important}
+html body #settingsModal .zset-nav{display:grid!important; grid-template-columns:repeat(4,1fr)!important; gap:4px!important; padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important; background:#FFFFFF!important; border-top:1px solid #E3EBFF!important; flex:0 0 auto!important}
+html body #settingsModal .zset-nav button{display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:3px!important; min-height:60px!important; padding:6px 2px!important; background:transparent!important; border:none!important; border-radius:16px!important; color:#53638A!important; font-size:13px!important; font-weight:700!important; box-shadow:none!important}
+html body #settingsModal .zset-nav button span{display:grid!important; place-items:center!important; width:26px!important; height:26px!important; color:#53638A!important}
+html body #settingsModal .zset-nav button span svg{width:26px!important; height:26px!important; display:block!important}
+html body #settingsModal .zset-nav button.active{background:#1E7BFF!important; color:#FFFFFF!important; border-radius:18px!important}
+html body #settingsModal .zset-nav button.active span,html body #settingsModal .zset-nav button.active span svg{color:#FFFFFF!important}
+html body.big-text #settingsModal .zcard-txt strong,html body.big-text #settingsModal .zrow-main strong{font-size:23px!important}
+html body.big-text #settingsModal .zrow-main span,html body.big-text #settingsModal .zrow-txt span{font-size:17px!important}
+@media(max-width:700px){
+  html body #settingsModal .modal-card.set-card2.zset{width:100vw!important; max-width:100vw!important; height:100dvh!important; max-height:100dvh!important; border-radius:0!important; margin:0!important}
+  html body #settingsModal .zset-head{padding:12px 14px 26px!important}
+  html body #settingsModal .zset-brand img{height:54px!important}
+  html body #settingsModal .zset-title{font-size:17px!important}
+  html body #settingsModal .zset-body{padding:20px 10px 10px!important}
+  html body #settingsModal .zcard-head,html body #settingsModal .zrow,html body #settingsModal .zrow-btn{padding:12px!important; gap:10px!important}
+  html body #settingsModal .zcard-txt strong,html body #settingsModal .zrow-main strong,html body #settingsModal .zrow-txt strong{font-size:19px!important}
+  html body #settingsModal .zrow-main span,html body #settingsModal .zrow-txt span{font-size:14px!important}
+  html body #settingsModal .zic{width:40px!important; height:40px!important}
+  html body #settingsModal .zic svg{width:30px!important; height:30px!important}
+  html body #settingsModal .zswitch .track{width:52px!important; height:30px!important}
+  html body #settingsModal .zswitch .track::after{width:24px!important; height:24px!important}
+  html body #settingsModal .zswitch input:checked + .track::after{left:25px!important}
+  html body #settingsModal .zfam-chip{font-size:15px!important}
+  html body #settingsModal .zfam-ic svg{width:22px!important; height:22px!important}
+}
+
+/* v351 : cartes blanches sur le menu Reglages + ajustements mobile comme la photo */
+html body #settingsModal .zcard.zrow{background:#FFFFFF!important; box-shadow:0 6px 18px rgba(36,72,216,.08)!important; border-radius:22px!important; border:1px solid #E3EBFF!important}
+html body #settingsModal .zrow .zswitch{margin-right:2px!important}
+html body #settingsModal .zrow .zchev-btn{margin-left:0!important; min-width:26px!important}
+@media(max-width:700px){
+  html body #settingsModal .zcard-head,html body #settingsModal .zrow,html body #settingsModal .zrow-btn{padding:12px 10px!important; gap:8px!important}
+  html body #settingsModal .zic{width:38px!important; height:38px!important}
+  html body #settingsModal .zic svg{width:28px!important; height:28px!important}
+  html body #settingsModal .zcard-txt strong,html body #settingsModal .zrow-main strong,html body #settingsModal .zrow-txt strong{font-size:17.5px!important}
+  html body #settingsModal .zrow-main span,html body #settingsModal .zrow-txt span{font-size:13px!important}
+  html body #settingsModal .zswitch .track{width:48px!important; height:28px!important}
+  html body #settingsModal .zswitch .track::after{width:22px!important; height:22px!important}
+  html body #settingsModal .zswitch input:checked + .track::after{left:23px!important}
+  html body #settingsModal .zchev svg,html body #settingsModal .zchev-btn svg{width:20px!important; height:20px!important}
+  html body #settingsModal .zchev-btn{min-width:22px!important; padding:2px!important; min-height:40px!important}
+  html body #settingsModal .zfam-chip{font-size:14.5px!important; gap:4px!important}
+  html body #settingsModal .zfam-row{gap:6px!important; padding:0 6px 4px!important}
+  html body #settingsModal .zfam-ic svg{width:20px!important; height:20px!important}
+  html body #settingsModal .zrename{font-size:16.5px!important}
+}

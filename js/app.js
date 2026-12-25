@@ -3200,7 +3200,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=349',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=351',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -5017,4 +5017,51 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+/* ---------------- v350 : menu Réglages comme la photo (cartes + pages internes) ---------------- */
+(function initZiliSettings(){
+  const modal=$('#settingsModal'); if(!modal) return;
+  const showPage=name=>{
+    $$('#settingsModal .zset-page').forEach(p=>p.classList.toggle('hidden', p.dataset.page!==name));
+    const sc=$('#setMainScroll'); if(sc) sc.scrollTop=0;
+  };
+  window._showSetPage=showPage;
+  const refresh=()=>{
+    const s=state.settings||{};
+    const master=$('#zMasterAlerts'); if(master) master.checked=!!(s.arriveAlerts||s.battery||s.leaveAlerts||s.perimeterAlerts||s.phoneOffAlerts||s.driving);
+    const notif=$('#zNotifToggle'); if(notif) notif.checked=('Notification' in window)&&Notification.permission==='granted';
+    const geo=$('#zGeoToggle'); if(geo) geo.checked=!!(geoState.active||MEMBERS[0].real);
+    const names=$('#zFamilyNames'); if(names){ let list=MEMBERS.filter(m=>inCircle(m)&&m.id!=='vous').map(m=>m.fn||m.name).filter(Boolean); if(!list.length) list=MEMBERS.filter(m=>inCircle(m)).map(m=>m.fn||m.name).filter(Boolean); names.textContent=list.length?list.slice(0,2).join(', '):'Ma famille'; }
+    const ai=($('#accountInfo')&&$('#accountInfo').textContent)||'Non connecté'; const ai2=$('#accountInfo2'); if(ai2) ai2.textContent=ai;
+    const bsub=$('#zBatterySub'); if(bsub){ let b=null; try{ if(typeof devBattery!=='undefined'&&devBattery!=null) b=devBattery; }catch(e){} if(b==null) b=MEMBERS[0].battery; bsub.textContent=(b!=null?b+'%':'Batterie inconnue')+' · Partagée à '+fmtTime(new Date()); }
+  };
+  modal.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-setpage]'); if(!btn) return;
+    const page=btn.dataset.setpage; showPage(page);
+    if(page==='family'){ try{ applyCircleNames(); }catch(err){} }
+    if(page==='advanced'){ try{ loadBatteryShortcut(); }catch(err){} }
+    refresh();
+  });
+  const master=$('#zMasterAlerts');
+  if(master) master.onchange=()=>{
+    const v=master.checked;
+    ['setSound','setArrive','setBatteryAlerts','setLeave','setDriving','setPerimeter','setPhoneOff'].forEach(id=>{ const el=$('#'+id); if(el) el.checked=v; });
+    const sv=$('#btnSaveSettings'); if(sv) sv.click();
+  };
+  const notif=$('#zNotifToggle');
+  if(notif) notif.onchange=async()=>{
+    if(notif.checked){ try{ await enablePushFromGesture(); }catch(e){} setTimeout(refresh,700); }
+    else { notif.checked=true; toast('Notifications du téléphone','Pour les désactiver, utilisez les réglages du navigateur (cadenas dans la barre d’adresse).'); }
+  };
+  const geo=$('#zGeoToggle');
+  if(geo) geo.onchange=()=>{
+    if(geo.checked){ try{ locateRealNow(false); }catch(e){} } else { geo.checked=true; toast('Localisation','La position reste activée pour votre famille.'); }
+  };
+  const l2=$('#btnLogout2'); if(l2) l2.onclick=()=>{ try{ logout(); }catch(e){} };
+  const nh=$('#zNavHome'); if(nh) nh.onclick=()=>{ closeModal('settingsModal'); switchView('accueil'); };
+  const na=$('#zNavAgenda'); if(na) na.onclick=()=>{ closeModal('settingsModal'); switchView('agenda'); };
+  const nm=$('#zNavMembres'); if(nm) nm.onclick=()=>{ closeModal('settingsModal'); switchView('membres'); };
+  const nr=$('#zNavReglages'); if(nr) nr.onclick=()=>showPage('home');
+  try{ const mo=new MutationObserver(()=>{ if(!modal.classList.contains('hidden')){ refresh(); showPage('home'); } }); mo.observe(modal,{attributes:true,attributeFilter:['class']}); }catch(e){}
+  refresh();
 })();

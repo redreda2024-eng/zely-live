@@ -180,18 +180,27 @@ test('appel telephone : lien tel: fiable', () => {
   assert.ok(js.includes("link.href='tel:'+num"));
 });
 
-test('menu Reglages comme la photo : sidebar verticale avec icones, sans bouton ajoute sur l accueil', () => {
+test('menu Reglages comme la photo : cartes, cases a bascule, pages internes et 4 onglets', () => {
   const html = read('index.html');
+  const js = read('js/app.js');
   const css = read('css/simple.css');
   assert.ok(!html.includes('btnHomeSettings'));
-  assert.ok(css.includes('#settingsModal .set-body{display:grid!important; grid-template-columns:172px 1fr!important'));
-  assert.ok(css.includes('#settingsModal .set-side-btn.active'));
-  assert.ok(css.includes('grid-template-columns:124px 1fr!important'));
+  for (const id of ['zMasterAlerts', 'zNotifToggle', 'zGeoToggle', 'zBatterySub', 'btnLogout', 'zNavHome', 'zNavAgenda', 'zNavMembres', 'zNavReglages', 'setPageFamily', 'setPageAlerts', 'setPageAdvanced']) {
+    assert.ok(html.includes('id="' + id + '"') || html.includes('data-page="' + id.replace('setPage', '').toLowerCase() + '"'), id);
+  }
+  assert.ok(html.includes('Ma famille'));
+  assert.ok(html.includes('Alertes et notifications'));
+  assert.ok(html.includes('Notifications du téléphone'));
+  assert.ok(html.includes('Batterie de mon téléphone'));
+  assert.ok(html.includes('Confidentialité'));
+  assert.ok(js.includes('initZiliSettings'));
+  assert.ok(css.includes('.zset-nav'));
 });
 
 test('section Avance et retraits SOS / Premium / Life360', () => {
   const html = read('index.html');
-  assert.ok(html.includes('id="setSecAdvanced"'));
+  assert.ok(html.includes('id="setPageAdvanced"'));
+  assert.ok(html.includes('id="setAdvBody"'));
   assert.ok(!/id="(qaSos|menuSos|btnNavSos|btnMenuSos|sosModal|premiumModal)"/.test(html));
   assert.ok(!/Life360/.test(html));
   assert.ok(!/SOS/.test(html));
