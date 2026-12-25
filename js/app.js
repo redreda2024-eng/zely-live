@@ -1,6 +1,6 @@
 /* Zely Live — app familiale temps réel (démo fonctionnelle)
-   Inspirée de Life360 : Cercles, carte temps réel, alertes de lieux,
-   historique, conduite, SOS, Bulle, partage temporaire, batterie faible. */
+   Carte temps réel, alertes d’arrivée et de départ, trajets,
+   conduite, Bulle, partage temporaire, batterie faible. */
 'use strict';
 /* Version chargée de l'application : sert à détecter automatiquement une mise à jour
    publiée sur le serveur et à recharger la page (évite les onglets figés sur une
@@ -270,7 +270,7 @@ function stepAgent(a, dtSimSec){
   a.pos.lat += (Math.random()-.5)*0.00004; a.pos.lng += (Math.random()-.5)*0.00004;
 }
 
-/* Historique généré pour la journée (pour la relecture) */
+/* Trajets généré pour la journée (pour la relecture) */
 function backfillHistory(){
   const h = 96; // 96 points = toutes les 15 min sur 24 h
   MEMBERS.forEach(m=>{
@@ -548,7 +548,7 @@ function homeCenter(){
   const p=places.find(isHomePlace);
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
 }
-// Cercle visuel d'une personne (soi ou membre) : 10 m. Le cercle d'un lieu garde exactement le rayon du curseur.
+// Famille visuel d'une personne (soi ou membre) : 10 m. Le famille d'un lieu garde exactement le rayon du curseur.
 const PERSON_CIRCLE_RADIUS_M=10;
 let perimeterCircle=null; const perimeterInside={};
 function perimeterLim(){
@@ -557,12 +557,12 @@ function perimeterLim(){
 }
 function drawPerimeter(){
   if(perimeterCircle){ map.removeLayer(perimeterCircle); perimeterCircle=null; }
-  // Maison : un seul cercle (celui du lieu, au rayon choisi) — pas de second cercle par-dessus
+  // Maison : un seul famille (celui du lieu, au rayon choisi) — pas de second famille par-dessus
   if(places.find(isHomePlace)) return;
   if(!state.settings.perimeterAlerts) return;
   const c=homeCenter(), lim=state.settings.perimeterKm*1000;
   perimeterCircle=L.circle([c.lat,c.lng],{radius:lim,color:'#f59e0b',weight:1,dashArray:'5 7',fillColor:'#f59e0b',fillOpacity:.03})
-    .addTo(map).bindPopup(`<b>Périmètre ${c.name}</b><br>${fmtDist(lim)} maximum<br>Alerte si un membre sort de cette zone`);
+    .addTo(map).bindPopup(`<b>Alerte de départ · ${c.name}</b><br>${fmtDist(lim)} maximum<br>Alerte si un proche sort de cette zone`);
 }
 function checkPerimeter(){
   if(!state.settings.perimeterAlerts) return;
@@ -576,11 +576,11 @@ function checkPerimeter(){
     if(inside===was) return;
     perimeterInside[m.id]=inside;
     if(!inside){
-      addAlert('perimeter', `🚧 ${m.fn} a quitté le périmètre`, `À ${fmtDist(d)} de ${c.name} — limite choisie : ${fmtDist(lim)} · ${nowLabel()}`);
-      toast('🚧 Périmètre quitté', `${m.fn} · ${fmtDist(d)} de ${c.name}`, 'sos'); beep(620);
+      addAlert('perimeter', `🚧 ${m.fn} est sorti de la zone d’alerte`, `À ${fmtDist(d)} de ${c.name} — limite choisie : ${fmtDist(lim)} · ${nowLabel()}`);
+      toast('🚧 Alerte de départ', `${m.fn} · ${fmtDist(d)} de ${c.name}`, 'sos'); beep(620);
     } else {
-      addAlert('perimeter', `📍 ${m.fn} est de retour dans le périmètre`, `${c.name} · ${fmtDist(d)} de ${c.name} (limite ${fmtDist(lim)}) · ${nowLabel()}`);
-      toast('📍 De retour dans le périmètre', `${m.fn} · ${c.name}`, 'place'); beep(990);
+      addAlert('perimeter', `📍 ${m.fn} est de retour dans la zone`, `${c.name} · ${fmtDist(d)} de ${c.name} (limite ${fmtDist(lim)}) · ${nowLabel()}`);
+      toast('📍 De retour dans la zone', `${m.fn} · ${c.name}`, 'place'); beep(990);
     }
   });
 }
@@ -745,7 +745,7 @@ function drawPlaces(){
   Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
   for(const k in placeMarkers) delete placeMarkers[k];
   places.forEach(p=>{
-    // Le cercle reflete exactement la valeur du curseur (0 m = aucun cercle visible)
+    // Le famille reflete exactement la valeur du curseur (0 m = aucun famille visible)
     const rad=placeRadiusMeters(p);
     const layers=[];
     if(rad>0){
@@ -772,11 +772,12 @@ function openAlert(a){
 }
 function renderAlerts(){
   const wrap=$('#alertList');
-  if(!state.alerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
+  const visibleAlerts=state.alerts.filter(a=>a.type!=='sos');
+  if(!visibleAlerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
   wrap.innerHTML='';
-  state.alerts.slice(0,40).forEach((a,i)=>{
-    const ic = a.type==='msg'?'💬':a.type==='sos'?'🚨':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
-    const d=document.createElement('div'); d.className='alert-item alert-open '+(a.type==='sos'?'sos':a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
+  visibleAlerts.slice(0,40).forEach((a,i)=>{
+    const ic = a.type==='msg'?'💬':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
+    const d=document.createElement('div'); d.className='alert-item alert-open '+(a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
     d.setAttribute('role','button'); d.setAttribute('tabindex','0');
     d.title='Ouvrir';
     const when=(a.time instanceof Date)?a.time:new Date(a.time||Date.now());
@@ -792,7 +793,7 @@ function scoreOf(st){ return Math.max(28, Math.min(100, 100 - st.brakes*6 - st.a
 function renderDrivers(){
   const wrap=$('#driverList'); if(!wrap) return; wrap.innerHTML='';
   const ids = Object.keys(driverStats).filter(id=>MEMBERS.find(m=>m.id===id && inCircle(m)));
-  if(!ids.length){ wrap.innerHTML='<p class="hint">Aucun conducteur dans ce cercle.</p>'; return; }
+  if(!ids.length){ wrap.innerHTML='<p class="hint">Aucun conducteur dans votre famille.</p>'; return; }
   ids.forEach(id=>{
     const m=MEMBERS.find(x=>x.id===id), st=driverStats[id], sc=Math.round(scoreOf(st));
     const color = sc>=85?'#16a34a':sc>=65?'#f59e0b':'#dc2626';
@@ -840,7 +841,7 @@ function updateSheet(){
     ? '🔋 n.d.'
     : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'')+(battAge!=null&&battAge>=60?' · '+Math.round(battAge/60)+' h':'');
   $('#sheetBattery').title = (m.battery==null||m.battery===undefined)
-    ? 'Aucun niveau reçu. Sur iPhone, le niveau se saisit dans Paramètres → Batterie de mon téléphone.'
+    ? 'Aucun niveau reçu. Sur iPhone, le niveau se saisit dans Réglages → Batterie de mon téléphone.'
     : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue')+(m.batterySource==='manuel'?' (saisie manuelle sur iPhone)':'');
   const you=MEMBERS[0];
   if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='—'; $('#sheetEta').textContent='—'; $('#sheetSpeed').textContent='—'; }
@@ -932,7 +933,7 @@ function syncMarkers(){
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
     }
-    // Cercle de position d'une personne : reduit et fixe a 10 m (la precision GPS reelle reste inchangee dans les donnees)
+    // Famille de position d'une personne : reduit et fixe a 10 m (la precision GPS reelle reste inchangee dans les donnees)
     if(m.real && m.geoAccuracy!=null && +m.geoAccuracy>0){
       const r=PERSON_CIRCLE_RADIUS_M;
       if(!accCircles[m.id]){ accCircles[m.id]=L.circle([m.pos.lat,m.pos.lng],{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
@@ -954,7 +955,7 @@ function syncMarkers(){
   } else if(bubbleCircle){ map.removeLayer(bubbleCircle); bubbleCircle=null; }
 }
 
-/* ---------------- Historique ---------------- */
+/* ---------------- Trajets ---------------- */
 const histSel=$('#histMember');
 function histDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function updateHistDualFill(){
@@ -1461,7 +1462,7 @@ function renderNewChatList(){
     b.onclick=()=>{ closeModal('newChatModal'); openChatWith(r.key); };
     wrap.appendChild(b);
   });
-  if(rows.length<=1) wrap.insertAdjacentHTML('beforeend','<p class="hint">Aucun autre membre dans votre cercle pour le moment.</p>');
+  if(rows.length<=1) wrap.insertAdjacentHTML('beforeend','<p class="hint">Aucun autre proche dans votre famille pour le moment.</p>');
 }
 $('#btnNewChat').onclick=()=>{ renderNewChatList(); openModal('newChatModal'); };
 function openChatWith(key){
@@ -1476,7 +1477,7 @@ function openChatWith(key){
   $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
   $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
   const inp=$('#chatInput');
-  if(inp){ inp.placeholder=m?('Message à '+m.fn+'…'):'Message au cercle…'; }
+  if(inp){ inp.placeholder=m?('Message à '+m.fn+'…'):'Message au famille…'; }
   renderChat();
 }
 function closeChatToList(){
@@ -1527,9 +1528,7 @@ $('#btnLocateMe').onclick=()=>{
   if(you&&you.pos) map.flyTo([you.pos.lat,you.pos.lng],16,{duration:.7});
   locateRealNow(false);
 };
-$('#menuSos').onclick=()=>startSos();
 $('#menuSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
-$('#btnNavSos').onclick=()=>startSos();
 $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); };
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
@@ -1552,7 +1551,7 @@ $('#circleSelect').addEventListener('change', e=>{
   Object.keys(markers).forEach(k=>{ map.removeLayer(markers[k]); delete markers[k]; });
   $('#memberSheet').classList.add('hidden'); state.selected=null;
   fillHistMembers(); renderMembers(); renderRail(); renderDrivers(); syncMarkers(); fitFamily(); applyCircleNames();
-  toast('Cercle : '+e.target.selectedOptions[0].textContent.replace(/^[^\w]+/,''));
+  toast('Famille : '+e.target.selectedOptions[0].textContent.replace(/^[^\w]+/,''));
 });
 $('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(); renderAlerts(); if(authToken) apiFetch('/api/alerts','DELETE').catch(()=>{}); };
 
@@ -1563,7 +1562,6 @@ $$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') c
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else m.classList.add('hidden'); } }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnHeaderSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
-$('#btnSettingsPremium').onclick=()=>{ closeModal('settingsModal'); openModal('premiumModal'); };
 $('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 async function loadBatteryShortcut(){
   const box=$('#batteryShortcutBox'); if(!box) return;
@@ -1580,7 +1578,6 @@ $('#btnCopyBatteryShortcut').onclick=async()=>{
   try{ await navigator.clipboard.writeText(txt); toast('✅ Copié','Adresse et jeton copiés pour le Raccourci iOS.'); }
   catch(e){ toast('Copie impossible','Sélectionnez les champs et copiez manuellement.'); }
 };
-$('#btnChoosePlan').onclick=async()=>{ try{ const r=await apiFetch('/api/plan/checkout','POST',{plan:'plus'}); toast('💳 Paiement', r.message||'Redirection vers le paiement…'); }catch(e){ closeModal('premiumModal'); toast('💳 Premium bientôt disponible', e.message||'Le paiement sera bientôt disponible. Votre plan reste Gratuit.'); } };
 /* Bouton "Ajouter un membre" et formulaire : voir le module Auth / Invitations ci-dessous. */
 function syncSettingsUI(){
   $('#setSound').checked=state.settings.sound; $('#setBatteryAlerts').checked=state.settings.battery;
@@ -1606,6 +1603,8 @@ function syncPerimeterPills(){
     const t=document.getElementById(btn.dataset.setscroll);
     if(t) t.scrollIntoView({behavior:'smooth',block:'start'});
   });
+  const adv=$('#setAdvBody');
+  if(adv){ ['#batteryShortcutBox','#pushDiagStatus'].forEach(sel=>{ const el=$(sel); if(el) adv.appendChild(el); }); }
   syncPerimeterPills();
 })();
 $('#btnSaveSettings').onclick=()=>{
@@ -1617,10 +1616,10 @@ $('#btnSaveSettings').onclick=()=>{
   for(const k in perimeterInside) delete perimeterInside[k];
   drawPerimeter();
   closeModal('settingsModal');
-  toast('Paramètres enregistrés', state.settings.perimeterAlerts?`Périmètre Maison : ${fmtDist(state.settings.perimeterKm*1000)} · Contacts : ${$('#emergencyContacts').value}`:'Contacts d’urgence : '+$('#emergencyContacts').value);
+  toast('Réglages enregistrés', state.settings.perimeterAlerts?`Alerte de départ autour de la maison : ${fmtDist(state.settings.perimeterKm*1000)}`:'Vos préférences sont enregistrées.');
 };
 
-/* Cloche de la carte : arrêter / réactiver les bips (même réglage que Paramètres) */
+/* Cloche de la carte : arrêter / réactiver les bips (même réglage que Réglages) */
 function updateBellState(){
   const b=$('#btnMapBell'); if(!b) return;
   const muted=!state.settings.sound;
@@ -1632,7 +1631,7 @@ $('#btnMapBell').onclick=()=>{
   state.settings.sound=!state.settings.sound;
   saveSettings(); updateBellState();
   const chk=$('#setSound'); if(chk) chk.checked=state.settings.sound;
-  toast(state.settings.sound?'🔔 Bips activés':'🔕 Bips arrêtés', state.settings.sound?'Les alertes sonneront à nouveau.':'Plus aucun bip lors des alertes (le SOS reste audible).');
+  toast(state.settings.sound?'🔔 Bips activés':'🔕 Bips arrêtés', state.settings.sound?'Les alertes sonneront à nouveau.':'Plus aucun bip lors des alertes.');
   if(state.settings.sound) beep(1180);
 };
 
@@ -1708,7 +1707,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
 };
 $('#btnPickPlaceLoc').onclick=()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
-  // Effacer l'ancien cercle + marqueur avant de choisir la nouvelle position
+  // Effacer l'ancien famille + marqueur avant de choisir la nouvelle position
   if(placeLayers[p.id]){ map.removeLayer(placeLayers[p.id]); delete placeLayers[p.id]; }
   if(placeMarkers[p.id]){ map.removeLayer(placeMarkers[p.id]); delete placeMarkers[p.id]; }
   showOnlyMap();
@@ -1929,7 +1928,7 @@ $('#btnActivateBubble').onclick=()=>{
   $('#bubbleInfo').textContent=`Position approximative · ${state.bubble.radiusKm} km · expire dans ${mins>=60?(mins/60)+' h':mins+' min'}`;
   $('#bubbleBanner').classList.remove('hidden'); closeModal('bubbleModal');
   addAlert('place','Mode Bulle activé',`Zone approximative de ${state.bubble.radiusKm} km pendant ${mins} min.`);
-  toast('◎ Mode Bulle activé','Votre position précise est masquée pour le cercle.');
+  toast('◎ Mode Bulle activé','Votre position précise est masquée pour votre famille.');
 };
 $('#btnStopBubble').onclick=()=>{ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle désactivé','Position précise visible à nouveau.'); };
 
@@ -1981,14 +1980,11 @@ function fireSos(){
   const you=MEMBERS[0];
   const online=navigator.onLine;
   const coords=you.pos.lat.toFixed(6)+', '+you.pos.lng.toFixed(6);
-  addAlert('sos','🚨 SOS envoyé par Vous', (online?'Position précise envoyée au cercle et aux contacts d’urgence · ':'Hors ligne — position enregistrée ; prévenez aussi par SMS · ')+coords);
-  if(online) toast('🚨 SOS ENVOYÉ','Emplacement précis transmis à votre cercle et à vos contacts d’urgence.','sos');
+  addAlert('sos','🚨 SOS envoyé par Vous', (online?'Position précise envoyée au famille et aux contacts d’urgence · ':'Hors ligne — position enregistrée ; prévenez aussi par SMS · ')+coords);
+  if(online) toast('🚨 SOS ENVOYÉ','Emplacement précis transmis à votre famille et à vos contacts d’urgence.','sos');
   else { queueFix(you.pos.lat,you.pos.lng,you.geoAccuracy); updateNetUI(); toast('📵 SOS hors ligne','Position enregistrée. Utilisez « Envoyer ma position par SMS » pour alerter sans Internet.','sos'); }
   switchView('alertes');
 }
-$('#qaSos').onclick=startSos; $('#btnMenuSos').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); startSos(); };
-$('#btnConfirmSos').onclick=()=>{ clearInterval(sosTimer); fireSos(); };
-$('#smsFallbackLink').onclick=()=>setSmsHref('#smsFallbackLink','sos');
 
 /* Chat */
 $('#chatForm').onsubmit=e=>{
@@ -2053,7 +2049,7 @@ $('#sheetMsg').onclick=()=>{
 $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); toast('📞 '+(m?m.fn:''), m&&m.phone?('Appelez le '+m.phone):'Numéro non renseigné pour ce membre.'); };
 $('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
-/* Historique contrôles */
+/* Trajets contrôles */
 histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); histResetHours(); renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
 async function loadHistoryForSelected(){
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||null;
@@ -2371,7 +2367,7 @@ function tick(){
    Parent : inscription/connexion par téléphone + OTP (SMS simulé en démo).
    Parent ajoute un membre (formulaire, téléphone obligatoire) ->
    code provisoire valable 2 h. Le membre télécharge l'app, choisit
-   "Membre", entre son numéro + ce code -> il rejoint le cercle.
+   "Membre", entre son numéro + ce code -> il rejoint la famille.
    Stockage local (démo sans backend) : zely_accounts, zely_session,
    zely_pending_otp, zely_invitations. En production : backend + SMS réel.
    ============================================================ */
@@ -2507,7 +2503,7 @@ async function loadFamily(){
     }
     if(self){
       state.myAccountId=self.id;
-      // Role synchronise depuis le serveur (proprietaire du cercle = Parent, sinon Membre) :
+      // Role synchronise depuis le serveur (proprietaire de la famille = Parent, sinon Membre) :
       // corrige les sessions restees sur l'ancien role stocke localement.
       if(circle&&state.session){
         const serverRole=circle.ownerId===self.id?'parent':'member';
@@ -2737,7 +2733,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=327',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=328',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -2978,7 +2974,7 @@ function detectGeoCountrySync(phone){
 }
 function geoConsentText(cc){
   const L=GEO_LAWS[cc]||GEO_LAWS.XX;
-  return 'Pays détecté : '+L.name+'. Conformément à '+L.law+', Zely Live ne partage votre géolocalisation (position GPS et heure d’enregistrement) qu’avec votre consentement exprès, uniquement avec les membres de votre cercle familial, pour la sécurité de la famille. Aucune vente ni publicité ciblée. Vous pouvez retirer ce consentement à tout moment en désactivant la localisation ou en supprimant votre compte ; vos droits d’accès, de rectification et d’effacement s’exercent via '+L.auth+'.';
+  return 'Pays détecté : '+L.name+'. Conformément à '+L.law+', Zely Live ne partage votre géolocalisation (position GPS et heure d’enregistrement) qu’avec votre consentement exprès, uniquement avec les membres de votre famille familial, pour la sécurité de la famille. Aucune vente ni publicité ciblée. Vous pouvez retirer ce consentement à tout moment en désactivant la localisation ou en supprimant votre compte ; vos droits d’accès, de rectification et d’effacement s’exercent via '+L.auth+'.';
 }
 function renderGeoConsent(prefix,phone){
   const cc=detectGeoCountrySync(phone);
@@ -3248,7 +3244,7 @@ async function finishFirstSignup(saveName){
     catch(e){ authError('#familyNameError', e.message||'Enregistrement impossible.'); pendingFirstEnter=true; return; }
   }
   closeModal('familyNameModal');
-  enterRealApp(['🎉 Compte Parent créé','Votre famille est prête : ajoutez vos membres dans l’onglet Membres.']);
+  enterRealApp(['🎉 Compte Parent créé','Votre famille est prête : ajoutez vos proches dans l’onglet Famille.']);
 }
 $('#btnSaveFamilyName').onclick=()=>{ void finishFirstSignup(true); };
 $('#btnSkipFamilyName').onclick=()=>{ void finishFirstSignup(false); };
@@ -3503,7 +3499,7 @@ $('#btnCreateMember').onclick=async()=>{
   const birthday=bDay&&bMon?('0000-'+bMon+'-'+String(bDay).padStart(2,'0')):null;
   const visHiddenFromViewers=$$('#amVisWho input[type=checkbox]').filter(c=>!c.checked).map(c=>c.dataset.sid);
   const visHiddenFromNew=$$('#amVisSees input[type=checkbox]').filter(c=>!c.checked).map(c=>c.dataset.sid);
-  if(MEMBERS.some(m=>m.serverId&&phoneMatch(m.phone,phone))){ authError('#amError','Ce numéro est déjà membre du cercle.'); return; }
+  if(MEMBERS.some(m=>m.serverId&&phoneMatch(m.phone,phone))){ authError('#amError','Ce numéro est déjà membre de la famille.'); return; }
   if(invitations.some(i=>phoneMatch(i.phone,phone)&&i.status==='pending'&&Date.now()<=i.expiresAt)){ authError('#amError','Une invitation est déjà en cours pour ce numéro. Voir « En attente de connexion » ci-dessous (vous pouvez y renvoyer un code).'); return; }
   try{
     const r=await apiFetch('/api/invite','POST',{phone, prenom:$('#amPrenom').value.trim()||null, nom:$('#amNom').value.trim()||null,
@@ -3541,7 +3537,7 @@ function applyMemberLabels(){
   updateMeIdentity();
 }
 $('#btnRenameCircle').onclick=()=>{
-  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent',`Seul le parent peut renommer le réseau « ${circleNames[state.circle]||''} ».`); return; }
+  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent',`Seul le parent peut renommer la famille « ${circleNames[state.circle]||''} ».`); return; }
   $('#renameCircleFor').textContent=circleNames[state.circle]||'';
   $('#renameCircleInput').value=circleNames[state.circle]||'';
   authError('#renameCircleError','');
@@ -3550,7 +3546,7 @@ $('#btnRenameCircle').onclick=()=>{
 };
 $('#btnSaveCircleName').onclick=async()=>{
   const name=$('#renameCircleInput').value.trim();
-  if(!name){ authError('#renameCircleError','Le nom du réseau est obligatoire.'); return; }
+  if(!name){ authError('#renameCircleError','Le nom de la famille est obligatoire.'); return; }
   const btn=$('#btnSaveCircleName');
   if(authToken){
     btn.disabled=true;
@@ -3560,8 +3556,8 @@ $('#btnSaveCircleName').onclick=async()=>{
   }
   circleNames[state.circle]=name; saveJSON(LS_CIRCLES,circleNames);
   applyCircleNames(); closeModal('renameModal');
-  addAlert('place',`Réseau renommé : ${name}`,`Renommé par le Parent`);
-  toast('✎ Réseau renommé',`« ${name} » est enregistré pour tous les membres.`);
+  addAlert('place',`Famille renommée : ${name}`,`Renommée par le Parent`);
+  toast('✎ Famille renommée',`« ${name} » est enregistré pour toute la famille.`);
 };
 let renamingMemberId=null;
 $('#sheetDevice').onclick=()=>{
@@ -4139,14 +4135,14 @@ function deleteMemberById(id){
   if(state.selected===id){ state.selected=null; $('#memberSheet').classList.add('hidden'); }
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
   renderMembers(); renderRail(); renderMembersView(); renderDrivers(); fillHistMembers(); syncMarkers();
-  addAlert('place',`Membre supprimé : ${display}`,'Retiré du cercle par le Parent');
-  toast('🗑 Membre supprimé',`${display} a été retiré de la famille.`);
+  addAlert('place',`Proche supprimé : ${display}`,'Retiré de la famille par le Parent');
+  toast('🗑 Proche supprimé',`${display} a été retiré de la famille.`);
 }
 $('#btnAddMemberFromView').onclick=()=>{ resetAddMemberForm(); openModal('addMemberModal'); };
 const btnAddTracker=$('#btnAddTracker');
 if(btnAddTracker) btnAddTracker.onclick=async()=>{
   const name=prompt('Nom de la carte tracker (ex. Sac, Portefeuille…) :'); if(!name||!name.trim()) return;
-  const provider=confirm('Réseau utilisé par la carte :\nOK = Google Find Hub (Android)\nAnnuler = Apple Find My (iOS)')?'google-findhub':'apple-findmy';
+  const provider=confirm('Service utilisé par la carte :\nOK = Google Find Hub (Android)\nAnnuler = Apple Find My (iOS)')?'google-findhub':'apple-findmy';
   const externalId=prompt('Identifiant externe de la carte dans Find Hub / Find My (device_id Google ou nom du tag Apple) :\nLaissez vide si inconnu, vous pourrez le renseigner plus tard côté pont.')||null;
   try{
     const {tracker,token}=await apiFetch('/api/trackers','POST',{name:name.trim(),provider,externalId:externalId?externalId.trim():null});
@@ -4362,7 +4358,7 @@ async function saveAgendaEvent(){
   const checks=$$('.ag-vis-check');
   const chosen=checks.filter(c=>c.checked).map(c=>c.dataset.account);
   const allChk=$('#agEventAll').checked;
-  if(!allChk && !chosen.length) return showErr('Cochez « Tous les membres » ou choisissez au moins un membre.');
+  if(!allChk && !chosen.length) return showErr('Cochez « Toute la famille » ou choisissez au moins un proche.');
   const visibleTo=(allChk||(checks.length&&chosen.length>=checks.length))?'all':chosen;
   const remVal=$('#agEventReminder').value;
   const payload={date,time,title,visibleTo,color:state.agColor||'#1668f2',reminder:remVal===''?null:+remVal};
