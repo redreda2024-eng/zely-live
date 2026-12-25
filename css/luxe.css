@@ -110,3 +110,216 @@ html body :focus-visible{outline:2px solid #b99a62!important;outline-offset:3px!
 @media(prefers-reduced-motion:no-preference){
  html body button,html body .member-card,html body .place-card,html body .conv-row{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
 }
+
+
+/* Identité de marque : conserver le logo original Zely Live (bleu/vert).
+   Aucun remplacement par le symbole doré de la maquette. */
+html body :is(#splashLogo,.brand-logo,.auth-logo-img,.am-logo,.pm-logo-img),
+html body #alwaysBrand img{
+  object-fit:contain!important;
+  background:#fff!important;
+  filter:none!important;
+  opacity:1!important;
+  border:1px solid rgba(185,154,98,.34)!important;
+  border-radius:13px!important;
+}
+html body #splashLogo,
+html body .auth-logo-img{
+  padding:10px 16px!important;
+  box-shadow:0 14px 34px rgba(20,36,59,.16)!important;
+}
+html body .brand-logo,
+html body #alwaysBrand img{
+  padding:4px 9px!important;
+  box-shadow:0 6px 18px rgba(20,36,59,.12)!important;
+}
+html body .am-logo,
+html body .pm-logo-img{
+  padding:3px 7px!important;
+  box-shadow:0 3px 10px rgba(20,36,59,.09)!important;
+}
+
+/* ============================================================
+   OPTION 1 — THÈME BLEU NUIT & OR (maquette fournie)
+   Surcouche visuelle uniquement : aucune logique modifiée.
+   ============================================================ */
+:root{
+  --lx-night:#050d1d; --lx-night-2:#0a1830; --lx-night-3:#11284b;
+  --lx-gold:#d4af6a; --lx-gold-2:#f1d79c; --lx-gold-deep:#9c7431;
+  --lx-ivory:#f7f1e4; --lx-muted:#9db0c9; --lx-border:rgba(212,175,106,.26);
+  --lx-gold-grad:linear-gradient(135deg,#8f6828 0%,#c99f55 38%,#f3dba3 62%,#b3843a 100%);
+  --lx-card-grad:linear-gradient(155deg,rgba(19,42,77,.96) 0%,rgba(9,24,48,.97) 100%);
+  --green:#d4af6a;--green2:#f1d79c;--mint:#d4af6a;--mint2:#f1d79c;
+  --bg:#060f21;--card:#0d1e3a;--ink:#f7f1e4;--muted:#9db0c9;--line:rgba(212,175,106,.24);
+  --lx-emerald:#0a1830;--lx-emerald-2:#14305a;--lx-porcelain:#0c1d39;--lx-stone:#122747;
+  --lx-line:rgba(212,175,106,.24);--lx-ink:#f7f1e4;--lx-mist:#9db0c9;
+  --lx-gold-soft:#f1d79c;--grad-brand:linear-gradient(135deg,#0a1830,#1d3b66);
+  --grad-accent:linear-gradient(135deg,#a67c36,#f1d79c);
+  --lx-shadow:0 20px 55px rgba(0,0,0,.5);--lx-shadow-sm:0 8px 24px rgba(0,0,0,.38);
+}
+html body{
+  background:
+    radial-gradient(1100px 700px at 12% -10%,rgba(38,84,155,.42) 0%,transparent 60%),
+    radial-gradient(900px 600px at 105% 110%,rgba(196,154,82,.22) 0%,transparent 58%),
+    linear-gradient(160deg,#071326 0%,#050d1d 55%,#081630 100%)!important;
+  color:#f7f1e4!important;
+}
+::selection{background:#d4af6a!important;color:#08152b!important}
+::-webkit-scrollbar-thumb{background:#b99a62!important}
+html body :is(h1,h2,h3,.view-head h2,.modal-card h3,.auth-step h2,.sheet-head h3,.welcome-title,.plan h4,.plan>strong,.q-id strong,#agMonthLabel,.role-card strong,.chat-head-main strong,.ag-title h2,.chat-list-head h3){
+  color:#f7f1e4!important;
+}
+html body .welcome-title,html body .auth-step h2{color:#f1d79c!important}
+html body .section-title{color:#d4af6a!important;border-color:rgba(212,175,106,.24)!important}
+html body .section-title .count{color:#f1d79c!important}
+html body :is(.field-label,.ag-field>span,.hint,.muted,.welcome-text,.auth-sep){color:#9db0c9!important}
+html body :is(.acctPassword,.check,.addr-mode,label.check,label.field-label){color:#dbe4f2}
+
+/* Boutons : or sur bleu nuit */
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new){
+  background:linear-gradient(135deg,#a67c36 0%,#d8b16a 42%,#f5dfa9 64%,#b8893e 100%)!important;
+  color:#08152b!important;border:1px solid rgba(255,232,178,.7)!important;border-radius:14px!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.35)!important;font-weight:800!important;
+}
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new):hover{
+  background:linear-gradient(135deg,#b98a3f 0%,#e8c680 45%,#fbe9bd 68%,#c99a4d 100%)!important;
+  border-color:#f3dba3!important;box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 18px rgba(212,175,106,.25)!important;transform:translateY(-1px)
+}
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-photo-btn,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn,.link-btn,.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose,#msgBannerClose,#notifPromptClose){
+  background:rgba(13,32,61,.9)!important;color:#f1d79c!important;border:1px solid rgba(212,175,106,.35)!important;border-radius:13px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important
+}
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-photo-btn,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn):hover{border-color:#d4af6a!important;background:rgba(24,50,90,.95)!important;color:#fff3d6!important}
+html body #btnSettings{background:linear-gradient(145deg,#14305a,#0a1830)!important;border:1px solid rgba(212,175,106,.4)!important;color:#f1d79c!important;box-shadow:0 7px 18px rgba(0,0,0,.4)!important}
+html body #btnSettings svg,html body #btnHeaderSettings svg{color:#f1d79c!important}
+
+/* Champs & formulaires */
+html body :is(.field,#chatInput,.circle-select,.am-prefix-sel,.search-row,.search-box,input[type="text"],input[type="tel"],input[type="password"],input[type="number"],input[type="date"],input[type="time"],select,textarea){
+  background:rgba(7,18,37,.86)!important;border:1px solid rgba(212,175,106,.28)!important;border-radius:13px!important;color:#f7f1e4!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)!important
+}
+html body :is(.field,#chatInput,.circle-select,.am-prefix-sel,.search-row,input,select,textarea):focus{border-color:#d4af6a!important;box-shadow:0 0 0 3px rgba(212,175,106,.2)!important}
+html body .field::placeholder,html body input::placeholder,html body textarea::placeholder{color:#7f91ab!important}
+html body :is(.auth-note,.geo-consent,.addr-box,.info-note,.hint-box){background:rgba(12,29,56,.85)!important;border-color:rgba(212,175,106,.3)!important;color:#c7d4e7!important}
+html body :is(.geo-consent-title,.geo-consent-text,.geo-consent .check,.addr-box legend){color:#cdd9ea!important}
+
+/* Fenêtres, panneaux, cartes */
+html body :is(.modal-card,.auth-card,#memberSheet,#quickMember,.msg-sheet,#mapPlusMenu,#app.map-full #panel:has(.view.active:not([data-view="accueil"]))){
+  background:linear-gradient(160deg,rgba(16,36,68,.98) 0%,rgba(7,18,37,.99) 100%)!important;
+  border:1px solid rgba(212,175,106,.38)!important;border-radius:24px!important;
+  box-shadow:0 28px 80px rgba(0,0,0,.6),0 0 0 1px rgba(212,175,106,.08) inset!important;color:#f7f1e4!important
+}
+html body :is(.me-head,.pm-head,.ag-modal-head,.geo-modal-head,.forgot-head){
+  background:linear-gradient(135deg,#08152b 0%,#15315b 58%,#0b1d3a 100%)!important;color:#f7f1e4!important;
+  border-bottom:1px solid rgba(212,175,106,.55)!important;border-radius:22px 22px 0 0!important
+}
+html body :is(.me-head,.pm-head,.ag-modal-head) :is(h3,.me-for,.me-for strong,.ag-modal-by){color:#f1d79c!important}
+html body :is(.member-card,.place-card,.alert-item,.driver-card,.menu-card,.conv-row,.set-card,.plan,.pending-card,.ag-up-item,.role-card,.pending-item){
+  background:linear-gradient(150deg,rgba(20,44,80,.92) 0%,rgba(10,25,50,.94) 100%)!important;
+  border:1px solid rgba(212,175,106,.2)!important;border-radius:17px!important;color:#f7f1e4!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28)!important
+}
+html body :is(.member-card,.place-card,.menu-card,.conv-row,.role-card):hover{
+  border-color:rgba(212,175,106,.65)!important;box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 16px rgba(212,175,106,.12)!important;transform:translateY(-1px)
+}
+html body .member-card.selected{border-color:#d4af6a!important;box-shadow:0 0 0 2px rgba(212,175,106,.28),0 10px 26px rgba(0,0,0,.4)!important}
+html body .m-name{color:#f7f1e4!important}
+html body :is(.m-rel,.badge-sim,.m-sub){color:#b8c6da!important}
+html body .brandbar{background:#08152b!important;border-bottom:1px solid rgba(212,175,106,.28)!important}
+html body .logo-text{color:#f1d79c!important}
+html body .logo-text b{color:#d4af6a!important}
+html body #alwaysVersion,html body #brandVersion{color:#b9a273!important}
+html body #alwaysBrand{background:rgba(8,21,43,.92)!important;border:1px solid rgba(212,175,106,.35)!important;box-shadow:0 10px 28px rgba(0,0,0,.45)!important;border-radius:16px!important}
+html body .alert-ic,html body .alert-item .alert-ic,html body .place-ic,html body .qa .qa-ic{
+  background:rgba(212,175,106,.14)!important;color:#f1d79c!important;border-radius:14px!important;border:1px solid rgba(212,175,106,.22)!important
+}
+html body .quick-actions .qa{background:linear-gradient(155deg,rgba(23,50,90,.95),rgba(10,25,50,.96))!important;border:1px solid rgba(212,175,106,.24)!important;border-radius:18px!important;color:#f7f1e4!important;box-shadow:0 8px 20px rgba(0,0,0,.28)!important}
+
+/* Navigation basse & latérale */
+html body #panel #bottomNav,html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{
+  background:rgba(5,13,29,.97)!important;border-top:1px solid rgba(212,175,106,.35)!important;box-shadow:0 -10px 28px rgba(0,0,0,.45)!important
+}
+html body #bottomNav button{color:#8fa2bc!important}
+html body #bottomNav button.active{color:#f1d79c!important;background:linear-gradient(180deg,rgba(212,175,106,.2),rgba(212,175,106,.06))!important;border-radius:14px!important;box-shadow:inset 0 0 0 1px rgba(212,175,106,.28)!important}
+html body #bottomNav button.active span,html body #bottomNav button.active span svg{color:#f1d79c!important}
+html body #bottomNav #btnNavSos{background:rgba(190,55,65,.18)!important;color:#ff8b93!important;border-radius:14px!important}
+html body #app.map-full #mapNav{background:rgba(7,18,37,.95)!important;border:1px solid rgba(212,175,106,.4)!important;box-shadow:0 12px 32px rgba(0,0,0,.5)!important}
+html body #app.map-full #mapNav button{color:#c8d3e4!important}
+html body #app.map-full #mapNav button.active{background:rgba(212,175,106,.2)!important;color:#f1d79c!important}
+html body #app.map-full #mapNav #btnMapPlus span{color:#f1d79c!important}
+html body .rail-btn{background:rgba(13,32,61,.95)!important;border-color:#d4af6a!important}
+html body .set-side,.set-side-btn{background:rgba(9,22,44,.9)!important;border-color:rgba(212,175,106,.2)!important;color:#c8d3e4!important}
+html body .set-side-btn.active{background:rgba(212,175,106,.18)!important;color:#f1d79c!important;border-color:#d4af6a!important}
+html body .set-premium{background:linear-gradient(135deg,#0d2346,#08152b)!important;border:1px solid #d4af6a!important;color:#f7f1e4!important}
+html body .set-premium-ic{background:rgba(212,175,106,.2)!important;color:#f1d79c!important}
+
+/* Chat, agenda, calendrier, plans */
+html body #chatBox [class*="mine"],html body #chatBox [class*=" me"],html body #chatBox .msg.me{background:linear-gradient(135deg,#a67c36,#d4af6a)!important;color:#08152b!important;border:1px solid rgba(255,232,178,.55)!important;border-radius:16px 16px 4px 16px!important}
+html body #chatBox .msg:not(.me){background:rgba(20,44,80,.94)!important;color:#eef3fb!important;border:1px solid rgba(212,175,106,.22)!important;border-radius:16px 16px 16px 4px!important}
+html body :is(.chat-head,.chat-list-head,.chat-body,#chatBox,.msg-banner,.notif-chip,.notif-prompt){background-color:transparent!important;color:#f7f1e4!important;border-color:rgba(212,175,106,.25)!important}
+html body .ag-topbar,html body .ag-toolbar,html body .ag-side,html body .ag-cal-wrap,html body .ag-weekdays{background:rgba(9,24,48,.92)!important;border-color:rgba(212,175,106,.22)!important;color:#f7f1e4!important}
+html body :is(.ag-modes,.ag-grid)>*{border-color:rgba(212,175,106,.16)!important;color:#e7eef9!important;background-color:transparent!important}
+html body .ag-mode,html body .ag-nav button{border-radius:11px!important;border-color:rgba(212,175,106,.25)!important;color:#b9c7db!important;background:rgba(13,32,61,.7)!important}
+html body .ag-mode.active{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;color:#08152b!important;border-color:#f1d79c!important}
+html body .ag-grid>.today,html body .ag-grid>.selected,html body .ag-grid>.sel{background:rgba(212,175,106,.18)!important;border:1px solid #d4af6a!important;border-radius:12px!important}
+html body .ag-grid .today :is(.ag-num,.ag-daynum,b,span:first-child){color:#fff3d6!important}
+html body .ag-weekdays span{color:#d4af6a!important}
+html body .plan.featured{border:1px solid #d4af6a!important;box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 22px rgba(212,175,106,.12)!important}
+html body .plan-tag{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;color:#08152b!important}
+
+/* Avatars & badges */
+html body .initials-avatar{background:linear-gradient(145deg,#17335d,#0b1d3a)!important;color:#f1d79c!important;border:2px solid #0b1932!important;box-shadow:0 0 0 1.5px #d4af6a,0 4px 12px rgba(0,0,0,.4)!important;font-weight:700!important}
+html body :is(.m-avatar,.me-avatar,.sheet-avatar,.q-avatar,.rail-btn,.pin-avatar){border:2px solid #0b1932!important;box-shadow:0 0 0 1.5px #d4af6a,0 5px 14px rgba(0,0,0,.42)!important}
+html body .pin-avatar{border:2px solid #0b1932!important}
+html body .nav-badge,html body .msg-bubble-badge{background:linear-gradient(135deg,#b98a3f,#f1d79c)!important;color:#08152b!important;border:2px solid #0b1932!important}
+html body .live-dot{background:#f1d79c!important;box-shadow:0 0 0 4px rgba(212,175,106,.2)!important}
+html body :focus-visible{outline:2px solid #d4af6a!important;outline-offset:3px!important}
+
+/* Marque : logo existant conservé, teinté or sur fond ivoire */
+html body :is(#splashLogo,.brand-logo,.auth-logo-img,.am-logo,.pm-logo-img),html body #alwaysBrand img{
+  background:#fffaf0!important;
+  filter:sepia(1) saturate(1.9) hue-rotate(352deg) brightness(1.02) contrast(1.02)!important;
+  border:1px solid rgba(212,175,106,.65)!important;border-radius:14px!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,235,190,.14) inset!important
+}
+html body #splashLogo{padding:12px 20px!important}
+html body .brand-logo{padding:4px 9px!important}
+html body .am-logo,html body .pm-logo-img{padding:3px 7px!important}
+
+/* Démarrage, connexion, bienvenue */
+html body #splash{
+  background:
+    radial-gradient(700px 420px at 50% 32%,rgba(39,84,154,.55) 0%,transparent 65%),
+    radial-gradient(800px 420px at 50% 105%,rgba(201,158,85,.28) 0%,transparent 65%),
+    linear-gradient(165deg,#071326 0%,#050d1d 58%,#0a1830 100%)!important
+}
+html body .splash-orbit-ring{filter:drop-shadow(0 0 6px rgba(212,175,106,.75)) drop-shadow(0 0 12px rgba(241,215,156,.45))!important}
+html body .splash-orbit-ring i{
+  background:conic-gradient(from 0deg,
+    rgba(212,175,106,0) 0deg,rgba(212,175,106,.08) 55deg,rgba(212,175,106,.3) 100deg,
+    rgba(241,215,156,.65) 140deg,#fff6df 168deg,#f1d79c 178.5deg,rgba(212,175,106,0) 181deg,
+    rgba(212,175,106,.08) 235deg,rgba(212,175,106,.3) 280deg,rgba(241,215,156,.65) 320deg,
+    #fff6df 348deg,#f1d79c 358.5deg,rgba(212,175,106,0) 361deg)!important
+}
+html body #authGate{
+  background:
+    radial-gradient(900px 520px at 50% 0%,rgba(37,80,148,.48) 0%,transparent 65%),
+    radial-gradient(800px 480px at 50% 110%,rgba(201,158,85,.24) 0%,transparent 62%),
+    linear-gradient(165deg,#071326 0%,#050d1d 58%,#0a1830 100%)!important
+}
+html body #welcomeModal .welcome-card{
+  background:linear-gradient(160deg,#102345 0%,#07142b 100%)!important;
+  border:1px solid rgba(212,175,106,.65)!important;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 30px rgba(212,175,106,.12)!important;color:#f7f1e4!important
+}
+html body .welcome-img{border:1px solid rgba(212,175,106,.45)!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,.45)!important}
+html body .welcome-text{color:#c7d4e7!important}
+html body .auth-note{color:#e9d8b4!important}
+
+/* Popups Leaflet & petits éléments flottants */
+html body .leaflet-popup-content-wrapper,html body .leaflet-popup-tip{
+  background:linear-gradient(160deg,#12294c,#08162e)!important;color:#f7f1e4!important;
+  border:1px solid rgba(212,175,106,.5)!important;box-shadow:0 14px 34px rgba(0,0,0,.55)!important
+}
+html body .leaflet-popup-content{color:#f7f1e4!important}
+html body .leaflet-popup-content b{color:#f1d79c!important}
+html body .leaflet-container a.leaflet-popup-close-button{color:#f1d79c!important}
+html body :is(#toastBox .toast,.toast,.net-badge){background:rgba(8,21,43,.96)!important;color:#f7f1e4!important;border:1px solid rgba(212,175,106,.4)!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
+html body :is(.form-error,.error-msg){color:#ff9aa2!important}

@@ -3,8 +3,8 @@
   "short_name": "Zely Live",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#2448d8",
-  "theme_color": "#2448d8",
+  "background_color": "#14243b",
+  "theme_color": "#14243b",
   "description": "Localisation familiale temps réel, alertes de lieux, conduite, SOS, historique.",
   "icons": [
     { "src": "zely-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
