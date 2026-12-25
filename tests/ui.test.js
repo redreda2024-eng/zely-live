@@ -6,16 +6,18 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('accueil : barre du bas limitee a Carte, Famille, Messages', () => {
+test('accueil : barre du bas limitee a Carte, Famille, Plus', () => {
   const html = read('index.html');
   const nav = html.match(/<nav id="bottomNav"[\s\S]*?<\/nav>/)[0];
   const labels = [...nav.matchAll(/<\/span>([^<]+)<\/button>/g)].map(m => m[1].trim());
-  assert.deepStrictEqual(labels, ['Carte', 'Famille', 'Messages']);
+  assert.deepStrictEqual(labels, ['Carte', 'Famille', 'Plus']);
+  assert.ok(nav.includes('id="btnNavPlus"'));
+  assert.ok(read('js/app.js').includes("_btnNavPlus.onclick"));
 });
 
-test('accueil : Plus en haut avec Lieux, Agenda, Trajets, Alertes, Reglages', () => {
+test('bouton Plus : ouvre Lieux, Agenda, Trajets, Alertes, Reglages', () => {
   const html = read('index.html');
-  assert.match(html, /id="btnTopMore"/);
+  assert.match(html, /id="moreSheet"/);
   const sheet = html.match(/<div class="modal hidden" id="moreSheet">[\s\S]*?<div class="modal hidden" id="placeMembersModal">/)[0];
   for (const label of ['Lieux', 'Agenda', 'Trajets', 'Alertes', 'Réglages']) {
     assert.ok(sheet.includes('>' + label + '<'), 'section ' + label + ' presente dans Plus');

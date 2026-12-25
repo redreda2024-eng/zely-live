@@ -79,8 +79,12 @@ html body #btnHeaderSettings,html body #btnHeaderBell{display:none!important}
 }
 .top-more-btn:hover{background:#1C39B0!important}
 .top-more-btn svg{width:20px;height:20px}
-#app.map-full:has(#panel .view.active[data-view="accueil"]) .top-more-btn{display:inline-flex!important}
-#app.map-full:has(#panel .view.active:not([data-view="accueil"])) .top-more-btn{display:none!important}
+html body #app.map-full:has(#panel .view.active[data-view="accueil"]) .top-more-btn{display:none!important}
+html body #app.map-full .top-more-btn{display:none!important}
+html body #panel #bottomNav #btnNavPlus,html body #panel #bottomNav #btnNavPlus span,html body #panel #bottomNav #btnNavPlus span svg{color:#2448D8!important}
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav #btnNavPlus,
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav #btnNavPlus span,
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav #btnNavPlus span svg{color:#2448D8!important}
 
 /* ---------- Panneau et fenêtres ---------- */
 html body #panel{background:#FFFFFF!important; border-right:1px solid #E6ECFF!important}
