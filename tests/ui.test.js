@@ -153,6 +153,33 @@ test('navigation simple : virage par virage, voix francaise feminine du telephon
   assert.ok(css.includes('.nav-on'));
 });
 
+test('deconnexion : ecran de connexion au premier plan, token et push coupes', () => {
+  const js = read('js/app.js');
+  const css = read('css/simple.css');
+  assert.ok(css.includes('#authGate:not(.hidden)'));
+  assert.ok(css.includes('html body:has(#authGate:not(.hidden)) #app{display:none!important}'));
+  assert.ok(js.includes("location.replace(location.pathname+'?deconnecte='"));
+  assert.ok(js.includes('sub.unsubscribe()'));
+  assert.ok(js.includes('localStorage.removeItem(LS_TOKEN)'));
+});
+
+test('notifications : pas de doublon push + page, messages hors alertes', () => {
+  const js = read('js/app.js');
+  const sw = read('sw.js');
+  const srv = read('server.js');
+  assert.ok(js.includes('_recentSysNotifs'));
+  assert.ok(js.includes("if(a.type==='msg') return;"));
+  assert.ok(js.includes('_lastPushBanner'));
+  assert.ok(sw.includes("c.visibilityState==='visible'"));
+  assert.ok(sw.includes('if(!visible)'));
+  assert.ok(srv.includes('&from='));
+});
+
+test('appel telephone : lien tel: fiable', () => {
+  const js = read('js/app.js');
+  assert.ok(js.includes("link.href='tel:'+num"));
+});
+
 test('section Avance et retraits SOS / Premium / Life360', () => {
   const html = read('index.html');
   assert.ok(html.includes('id="setSecAdvanced"'));

@@ -980,7 +980,7 @@ async function handleApi(req,res,url){
       pushAlert(me.circleId,'msg','💬 '+msg.name,msg.text,{accountId:me.id,messageId:msg.id});
       saveDB();
       if(webpush){
-        const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages',tag:'zely-'+msg.id});
+        const payload=JSON.stringify({title:'💬 '+msg.name,body:msg.text,url:'/?view=messages&from='+encodeURIComponent(me.id)+'&to='+encodeURIComponent(msg.to||'all'),tag:'zely-'+msg.id});
         // Push aux DESTINATAIRES uniquement : jamais a l'expediteur.
         (DB.accounts||[]).filter(a=>a.circleId===me.circleId&&a.id!==me.id&&(msg.to==='all'||msg.to===a.id)).forEach(a=>{
           (DB.subs[a.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{

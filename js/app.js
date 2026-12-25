@@ -366,9 +366,9 @@ function updateSysNotifStatus(){
   }
 }
 let _msgBannerTimer=null, _msgBannerData=null;
-function showMsgBanner(name,text){
+function showMsgBanner(name,text,key){
   const el=$('#msgBanner'); if(!el) return;
-  _msgBannerData={name:name||'Message',text:String(text||'')};
+  _msgBannerData={name:name||'Message',text:String(text||''),key:key||'all'};
   const t=$('#msgBannerTitle'), b=$('#msgBannerText');
   if(t) t.textContent='💬 '+(name||'Message');
   if(b) b.textContent=String(text||'');
@@ -387,7 +387,13 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('DOMContentLoaded',()=>{
   const el=$('#msgBanner'); const cl=$('#msgBannerClose');
-  if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; el.classList.add('hidden'); switchView('messages'); });
+  const openMsgFromBanner=()=>{
+    if(!el) return; el.classList.add('hidden');
+    const k=(_msgBannerData&&_msgBannerData.key)||'all';
+    switchView('messages');
+    setTimeout(()=>{ try{ openChatWith(k||'all'); }catch(e){} },150);
+  };
+  if(el) el.addEventListener('click',e=>{ if(e.target===cl) return; openMsgFromBanner(); });
   if(cl) cl.addEventListener('click',e=>{ e.stopPropagation(); el.classList.add('hidden'); });
 });
 // Le push recu par le Service Worker est aussi relaye a l'app : banniere immediate en mode normal
@@ -399,17 +405,28 @@ if('serviceWorker' in navigator){
     window._lastPushAt=Date.now();
     try{ refreshPushDiagStatus(); }catch(e){}
     const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
+    let key='all';
+    try{
+      const u=new URL(d.url||'',location.origin); const from=u.searchParams.get('from'), to=u.searchParams.get('to');
+      if(from && (!to || to==='all' || to===state.myAccountId)){ const mm=MEMBERS.find(x=>x.serverId===from); if(mm&&mm.id!=='vous') key=(to&&to!=='all')?mm.id:'all'; }
+    }catch(e){}
+    window._lastPushBanner={sig:(title+'|'+(d.body||'')).toLowerCase(),t:Date.now()};
     messageBeep();
-    showMsgBanner(title,d.body||'');
+    showMsgBanner(title,d.body||'',key);
     toast('💬 '+title, String(d.body||'').slice(0,90));
   });
 }
-function showSysNotif(title, body){
+const _recentSysNotifs={};
+function showSysNotif(title, body, tag, url){
   try{
     if(!('Notification' in window) || Notification.permission!=='granted') return;
+    const key=String(tag||(title+'|'+body));
+    const now=Date.now();
+    if(_recentSysNotifs[key] && now-_recentSysNotifs[key]<20000) return;
+    _recentSysNotifs[key]=now;
     const absIcon=new URL('/zely-icon-192.png',location.origin).href;
-    const n=new Notification(title,{ body:body||'', tag:'zely-page-'+Date.now(), icon:absIcon, badge:absIcon, silent:false, vibrate:[200,100,200], data:{url:'/?view=alertes'} });
-    n.onclick=()=>{ window.focus(); if(typeof switchView==='function') switchView('alertes'); n.close(); };
+    const n=new Notification(title,{ body:body||'', tag:tag||('zely-'+Math.abs(key.split('').reduce((x,c)=>((x<<5)-x+c.charCodeAt(0))|0,0))), icon:absIcon, badge:absIcon, silent:false, vibrate:[200,100,200], data:{url:url||'/?view=alertes'} });
+    n.onclick=()=>{ window.focus(); if(url&&url.includes('view=messages')){ switchView('messages'); } else if(typeof switchView==='function') switchView('alertes'); n.close(); };
   }catch(e){}
 }
 async function enablePushFromGesture(){
@@ -2186,7 +2203,10 @@ function callMemberPhone(m){
     toast('Appeler','Aucun numéro enregistré pour '+escHtml(m.fn||m.name)+'. Ajoutez son numéro dans sa fiche.');
     return;
   }
-  window.location.href='tel:'+num;
+  try{
+    const link=document.createElement('a'); link.href='tel:'+num; link.style.display='none'; link.rel='noopener';
+    document.body.appendChild(link); link.click(); setTimeout(()=>{ try{ link.remove(); }catch(e){} },600);
+  }catch(e){ window.location.href='tel:'+num; }
 }
 const _quickCallBtn=$('#quickCall');
 if(_quickCallBtn) _quickCallBtn.onclick=e=>{ if(e) e.stopPropagation(); const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
@@ -3079,6 +3099,7 @@ async function loadAlertsServer(){
     let added=0;
     alerts.forEach(a=>{
       lastAlertT=Math.max(lastAlertT,a.t||0);
+      if(a.type==='msg') return;
       if(state.alerts.some(x=>x._sid===a.id)) return;
       state.alerts.push({ type:a.type, title:a.title, body:a.body, time:new Date(a.t), reacted:false, _sid:a.id, accountId:a.accountId||null, messageId:a.messageId||null });
       added++;
@@ -3127,12 +3148,17 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
       if(!inMessages){
         state.unreadMsg=(state.unreadMsg||0)+incoming; updateBadge();
         if(_msgBaselineDone){
-          messageBeep();
-          showMsgBanner(lastIncoming.name, lastIncoming.text);
-          showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text);
-          toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
-          const tel=document.querySelector('#toasts .toast:last-child');
-          if(tel) tel.onclick=()=>{ tel.remove(); switchView('messages'); };
+          const sig=(String(lastIncoming.name||'')+'|'+String(lastIncoming.text||'')).toLowerCase();
+          const alreadyPushed=window._lastPushBanner && window._lastPushBanner.sig===sig && (Date.now()-window._lastPushBanner.t)<8000;
+          if(!alreadyPushed){
+            const chatKey=(lastIncoming.to&&lastIncoming.to!=='all')?('m_'+lastIncoming.accountId):'all';
+            messageBeep();
+            showMsgBanner(lastIncoming.name, lastIncoming.text, chatKey);
+            if(document.hidden) showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text, 'msg-'+lastIncoming.id, '/?view=messages&from='+encodeURIComponent(lastIncoming.accountId||'')+'&to='+encodeURIComponent(lastIncoming.to||'all'));
+            toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
+            const tel=document.querySelector('#toasts .toast:last-child');
+            if(tel) tel.onclick=()=>{ tel.remove(); switchView('messages'); setTimeout(()=>{ try{ openChatWith(chatKey); }catch(e){} },150); };
+          }
         }
       }
     }
@@ -3174,7 +3200,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=345',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=347',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3204,7 +3230,20 @@ function enterRealApp(message){
   subscribePush();
   setTimeout(()=>{ try{ updateNotifPrompt(); }catch(e){} },700);
   setTimeout(()=>hideSplash(),600);
-  try{ const v=new URLSearchParams(location.search).get('view'); if(v&&['membres','lieux','messages','historique','agenda','menu','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200); }catch(e){}
+  try{
+    const sp=new URLSearchParams(location.search); const v=sp.get('view');
+    if(v&&['membres','lieux','messages','historique','agenda','menu','alertes','accueil'].includes(v)) setTimeout(()=>switchView(v),1200);
+    const from=sp.get('from'), to=sp.get('to');
+    if(v==='messages' && (from||to)){
+      setTimeout(()=>{
+        try{
+          let key='all';
+          if(to&&to!=='all'&&to===state.myAccountId){ const mm=MEMBERS.find(x=>x.serverId===from); if(mm&&mm.id!=='vous') key=mm.id; }
+          openChatWith(key);
+        }catch(e){}
+      },1700);
+    }
+  }catch(e){}
   setTimeout(()=>{ map.invalidateSize(); },80);
   setTimeout(()=>{ const y=MEMBERS[0]; if(!(y.real||y._addrCentered)) fitFamily(); },900);
   setTimeout(()=>startRealGeo(),500);
@@ -3267,12 +3306,26 @@ function enterApp(message){
   if(message) toast(message[0], message[1]||'');
 }
 function logout(){
-  stopRealSync();
-  if(authToken) apiFetch('/api/auth/logout','POST',{}).catch(()=>{});
+  const oldToken=authToken;
+  try{ stopRealSync(); }catch(e){}
+  try{ if(typeof clearRoute==='function') clearRoute(); }catch(e){}
+  // Couper les notifications push de ce compte sur cet appareil
+  try{
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(sub=>{ if(sub) sub.unsubscribe().catch(()=>{}); }).catch(()=>{});
+    }
+  }catch(e){}
+  try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   setToken(null);
-  state.session=null; saveJSON(LS_SESSION,null);
-  try{ localStorage.removeItem(LS_CHAT); }catch(e){}
-  setTimeout(()=>location.reload(),350);
+  state.session=null;
+  try{
+    localStorage.removeItem(LS_TOKEN); localStorage.removeItem(LS_SESSION); localStorage.removeItem(LS_CHAT);
+    localStorage.removeItem('zely_onboarded_v1'); localStorage.removeItem('zely_notif_dismiss');
+  }catch(e){}
+  try{ document.body.classList.remove('nav-on'); }catch(e){}
+  try{ if(oldToken){ fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{}); } }catch(e){}
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  try{ location.replace(location.pathname+'?deconnecte='+Date.now()); }catch(e){ location.href=location.pathname+'?deconnecte='+Date.now(); }
 }
 function applyDefaultYou(){
   Object.assign(MEMBERS[0], { fn:DEFAULT_YOU.fn, name:DEFAULT_YOU.name, rel:DEFAULT_YOU.rel, photo:null, phone:null, age:null, sexe:null });
