@@ -670,3 +670,80 @@ html body #addMemberModal #provCodeMeta{color:#53638A!important; font-size:16px!
 html body #addMemberModal #amStepCode .row-btns{margin:10px 0!important}
 html body #addMemberModal #amStepCode .ghost-btn{width:100%!important}
 html body #addMemberModal #amStepCode .ghost-btn.wide{background:#2448D8!important; color:#FFFFFF!important; border-color:#2448D8!important}
+
+/* ---------- Lot 4 : Lieux simples, Aujourd'hui, Grand texte, Premiere utilisation ---------- */
+html body .view-head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+html body #btnToday{background:#2448D8!important; color:#FFFFFF!important; border-color:#2448D8!important; font-size:16px!important; padding:0 14px!important}
+
+/* Lieux : modale simple */
+html body #placeModal .modal-card{max-width:540px!important; width:100%!important; padding:20px!important}
+html body #placeModal .modal-card > h3{font-size:26px!important; margin:4px 0 12px!important; padding-right:44px}
+html body #placeModal .field-label{display:flex!important; flex-direction:column!important; gap:6px!important; margin-top:10px!important}
+html body #placeModal .field{width:100%!important}
+html body #placeModal .sheet-close{position:absolute!important; top:12px!important; right:12px!important}
+html body .place-types{display:grid!important; grid-template-columns:1fr 1fr!important; gap:8px!important; margin:0 0 12px!important}
+html body .place-type{
+  min-height:54px!important; border-radius:16px!important; border:2px solid #DCE5FF!important; background:#FFFFFF!important;
+  color:#14204A!important; font-size:17px!important; font-weight:700!important; box-shadow:none!important;
+  display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important;
+}
+html body .place-type.active{background:#2448D8!important; color:#FFFFFF!important; border-color:#2448D8!important}
+html body .place-pos-btns{display:grid!important; grid-template-columns:1fr 1fr!important; gap:10px!important; margin-top:12px!important}
+html body .place-pos-btns .primary-btn,html body .place-pos-btns .ghost-btn{width:100%!important; min-height:56px!important; font-size:17px!important; margin:0!important; padding:0 8px!important}
+html body #btnPlaceMore{margin-top:12px!important; width:100%!important; font-size:16px!important; min-height:48px!important; white-space:normal!important}
+html body #placeMoreOptions{margin-top:10px!important; padding:6px 0 0!important; border-top:1px solid #E6ECFF!important}
+html body #placeMoreOptions.hidden{display:none!important}
+html body #placeMoreOptions .row-btns{display:flex!important; gap:8px!important; flex-wrap:wrap!important}
+html body #placeMoreOptions .check{display:flex!important; align-items:flex-start!important; gap:8px!important; font-size:16px!important; padding:5px 0!important}
+html body .place-save-row{display:flex!important; flex-direction:column!important; gap:10px!important; margin-top:14px!important}
+html body .place-save-row .primary-btn{width:100%!important; min-height:58px!important; font-size:19px!important; margin:0!important}
+html body .place-save-row .ghost-btn{width:100%!important; margin:0!important}
+html body #placeMembers{display:flex!important; flex-direction:column!important; gap:6px!important}
+html body #placeMembers label{display:flex!important; align-items:center!important; gap:8px!important; min-height:44px!important; font-size:16px!important; color:#14204A!important}
+
+/* Aujourd'hui */
+html body #todayModal .modal-card{max-width:540px!important; width:100%!important; padding:18px!important}
+html body .today-head{display:flex!important; align-items:center!important; justify-content:space-between!important; margin-bottom:12px!important}
+html body .today-head h3{margin:0!important; font-size:26px!important}
+html body .today-batt{
+  display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; flex-wrap:wrap!important;
+  background:#FDECEC!important; border:2px solid #F3C4C4!important; border-radius:18px!important; padding:12px 14px!important; margin-bottom:12px!important;
+}
+html body .today-batt div{display:flex!important; flex-direction:column!important; gap:2px!important; min-width:0!important}
+html body .today-batt strong{color:#C81E1E!important; font-size:18px!important}
+html body .today-batt span{color:#7A1A1A!important; font-size:17px!important; font-weight:600!important}
+html body .today-call{background:#C81E1E!important; color:#FFFFFF!important; border:2px solid #C81E1E!important; min-height:50px!important; border-radius:14px!important; padding:0 16px!important; font-size:17px!important; font-weight:700!important}
+html body #todayList{display:flex!important; flex-direction:column!important; gap:8px!important}
+html body .today-item{display:flex!important; align-items:flex-start!important; gap:12px!important; padding:10px 12px!important; border:1px solid #E0E8FF!important; border-radius:14px!important; background:#FFFFFF!important}
+html body .today-item time{flex:0 0 auto!important; color:#2448D8!important; font-size:16px!important; font-weight:700!important; padding-top:1px}
+html body .today-item span{color:#14204A!important; font-size:17px!important; line-height:1.4!important}
+
+/* Premiere utilisation */
+html body #onboardModal .modal-card{max-width:460px!important; width:100%!important; padding:18px!important}
+html body .onboard-head{display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; margin-bottom:10px!important}
+html body .onboard-head h3{margin:0!important; font-size:24px!important}
+html body .onboard-step h4{font-size:23px!important; margin:8px 0 4px!important; color:#14204A!important}
+html body .onboard-num{display:inline-block!important; background:#EEF2FF!important; color:#2448D8!important; border-radius:99px!important; padding:4px 12px!important; font-size:14px!important; font-weight:700!important}
+html body .onboard-step .primary-btn,html body .onboard-step .ghost-btn{width:100%!important; margin-top:10px!important; font-size:18px!important}
+
+/* Grand texte : mémorisé sur l'appareil, sans rien couper */
+html body.big-text{font-size:19px!important}
+html body.big-text :is(.m-name,.q-id strong,.sheet-head h3,.today-head h3,.onboard-head h3,.modal-card h3){font-size:24px!important; line-height:1.25!important}
+html body.big-text .view-head h2,html body.big-text .chat-list-head h3{font-size:31px!important; line-height:1.2!important}
+html body.big-text :is(.hint,.m-status,.m-place,.m-sub,.m-meta,.q-meta,.q-addr,.family-meta .m-battery,.q-batt,.sheet-battery,.today-item span,.today-batt span,.place-type,.place-pos-btns button,#placeMoreOptions .check,#placeMembers label,.set-bigtext .check){font-size:19px!important; line-height:1.45!important}
+html body.big-text :is(.primary-btn,.ghost-btn,.fam-btn,.q-actions button,.sheet-actions button,.more-list button,#quickCall,#quickMsg,#btnAddMemberFromView,#btnPlaceMore,#btnToday,.today-call,.chat-quick-replies button){font-size:19px!important; min-height:60px!important; white-space:normal!important}
+html body.big-text #panel #bottomNav button,html body.big-text #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button{font-size:17px!important; min-height:68px!important}
+html body.big-text #panel #bottomNav button span,html body.big-text #panel #bottomNav button span svg{width:29px!important; height:29px!important}
+html body.big-text #chatBox .msg{font-size:20px!important; max-width:94%!important}
+html body.big-text .chat-quick-replies{grid-template-columns:1fr!important}
+html body.big-text .section-title{font-size:18px!important}
+html body.big-text .m-rel{font-size:16px!important}
+html body.big-text .top-more-btn,html body.big-text #btnLocateMe{font-size:20px!important; min-height:56px!important}
+html body.big-text #settingsModal .check{font-size:19px!important}
+html body.big-text .set-bigtext{margin-top:12px!important; padding-top:10px!important; border-top:1px solid #E6ECFF!important}
+html body.big-text .am-lead{font-size:19px!important}
+html body #setBigText,html body .set-bigtext input[type="checkbox"]{width:24px!important; height:24px!important; min-height:0!important; accent-color:#2448D8!important}
+html body .set-bigtext{margin-top:12px!important; padding-top:10px!important; border-top:1px solid #E6ECFF!important}
+html body .set-bigtext .check{display:flex!important; align-items:center!important; gap:10px!important; font-size:17px!important; font-weight:600!important; color:#14204A!important; min-height:48px!important}
+html body :is(#onboardModal,#todayModal) :is(button.ghost-btn,.icon-btn,.sheet-close){background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; box-shadow:none!important}
+html body :is(#onboardModal,#todayModal) :is(button.ghost-btn,.icon-btn,.sheet-close):hover{background:#EEF2FF!important; border-color:#2448D8!important}

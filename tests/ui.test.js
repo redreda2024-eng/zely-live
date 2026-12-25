@@ -72,6 +72,56 @@ test('ajout d un proche : formulaire simple + contacts conditionnels', () => {
   assert.ok(html.includes('Choisir dans mes contacts'));
 });
 
+test('lieux : Je suis ici / Choisir sur la carte, types simples, Plus de reglages', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  for (const t of ['Maison', 'École', 'Travail', 'Autre']) assert.ok(html.includes(t + '</button>'), t);
+  assert.ok(html.includes('id="btnPlaceHere"'));
+  assert.ok(html.includes('Je suis ici'));
+  assert.ok(html.includes('Choisir sur la carte'));
+  assert.ok(html.includes('id="btnPlaceMore"'));
+  assert.ok(html.includes('id="placeMoreOptions"'));
+  assert.ok(js.includes('_getPlaceType'));
+  assert.ok(js.includes('reverseGeocode(you.pos.lat,you.pos.lng)'));
+});
+
+test('Aujourd hui : acces depuis Alertes, phrases chronologiques, carte batterie faible avec Appeler', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  assert.ok(html.includes('id="btnToday"'));
+  assert.ok(html.includes('id="todayModal"'));
+  assert.ok(html.includes('id="todayBattery"'));
+  assert.ok(js.includes('function renderToday'));
+  assert.ok(js.includes('today-call'));
+  assert.ok(js.includes('callMemberPhone(lowM)'));
+  assert.ok(js.includes('.sort((x,y)=>new Date(x.time)-new Date(y.time))'));
+});
+
+test('Grand texte : interrupteur dans Reglages, memoire appareil, CSS', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  const css = read('css/simple.css');
+  assert.ok(html.includes('id="setBigText"'));
+  assert.ok(js.includes("LS_BIGTEXT='zely_big_text'"));
+  assert.ok(js.includes('applyBigText'));
+  assert.ok(css.includes('.big-text'));
+});
+
+test('Premiere utilisation : 3 etapes avec Passer', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  assert.ok(html.includes('id="onboardModal"'));
+  assert.ok(html.includes('Étape 1 sur 3'));
+  assert.ok(html.includes('Étape 2 sur 3'));
+  assert.ok(html.includes('Étape 3 sur 3'));
+  assert.ok(html.includes('data-onboard-skip'));
+  assert.ok(html.includes('Passer'));
+  assert.ok(js.includes("zely_onboarded_v1"));
+  assert.ok(js.includes('onboardGeo'));
+  assert.ok(js.includes('onboardAdd'));
+  assert.ok(js.includes('onboardHome'));
+});
+
 test('section Avance et retraits SOS / Premium / Life360', () => {
   const html = read('index.html');
   assert.ok(html.includes('id="setSecAdvanced"'));

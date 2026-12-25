@@ -76,6 +76,20 @@ function adultLabel(o){ if(!o) return null; if(o.adult18) return '18+ ans'; if(o
 function saveSettings(){ try{ localStorage.setItem('zely_settings_v1',JSON.stringify(state.settings)); }catch(e){} }
 function loadSettings(){ try{ Object.assign(state.settings, JSON.parse(localStorage.getItem('zely_settings_v1')||'{}')); }catch(e){} }
 loadSettings();
+const LS_BIGTEXT='zely_big_text';
+function applyBigText(on){
+  on=!!on;
+  document.documentElement.classList.toggle('big-text',on);
+  if(document.body) document.body.classList.toggle('big-text',on);
+  const cb=document.getElementById('setBigText'); if(cb) cb.checked=on;
+}
+function initBigText(){
+  let on=false; try{ on=localStorage.getItem(LS_BIGTEXT)==='1'; }catch(e){}
+  applyBigText(on);
+  const cb=document.getElementById('setBigText');
+  if(cb && !cb._bound){ cb._bound=true; cb.addEventListener('change',()=>{ const v=cb.checked; try{ localStorage.setItem(LS_BIGTEXT, v?'1':'0'); }catch(e){} applyBigText(v); }); }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initBigText); else initBigText();
 function fmtTime(d=new Date()){ return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
 function nowLabel(){ return fmtTime(new Date()); }
 function interpolate(a,b,t){ return { lat:a.lat+(b.lat-a.lat)*t, lng:a.lng+(b.lng-a.lng)*t }; }
@@ -779,6 +793,7 @@ function openAlert(a){
 }
 function renderAlerts(){
   const wrap=$('#alertList');
+  try{ renderToday(); }catch(e){}
   const visibleAlerts=state.alerts.filter(a=>a.type!=='sos');
   if(!visibleAlerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
   wrap.innerHTML='';
@@ -1768,7 +1783,36 @@ function fillPlaceMemberChecks(){
     wrap.appendChild(lab);
   });
 }
-$('#btnAddPlace').onclick=()=>{ fillPlaceMemberChecks(); openModal('placeModal'); };
+$('#btnAddPlace').onclick=()=>{ state.placePos=null; state.placeGeo=null; fillPlaceMemberChecks(); const n=$('#placeName'); if(n) n.value=''; const ad=$('#placeAddress'); if(ad) ad.value=''; const ph=$('#placePosHint'); if(ph) ph.textContent='Choisissez où se trouve ce lieu : « Je suis ici » ou « Choisir sur la carte ».'; openModal('placeModal'); };
+(function initPlaceSimple(){
+  const labels={maison:'Maison',ecole:'École',travail:'Travail',autre:''};
+  const icons={maison:'⌂',ecole:'🎓',travail:'💼',autre:'◎'};
+  let ptype='maison';
+  window._getPlaceType=()=>({type:ptype,label:labels[ptype],icon:icons[ptype]});
+  const btns=$$('#placeModal .place-type');
+  btns.forEach(b=>b.onclick=()=>{
+    btns.forEach(x=>x.classList.toggle('active',x===b));
+    ptype=b.dataset.ptype;
+    const inp=$('#placeName');
+    if(inp){ const cur=inp.value.trim(); if(!cur || Object.values(labels).includes(cur)) inp.value=labels[ptype]||''; if(ptype==='autre') inp.focus(); }
+  });
+  const more=$('#btnPlaceMore'), box=$('#placeMoreOptions');
+  if(more&&box) more.onclick=()=>{
+    const open=!box.classList.toggle('hidden');
+    more.setAttribute('aria-expanded',open?'true':'false');
+    more.textContent=open?'Masquer les réglages':'Plus de réglages (adresse, rayon, alertes, proches)';
+  };
+  const here=$('#btnPlaceHere');
+  if(here) here.onclick=async()=>{
+    const you=MEMBERS[0];
+    if(!you||!you.pos){ toast('📍 Ma position','Activez d’abord « Ma position » sur la carte.'); return; }
+    state.placePos={lat:you.pos.lat,lng:you.pos.lng}; state.placeGeo=null;
+    const ph=$('#placePosHint'); if(ph) ph.textContent='Position : ma position actuelle.';
+    const st=$('#placeAddrStatus'); if(st) st.textContent='Position prise depuis « Ma position ».';
+    try{ const text=await reverseGeocode(you.pos.lat,you.pos.lng); if(text){ const ad=$('#placeAddress'); if(ad) ad.value=text; state.placeGeo={text,lat:you.pos.lat,lng:you.pos.lng}; } }catch(e){}
+    toast('📍 Je suis ici','Ce lieu sera placé à votre position.');
+  };
+})();
 // Badge fixe a 1000 m ; le curseur et le champ modifient et enregistrent le rayon
 $('#placeRadius').oninput=e=>{ $('#placeRadiusVal').textContent='1000 m'; const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
 const placeRadiusNumEl=$('#placeRadiusNum');
@@ -1914,7 +1958,8 @@ $('#btnSavePlace').onclick=async()=>{
   const btn=$('#btnSavePlace'); const oldLabel=btn.textContent;
   btn.disabled=true; btn.textContent='Enregistrement…';
   try{
-    const name=$('#placeName').value.trim()||'Nouveau lieu';
+    const _pt=(typeof window._getPlaceType==='function')?window._getPlaceType():{label:'',icon:'◎'};
+    const name=$('#placeName').value.trim()||_pt.label||'Nouveau lieu';
     let pos=state.placePos||{lat:map.getCenter().lat,lng:map.getCenter().lng};
     let address=$('#placeAddress').value.trim()||null;
     const fromPick=state.placeGeo && state.placePos && Math.abs(state.placeGeo.lat-pos.lat)<1e-9 && Math.abs(state.placeGeo.lng-pos.lng)<1e-9;
@@ -1925,12 +1970,13 @@ $('#btnSavePlace').onclick=async()=>{
       address=address||state.placeGeo.text;
     }
     const memberIds=[...document.querySelectorAll('#placeMembers input:checked')].map(i=>i.value);
-    places.push({ id:'p'+Date.now(), name, icon:'◎', lat:pos.lat, lng:pos.lng, address,
+    places.push({ id:'p'+Date.now(), name, icon:_pt.icon||'◎', lat:pos.lat, lng:pos.lng, address,
       radius:+$('#placeRadius').value, arrive:$('#placeArrive').checked, leave:$('#placeLeave').checked,
       noshow:$('#placeNoShow').checked, enabled:true, memberIds: memberIds.length?memberIds:MEMBERS.map(m=>m.id) });
     savePlaces(); drawPlaces(); renderPlaces(); closeModal('placeModal');
     if(pickMarker){ map.removeLayer(pickMarker); pickMarker=null; }
     state.placePos=null; state.placeGeo=null; $('#placeName').value=''; $('#placeAddress').value='';
+    const _po=$('#placeMoreOptions'); if(_po) _po.classList.add('hidden');
     $('#placeAddrStatus').textContent='Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».';
     toast('Lieu créé',`« ${name} »${address?' · '+address.slice(0,60):''} · alertes activées.`);
     for(const k in insidePlace) delete insidePlace[k];
@@ -2042,6 +2088,65 @@ $$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{
   inp.focus();
   try{ inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){}
 });
+
+/* ---------------- Aujourd'hui : evenements reels de la journee ---------------- */
+function memberFromAlert(al){
+  if(!al) return null;
+  if(al.accountId){ const m=MEMBERS.find(x=>x.serverId===al.accountId); if(m) return m; }
+  const txt=String(al.title||'')+' '+String(al.body||'');
+  return MEMBERS.find(x=>x.id!=='vous'&&txt.includes(x.fn||x.name))||null;
+}
+function renderToday(){
+  const list=$('#todayList'), batt=$('#todayBattery'), empty=$('#todayEmpty'); if(!list) return;
+  const now=new Date(); const start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  const todays=state.alerts.filter(al=>al.type!=='sos'&&new Date(al.time).getTime()>=start).sort((x,y)=>new Date(x.time)-new Date(y.time));
+  const lowAlerts=todays.filter(al=>al.type==='battery'||/batterie faible/i.test(String(al.title||'')));
+  let lowM=null, lowVal=null;
+  if(lowAlerts.length){ const al=lowAlerts[lowAlerts.length-1]; lowM=memberFromAlert(al); const mm=String(al.body||'').match(/(\d{1,3})\s*%/); lowVal=mm?+mm[1]:(lowM&&lowM.battery!=null?lowM.battery:null); }
+  if(!lowM){ lowM=MEMBERS.find(m=>m.battery!=null&&m.battery<=20); if(lowM) lowVal=lowM.battery; }
+  if(batt){
+    if(lowM){
+      batt.innerHTML='<div class="today-batt"><div><strong>🔋 Batterie faible</strong><span>'+escHtml(lowM.fn||lowM.name)+(lowVal!=null?' · '+lowVal+' %':'')+'</span></div><button type="button" class="today-call" id="todayCall">📞 Appeler</button></div>';
+      const b=$('#todayCall'); if(b) b.onclick=()=>callMemberPhone(lowM);
+    } else batt.innerHTML='';
+  }
+  const items=todays.filter(al=>['place','leave','battery','drive','perimeter','phoneoff','phoneon','event'].includes(al.type));
+  list.innerHTML=items.map(al=>{
+    const t=new Date(al.time);
+    let title=String(al.title||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();
+    if(al.type==='battery'&&al.body) title+=' — '+String(al.body).split(' · ')[0];
+    else if(al.type==='event'&&al.body) title+=' — '+String(al.body).split(' · ')[0];
+    return '<div class="today-item"><time>'+fmtTime(t)+'</time><span>'+escHtml(title)+'</span></div>';
+  }).join('');
+  if(empty) empty.classList.toggle('hidden', items.length>0);
+}
+const _btnToday=$('#btnToday');
+if(_btnToday) _btnToday.onclick=()=>{ renderToday(); openModal('todayModal'); };
+
+/* ---------------- Premiere utilisation : 3 etapes ---------------- */
+(function initOnboarding(){
+  const LS_ONB='zely_onboarded_v1';
+  let step=1;
+  const modal=$('#onboardModal'); if(!modal) return;
+  const showStep=n=>{ step=n; $$('#onboardModal .onboard-step').forEach(el=>el.classList.toggle('hidden', +el.dataset.step!==n)); };
+  const finish=()=>{ try{ localStorage.setItem(LS_ONB,'1'); }catch(e){} modal.classList.add('hidden'); };
+  const open=()=>{ showStep(1); modal.classList.remove('hidden'); };
+  window._showOnboard=open;
+  const closeBtn=$('#onboardClose'); if(closeBtn) closeBtn.onclick=finish;
+  $$('#onboardModal [data-onboard-skip]').forEach(b=>b.onclick=()=>{ if(step>=3) finish(); else showStep(step+1); });
+  const geo=$('#onboardGeo'); if(geo) geo.onclick=()=>{ try{ if(typeof locateRealNow==='function') locateRealNow(false); }catch(e){} showStep(2); };
+  const add=$('#onboardAdd'); if(add) add.onclick=()=>{ finish(); try{ switchView('membres'); if(typeof resetAddMemberForm==='function') resetAddMemberForm(); openModal('addMemberModal'); }catch(e){} };
+  const home=$('#onboardHome'); if(home) home.onclick=()=>{ finish(); try{ const mb=$('#placeModal .place-type[data-ptype="maison"]'); if(mb) mb.click(); const n=$('#placeName'); if(n&&!n.value) n.value='Maison'; switchView('lieux'); openModal('placeModal'); }catch(e){} };
+  setTimeout(()=>{
+    try{
+      if(localStorage.getItem(LS_ONB)) return;
+      if(!authToken) return;
+      if(document.querySelector('.modal:not(.hidden)')) return;
+      const gate=$('#authGate'); if(gate && getComputedStyle(gate).display!=='none' && !gate.classList.contains('hidden')) return;
+      open();
+    }catch(e){}
+  },2400);
+})();
 
 /* Fiche membre actions */
 function callMemberPhone(m){
@@ -2781,7 +2886,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=330',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=331',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
