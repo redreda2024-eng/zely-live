@@ -90,6 +90,13 @@ function nearestPlaceName(lat,lng){
   for(const p of Object.values(POIS)){ const d=haversine({lat,lng},p); if(d<bd){bd=d;best=p;} }
   return bd<400 ? best : null;
 }
+function placeAFrame(name){
+  const n=String(name||'').toLowerCase();
+  if(n==='maison') return 'À la Maison';
+  if(n.startsWith('écol')||n.startsWith('ecol')) return 'À l’École';
+  if(n==='travail') return 'Au Travail';
+  return 'À '+name;
+}
 let audioCtxShared=null;
 function unlockAudio(){
   try{
@@ -625,7 +632,7 @@ function addrOf(m){
 function posAgeMin(m){ return (m&&m.updatedAt)?Math.max(0,(Date.now()-m.updatedAt)/60000):null; }
 function posAgeText(m){
   if(!m||m.posUnknown) return 'position inconnue';
-  if(!m.real) return 'adresse déclarée · pas de GPS';
+  if(!m.real) return 'position déclarée (sans GPS)';
   const age=posAgeMin(m);
   if(age==null||age<2) return 'à l’instant';
   if(age<60) return 'il y a '+Math.round(age)+' min';
@@ -880,19 +887,21 @@ function quickSelectMember(id){
 function fillQuickMember(m){
   if(!m) m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   const av=$('#quickAvatar'); if(av){ av.innerHTML=avatarInner(m); av.style.setProperty('--c',m.color); }
-  $('#quickName').textContent=m.name;
-  $('#quickStatus').textContent=statusText(m);
+  $('#quickName').textContent=m.fn||m.name;
+  const _near=(m.pos&&!m.posUnknown)?nearestPlaceName(m.pos.lat,m.pos.lng):null;
+  const _lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?m.realAddr:addrOf(m))));
+  $('#quickStatus').textContent=_lieu;
   const battAge=m.batteryAt?Math.max(0,Math.round((Date.now()-m.batteryAt)/60000)):null;
   const battSrc=m.batterySource==='raccourci'?'raccourci':(m.batterySource==='manuel'?'manuel':(m.batterySource==='gps'?'GPS':''));
   const qBatt=$('#quickBattery');
   if(qBatt){
     if(m.battery==null){ qBatt.textContent=''; qBatt.classList.add('hidden'); }
-    else { qBatt.classList.remove('hidden'); qBatt.textContent='🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:''); }
+    else { qBatt.classList.remove('hidden'); const low=m.battery<=20; qBatt.classList.toggle('low',low); qBatt.textContent=low?('Batterie faible · '+m.battery+' %'):('Batterie '+m.battery+' %'); }
     qBatt.title=(m.battery==null)?'':('Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue'));
   }
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
-  $('#quickUpdated').textContent=m.offline?`éteint ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min`:posAgeText(m);
+  $('#quickUpdated').textContent=m.offline?('Position éteinte depuis ~'+Math.max(1,Math.round((m.offlineSec||0)/60))+' min'):('Mise à jour : '+posAgeText(m));
   // Meteo mise en valeur ; jamais de coordonnees GPS ni de libelle "Position GPS".
   let addrLine='';
   if(m.pos && !m.posUnknown){
@@ -1520,7 +1529,7 @@ function switchView(name){
 $$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
-$('#btnMapPlus').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
+const _btnMapPlus=$('#btnMapPlus'); if(_btnMapPlus) _btnMapPlus.onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };
 $('#btnLocateMe').onclick=()=>{
   const you=MEMBERS[0];
@@ -1532,6 +1541,12 @@ $('#menuSettings').onclick=()=>{ applyCircleNames(); openModal('settingsModal');
 $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); };
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
+const _btnTopMore=$('#btnTopMore');
+if(_btnTopMore) _btnTopMore.onclick=e=>{ if(e) e.stopPropagation(); openModal('moreSheet'); };
+$$('#moreSheet [data-more-nav]').forEach(b=>b.onclick=()=>{ closeModal('moreSheet'); switchView(b.dataset.moreNav); });
+const _moreSettings=$('#moreSettings');
+if(_moreSettings) _moreSettings.onclick=()=>{ closeModal('moreSheet'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
+const _moreClose=$('#moreSheet [data-close]');
 // Fermer la fenetre ouverte en touchant/cliquant a l'exterieur
 let _downInsideWindow=false;
 document.addEventListener('pointerdown',e=>{
@@ -2008,6 +2023,18 @@ $$('.reactions-row [data-react]').forEach(b=>b.onclick=()=>{
 });
 
 /* Fiche membre actions */
+function callMemberPhone(m){
+  if(!m) return;
+  if(m.id==='vous'){ toast('Appeler','Choisissez une autre personne de votre famille.'); return; }
+  const num=String(m.phone||'').replace(/[^\d+]/g,'');
+  if(!num){
+    toast('Appeler','Aucun numéro enregistré pour '+escHtml(m.fn||m.name)+'. Ajoutez son numéro dans sa fiche.');
+    return;
+  }
+  window.location.href='tel:'+num;
+}
+const _quickCallBtn=$('#quickCall');
+if(_quickCallBtn) _quickCallBtn.onclick=e=>{ if(e) e.stopPropagation(); const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
 $('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
 $('#quickClose').onclick=()=>{ hideQuickMember(); };
 $('#quickDetails').onclick=()=>{
@@ -2046,7 +2073,7 @@ $('#sheetMsg').onclick=()=>{
   else openChatWith('all');
   $('#chatInput').focus();
 };
-$('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); toast('📞 '+(m?m.fn:''), m&&m.phone?('Appelez le '+m.phone):'Numéro non renseigné pour ce membre.'); };
+$('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
 $('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
 /* Trajets contrôles */
@@ -2733,7 +2760,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=328',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=329',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3628,7 +3655,7 @@ function renderMembersView(){
     m.id,m.name,m.fn,m.rel,m.hiddenFromMe,m.offline,m.paused,m.speed>=40,m.posUnknown,
     m.pos?Math.round(m.pos.lat*1e5)+':'+Math.round(m.pos.lng*1e5):null,
     m.addr||'',m.realAddr||'',m.battery,m.batterySource,typeof m.photo==='string'?m.photo.length:0,
-    m.birthday||'',m.phone||'',m.age,m.sexe||'',m.adult18,!!m.real
+    m.birthday||'',m.phone||'',m.age,m.sexe||'',m.adult18,!!m.real,m.updatedAt||0
   ])]);
   if(sig===_mvSig){ updateWeatherChips(); return; }
   _mvSig=sig;
@@ -3639,27 +3666,37 @@ function renderMembersView(){
     visible++;
     const isYou = m.id==='vous';
     const isDriving = !m.paused && m.speed>=40;
-    const sub=[adultLabel(m), m.sexe||null, m.phone||null].filter(Boolean).join(' · ') || 'Pas de numéro renseigné';
-    const row=document.createElement('div'); row.className='member-card'; row.dataset.memberId=m.id;
+    const _near=(m.pos&&!m.posUnknown)?nearestPlaceName(m.pos.lat,m.pos.lng):null;
+    const lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?m.realAddr:addrOf(m))));
+    const _batt=m.hiddenFromMe?null:m.battery;
+    const battLow=_batt!=null&&_batt<=20;
+    const battLabel=m.hiddenFromMe?'Batterie masquée':(_batt==null?'Batterie inconnue':(battLow?('Batterie faible · '+_batt+' %'):('Batterie '+_batt+' %')));
+    const heure=m.updatedAt?fmtTime(new Date(m.updatedAt)):null;
+    const heureLabel=m.hiddenFromMe?'':(heure?('Mis à jour à '+heure):'Jamais mis à jour');
+    const canCall=!isYou&&!m.hiddenFromMe&&!!String(m.phone||'').replace(/[^\d+]/g,'');
+    const row=document.createElement('div'); row.className='member-card family-card'+(state.selected===m.id?' selected':'')+(battLow?' low-batt':''); row.dataset.memberId=m.id;
     row.innerHTML=`
       <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${m.offline?'off':(m.paused?'still':(m.speed>=40?'driving':''))}"></span></div>
       <div class="m-main">
-        <div class="m-name">${m.name} <span class="m-rel">${isYou?'Vous':m.rel}</span>${m.hiddenFromMe?' <span class="m-hidden-badge">Masqué sur la carte</span>':''}</div>
-        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${m.hiddenFromMe?'Masqué sur la carte — reste modifiable ici':statusText(m)+(m.offline?'':' · '+addrOf(m))}</div>
-        <div class="m-status">${sub}</div>
+        <div class="m-name">${escHtml(m.fn||m.name)}${isYou?'':` <span class="m-rel">${escHtml(m.rel||'')}</span>`}${m.hiddenFromMe?' <span class="m-hidden-badge">Masqué</span>':''}</div>
+        <div class="m-place">${escHtml(lieu)}</div>
+        <div class="m-sub">${escHtml(heureLabel)}</div>
       </div>
-      <div class="m-meta">
-        <span>${m.hiddenFromMe?'masqué':(m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous')}</span>
-        <span class="m-weather" data-weather="${m.id}"></span>
-        <span>${m.hiddenFromMe?'—':battTxt(m)}</span>
-        ${m.hiddenFromMe?'':battBarHtml(m)}
+      <div class="m-meta family-meta">
+        <span class="m-battery${battLow?' low':''}">${escHtml(battLabel)}</span>
+        ${(parent||isYou)?`<button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>`:''}
       </div>
-      ${(parent||isYou)?`<div class="row-actions">
-        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
-      </div>`:''}`;
+      <div class="family-actions">
+        ${isYou?'':`<button type="button" class="fam-btn fam-call${canCall?'':' off'}" data-act="call">📞 Appeler</button>`}
+        <button type="button" class="fam-btn fam-msg" data-act="msg">✉️ Écrire</button>
+      </div>`;
     row.onclick=e=>{ if(e.target.closest('[data-act]')) return; if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
     const editBtn=row.querySelector('[data-act=edit]');
     if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openMemberEditForMember(m); };
+    const callBtn=row.querySelector('[data-act=call]');
+    if(callBtn) callBtn.onclick=e=>{ e.stopPropagation(); callMemberPhone(m); };
+    const msgBtn=row.querySelector('[data-act=msg]');
+    if(msgBtn) msgBtn.onclick=e=>{ e.stopPropagation(); switchView('messages'); if(m.id!=='vous') openChatWith(m.id); else openChatWith('all'); };
     wrap.appendChild(row);
   });
   $('#membersViewCount').textContent=visible;

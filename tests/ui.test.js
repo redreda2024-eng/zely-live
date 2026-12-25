@@ -1,0 +1,57 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+
+test('accueil : barre du bas limitee a Carte, Famille, Messages', () => {
+  const html = read('index.html');
+  const nav = html.match(/<nav id="bottomNav"[\s\S]*?<\/nav>/)[0];
+  const labels = [...nav.matchAll(/<\/span>([^<]+)<\/button>/g)].map(m => m[1].trim());
+  assert.deepStrictEqual(labels, ['Carte', 'Famille', 'Messages']);
+});
+
+test('accueil : Plus en haut avec Lieux, Agenda, Trajets, Alertes, Reglages', () => {
+  const html = read('index.html');
+  assert.match(html, /id="btnTopMore"/);
+  const sheet = html.match(/<div class="modal hidden" id="moreSheet">[\s\S]*?<div class="modal hidden" id="placeMembersModal">/)[0];
+  for (const label of ['Lieux', 'Agenda', 'Trajets', 'Alertes', 'Réglages']) {
+    assert.ok(sheet.includes('>' + label + '<'), 'section ' + label + ' presente dans Plus');
+  }
+});
+
+test('style simple : fond blanc, bleu Majorelle, feuille chargee apres luxe.css', () => {
+  const html = read('index.html');
+  assert.ok(html.indexOf('css/simple.css') > html.indexOf('css/luxe.css'), 'simple.css charge apres luxe.css');
+  const css = read('css/simple.css');
+  assert.ok(css.includes('#2448D8'));
+  assert.ok(css.includes('background:#FFFFFF!important'));
+});
+
+test('fiche personne et famille : Appeler ouvre le telephone, Ecrire est present', () => {
+  const js = read('js/app.js');
+  assert.ok(js.includes("window.location.href='tel:'+num"), 'appel via tel:');
+  const html = read('index.html');
+  assert.ok(html.includes('id="quickCall"'));
+  assert.ok(html.includes('id="quickMsg"'));
+  assert.ok(js.includes('callMemberPhone(m)'), 'bouton Appeler branche sur la fiche');
+  assert.ok(js.includes('data-act="msg"'), 'bouton Ecrire dans la carte Famille');
+});
+
+test('aucun doublon d identifiant dans index.html', () => {
+  const html = read('index.html');
+  const seen = new Map();
+  for (const m of html.matchAll(/id="([^"]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+  const dup = [...seen.entries()].filter(([, n]) => n > 1);
+  assert.deepStrictEqual(dup, []);
+});
+
+test('section Avance et retraits SOS / Premium / Life360', () => {
+  const html = read('index.html');
+  assert.ok(html.includes('id="setSecAdvanced"'));
+  assert.ok(!/id="(qaSos|menuSos|btnNavSos|btnMenuSos|sosModal|premiumModal)"/.test(html));
+  assert.ok(!/Life360/.test(html));
+  assert.ok(!/SOS/.test(html));
+});

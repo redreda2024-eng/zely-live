@@ -1,0 +1,604 @@
+/* Zély Live — Refonte simple (v329)
+   Fond blanc, bleu Majorelle #2448D8, gros boutons, textes lisibles.
+   Feuille chargée après styles.css et luxe.css : elle reprend la main sur le thème. */
+
+:root{
+  --green:#2448D8; --green2:#1C39B0; --mint:#2448D8; --mint2:#3E63F0;
+  --bg:#FFFFFF; --card:#FFFFFF; --ink:#14204A; --muted:#53638A; --line:#DCE5FF;
+  --red:#C81E1E; --amber:#B54708;
+  --lx-emerald:#2448D8; --lx-emerald-2:#1C39B0; --lx-gold:#2448D8; --lx-gold-soft:#9DB2FF;
+  --lx-porcelain:#FFFFFF; --lx-stone:#F3F6FF; --lx-line:#DCE5FF; --lx-ink:#14204A; --lx-mist:#53638A;
+  --grad-brand:linear-gradient(135deg,#2448D8,#3E63F0);
+  --grad-accent:linear-gradient(135deg,#2448D8,#3E63F0);
+  --lx-shadow:0 10px 28px rgba(36,72,216,.12); --lx-shadow-sm:0 4px 14px rgba(36,72,216,.08);
+  --simple-blue:#2448D8; --simple-blue-dark:#1C39B0; --simple-soft:#EEF2FF; --simple-line:#DCE5FF;
+}
+
+html body{
+  background:#FFFFFF!important; color:#14204A!important;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+  font-size:16px!important; letter-spacing:0!important;
+  -webkit-font-smoothing:antialiased;
+}
+html body *{letter-spacing:0!important; font-family:inherit!important;}
+::selection{background:#DCE5FF;color:#14204A}
+
+/* ---------- Titres et textes ---------- */
+html body :is(h1,h2,h3,h4,.view-head h2,.modal-card h3,.auth-step h2,.sheet-head h3,.welcome-title,.plan h4,.plan>strong,.q-id strong,#agMonthLabel,.role-card strong,.chat-head-main strong,.ag-title h2,.chat-list-head h3){
+  color:#14204A!important; font-family:inherit!important; font-weight:800!important; letter-spacing:0!important;
+}
+html body .view-head h2,html body .ag-title h2,html body .chat-list-head h3{font-size:28px!important; line-height:1.2!important}
+html body .section-title{color:#53638A!important; font-size:15px!important; font-weight:700!important; letter-spacing:.02em!important; text-transform:none!important; border-color:#DCE5FF!important}
+html body .section-title .count{background:#2448D8!important; color:#fff!important; border:none!important; font-size:14px!important; padding:2px 9px!important}
+html body :is(.hint,.field-label,.ag-field>span,.muted,.auth-sep,.q-meta,.q-id span,.sheet-head p,.q-sub,.m-sub){color:#53638A!important}
+html body :is(.hint,.modal .hint){font-size:16px!important; line-height:1.5!important}
+html body .field-label,html body :is(.check,label.check,.addr-mode,label.field-label),html body #settingsModal .check,html body .modal .field-label{color:#14204A!important; font-size:16px!important; font-weight:600!important}
+html body .m-status{color:#53638A!important; font-size:16px!important}
+html body .m-status.driving{color:#B54708!important}
+html body .m-status.offline{color:#C81E1E!important}
+html body .m-meta{color:#53638A!important; font-size:16px!important}
+html body .m-rel,html body #panel .m-rel,html body #app #panel .view .m-rel{background:#EEF2FF!important; color:#2448D8!important; font-size:14px!important; font-weight:700!important}
+
+/* ---------- Boutons principaux / secondaires ---------- */
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.me-photo-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new,#btnAddMemberFromView,#quickCall,#quickMsg,.fam-btn){
+  background:#2448D8!important; color:#FFFFFF!important; border:2px solid #2448D8!important;
+  border-radius:16px!important; box-shadow:0 4px 12px rgba(36,72,216,.20)!important;
+  font-weight:700!important; font-size:17px!important; min-height:52px!important;
+  transition:transform .12s ease, background .12s ease;
+}
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.me-photo-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new,#btnAddMemberFromView,#quickCall,#quickMsg,.fam-btn):hover{
+  background:#1C39B0!important; border-color:#1C39B0!important; transform:none!important;
+}
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-remove-btn,.set-logout,.sheet-actions button,.react-btn,.photo-btn,.back-btn,.link-btn){
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #C9D5FF!important;
+  border-radius:14px!important; box-shadow:none!important; font-weight:700!important; font-size:16px!important; min-height:48px!important;
+}
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-remove-btn,.set-logout,.sheet-actions button,.react-btn,.photo-btn,.back-btn,.link-btn):hover{background:#EEF2FF!important; border-color:#2448D8!important}
+html body :is(.danger-btn,.ag-del,.place-del,.m-remove-btn){background:#FFFFFF!important; color:#C81E1E!important; border:2px solid #F3C4C4!important; border-radius:14px!important; box-shadow:none!important}
+html body :is(.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose,#msgBannerClose,#notifPromptClose){
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important;
+  border-radius:50%!important; box-shadow:none!important; width:44px!important; height:44px!important; min-width:44px;
+}
+html body :is(.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose):hover{background:#EEF2FF!important; border-color:#2448D8!important}
+html body button:disabled{opacity:.5}
+html body :focus-visible{outline:3px solid #2448D8!important; outline-offset:2px!important}
+
+/* ---------- Barre du haut / logo / version ---------- */
+html body .brandbar{background:#FFFFFF!important; border-bottom:1px solid #E6ECFF!important}
+html body #alwaysBrand{background:transparent!important; border:none!important; box-shadow:none!important}
+html body #alwaysBrand img{box-shadow:0 2px 10px rgba(36,72,216,.12)!important}
+html body #alwaysVersion,html body #brandVersion,html body .brand-version,html body #alwaysBrand .always-version{
+  color:#2448D8!important; background:#EEF2FF!important; border:1px solid #DCE5FF!important; font-weight:700!important;
+}
+html body #btnHeaderSettings,html body #btnHeaderBell{display:none!important}
+.top-more-btn{
+  display:none!important; position:fixed!important; top:14px!important; right:12px!important; z-index:1450!important;
+  align-items:center; gap:6px; min-height:48px; padding:0 18px;
+  background:#2448D8!important; color:#fff!important; border:2px solid #2448D8!important; border-radius:99px!important;
+  font-size:17px!important; font-weight:700!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
+}
+.top-more-btn:hover{background:#1C39B0!important}
+.top-more-btn svg{width:20px;height:20px}
+#app.map-full:has(#panel .view.active[data-view="accueil"]) .top-more-btn{display:inline-flex!important}
+#app.map-full:has(#panel .view.active:not([data-view="accueil"])) .top-more-btn{display:none!important}
+
+/* ---------- Panneau et fenêtres ---------- */
+html body #panel{background:#FFFFFF!important; border-right:1px solid #E6ECFF!important}
+html body :is(.modal-card,.auth-card,#quickMember,.msg-sheet,#mapPlusMenu){
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-radius:24px!important;
+  box-shadow:0 20px 60px rgba(20,32,74,.18)!important; color:#14204A!important;
+}
+html body .modal{background:rgba(20,32,74,.42)!important; backdrop-filter:blur(3px)}
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-radius:24px!important;
+  box-shadow:0 20px 60px rgba(20,32,74,.18)!important;
+}
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar{background:#FFFFFF!important; border-bottom:1px solid #E6ECFF!important}
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .icon-btn{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important;
+}
+/* Mobile : une section = un écran plein, simple */
+@media(max-width:700px){
+  html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])){
+    top:0!important; left:0!important; right:0!important; bottom:0!important; transform:none!important;
+    width:100%!important; max-width:none!important; height:100dvh!important; max-height:none!important;
+    border:none!important; border-radius:0!important; box-shadow:none!important; overflow:hidden!important;
+  }
+}
+
+/* ---------- Carte et navigation principale ---------- */
+html body #map{filter:none!important}
+html body #app.map-full #mapNav{
+  display:flex!important; position:absolute!important; left:12px!important; bottom:96px!important; z-index:1200!important;
+  background:#FFFFFF!important; border:1px solid #DCE5FF!important; border-radius:99px!important;
+  box-shadow:0 6px 18px rgba(20,32,74,.16)!important; padding:4px!important; gap:4px!important;
+}
+html body #mapNav #btnMapPlus,html body #mapNav #mapPlusMenu{display:none!important}
+html body #app.map-full #mapNav #btnLocateMe,html body #btnLocateMe{
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:8px!important;
+  background:#2448D8!important; color:#fff!important; border:2px solid #2448D8!important; border-radius:99px!important;
+  min-height:48px!important; padding:0 18px!important; font-size:17px!important; font-weight:700!important;
+  box-shadow:0 4px 12px rgba(36,72,216,.25)!important; width:auto!important; height:auto!important;
+}
+html body #btnLocateMe img{display:none!important}
+html body #btnLocateMe svg{width:22px!important; height:22px!important; display:block!important; color:#fff!important}
+html body #btnLocateMe span{display:inline!important}
+html body #app.map-full:has(> #panel .view.active:not([data-view="accueil"])) #mapNav{display:none!important}
+html body #avatarRail{top:108px!important; left:10px!important; gap:10px!important}
+html body .rail-btn{
+  width:58px!important; height:58px!important; background:#FFFFFF!important; border:3px solid #FFFFFF!important;
+  border-radius:50%!important; box-shadow:0 4px 14px rgba(20,32,74,.20)!important; overflow:visible!important;
+}
+html body .rail-btn .rb-batt{background:#2448D8!important; color:#fff!important; border:2px solid #fff!important; font-size:12px!important; font-weight:700!important}
+html body .rail-btn .initials-avatar,html body .m-avatar,html body .q-avatar,html body .sheet-avatar,html body .me-avatar{
+  border:2px solid #FFFFFF!important; box-shadow:0 0 0 2px #DCE5FF!important;
+}
+html body .rail-btn .initials-avatar{background:#2448D8!important; color:#fff!important; border:none!important; box-shadow:none!important; width:100%!important; height:100%!important; font-size:18px!important}
+html body .rail-btn img{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}
+
+/* Barre du bas : Carte · Famille · Messages */
+html body #bottomNav{
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-radius:26px!important;
+  box-shadow:0 8px 26px rgba(20,32,74,.16)!important; padding:6px!important; gap:4px!important;
+  grid-template-columns:repeat(3,1fr)!important; backdrop-filter:none!important;
+}
+html body #bottomNav button{
+  display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:3px!important;
+  min-height:58px!important; padding:6px 4px!important; border:none!important; border-radius:20px!important;
+  background:transparent!important; color:#53638A!important; font-size:15px!important; font-weight:700!important;
+}
+html body #bottomNav button span,html body #bottomNav button span svg{color:#53638A!important; width:26px!important; height:26px!important; display:grid; place-items:center}
+html body #bottomNav button.active{background:#EEF2FF!important; color:#2448D8!important}
+html body #bottomNav button.active span,html body #bottomNav button.active span svg{color:#2448D8!important}
+/* Sur l'accueil, la barre du bas flotte au-dessus de la carte */
+html body #app.map-full #panel:has(.view.active[data-view="accueil"]){pointer-events:none}
+html body #app.map-full #panel:has(.view.active[data-view="accueil"]) #bottomNav{
+  display:grid!important; position:fixed!important; left:50%!important;bottom:14px!important; transform:translateX(-50%)!important;
+  width:min(430px,calc(100vw - 24px))!important; z-index:1400!important; pointer-events:auto!important;
+  padding-bottom:6px!important;
+}
+html body #app.map-full #panel:has(.view.active[data-view="accueil"]) #views{display:none!important}
+
+/* ---------- Fiches personne (rapide + complète) ---------- */
+html body #quickMember,html body #memberSheet{
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-radius:24px!important;
+  box-shadow:0 20px 60px rgba(20,32,74,.22)!important; color:#14204A!important;
+}
+html body #quickMember{padding:18px!important}
+html body .q-id strong{font-size:22px!important; color:#14204A!important}
+html body .q-id span{font-size:17px!important; color:#53638A!important; white-space:normal!important}
+html body .q-meta{font-size:16px!important; color:#53638A!important; gap:8px!important; flex-wrap:wrap!important}
+html body .q-addr{font-size:16px!important; color:#14204A!important}
+html body .q-batt,html body .sheet-battery{
+  background:#EEF2FF!important; color:#2448D8!important; border:1px solid #DCE5FF!important;
+  border-radius:99px!important; font-size:16px!important; font-weight:700!important; padding:6px 12px!important;
+}
+html body .q-batt.low,html body .sheet-battery.low{background:#FDECEC!important; color:#C81E1E!important; border-color:#F3C4C4!important}
+html body .q-actions{display:grid!important; grid-template-columns:1fr 1fr; gap:10px!important; margin-top:14px!important}
+html body .q-actions button{
+  min-height:54px!important; border-radius:16px!important; font-size:17px!important; font-weight:700!important;
+  display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important;
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #C9D5FF!important; box-shadow:none!important;
+}
+html body .q-actions #quickCall,html body .q-actions #quickMsg{background:#2448D8!important; color:#fff!important; border-color:#2448D8!important; box-shadow:0 4px 12px rgba(36,72,216,.22)!important}
+html body .q-actions svg{width:20px!important;height:20px!important}
+html body #quickMember .q-timer{background:#2448D8!important}
+html body .sheet-head h3{font-size:22px!important}
+html body .sheet-head p{font-size:17px!important; white-space:normal!important}
+html body .sheet-addr{font-size:17px!important; color:#14204A!important}
+html body .sheet-grid div,html body .hist-stats>*{
+  background:#F7F9FF!important; border:1px solid #E6ECFF!important; border-radius:16px!important; color:#53638A!important;
+}
+html body .sheet-grid strong,html body .hist-stats b,html body .hist-stats strong{color:#14204A!important; font-size:17px!important}
+html body .sheet-grid span,html body .hist-stats span{color:#53638A!important; font-size:15px!important}
+html body .sheet-actions{display:grid!important; grid-template-columns:1fr 1fr; gap:10px!important}
+html body .sheet-actions button{min-height:54px!important; font-size:17px!important; display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important}
+html body #sheetCall,html body #sheetMsg{background:#2448D8!important; color:#fff!important; border-color:#2448D8!important}
+
+/* ---------- Cartes et listes ---------- */
+html body :is(.member-card,.place-card,.alert-item,.driver-card,.menu-card,.conv-row,.set-card,.plan,.pending-card,.ag-up-item,.role-card){
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-radius:20px!important;
+  box-shadow:0 3px 12px rgba(36,72,216,.06)!important; color:#14204A!important;
+}
+html body :is(.member-card,.place-card,.menu-card,.conv-row):hover{
+  border-color:#B9C8FF!important; box-shadow:0 6px 18px rgba(36,72,216,.10)!important; transform:none!important;
+}
+html body .member-card.selected,html body #membersViewList .member-card.selected{border-color:#2448D8!important; box-shadow:0 0 0 2px rgba(36,72,216,.16)!important}
+html body .m-name{color:#14204A!important; font-size:19px!important; font-weight:800!important}
+html body .m-main{min-width:0}
+html body #membersViewList .member-card,html body .family-card{flex-wrap:wrap!important; row-gap:12px!important; padding:16px!important}
+html body .family-card .m-place{font-size:17px!important; font-weight:600!important; color:#14204A!important; margin-top:2px}
+html body .family-card .m-sub{font-size:15px!important; color:#53638A!important; margin-top:2px}
+html body .family-meta{align-items:flex-end!important; gap:8px!important}
+html body .family-meta .m-battery{font-size:15px!important; font-weight:700!important; color:#2448D8!important; white-space:normal!important; text-align:right}
+html body .family-meta .m-battery.low{color:#C81E1E!important}
+html body .family-card.low-batt{border-color:#F3C4C4!important}
+html body .family-actions{display:flex!important; gap:10px!important; width:100%!important; flex-basis:100%!important}
+html body .fam-btn{flex:1!important; min-height:52px!important; border-radius:16px!important; font-size:17px!important; padding:0 10px!important}
+html body .fam-btn.fam-call.off{background:#FFFFFF!important; color:#7A88AD!important; border-color:#DCE5FF!important; box-shadow:none!important}
+html body .fam-msg{background:#EEF2FF!important; color:#2448D8!important; border-color:#C9D5FF!important; box-shadow:none!important}
+html body .fam-msg:hover{background:#DCE5FF!important}
+html body .member-edit-pen{width:44px!important; height:44px!important; background:#F3F6FF!important; color:#2448D8!important; border:2px solid #DCE5FF!important}
+html body .m-hidden-badge{background:#FDECEC!important; color:#C81E1E!important; border:1px solid #F3C4C4!important; border-radius:99px!important; padding:2px 8px!important; font-size:13px!important}
+html body .add-relative-btn{width:100%!important; margin-top:18px!important}
+html body .batt-bar{height:8px!important; background:#E6ECFF!important}
+html body .batt-bar i{background:#2448D8!important}
+html body .batt-bar i.low{background:#C81E1E!important}
+html body .batt-bar i.mid{background:#B54708!important}
+
+/* ---------- Champs de formulaire ---------- */
+html body :is(.field,#chatInput,.circle-select,.am-prefix-sel,.search-row,.search-box,input[type="text"],input[type="tel"],input[type="password"],input[type="number"],input[type="date"],input[type="email"],input[type="datetime-local"],input[type="time"],select,textarea){
+  background:#FFFFFF!important; border:2px solid #DCE5FF!important; border-radius:14px!important;
+  color:#14204A!important; box-shadow:none!important; font-size:17px!important; min-height:52px!important;
+}
+html body :is(.field,#chatInput,.circle-select,.am-prefix-sel,.search-row,input,select,textarea):focus{
+  border-color:#2448D8!important; box-shadow:0 0 0 3px rgba(36,72,216,.14)!important; outline:none!important;
+}
+html body input::placeholder,html body textarea::placeholder,html body .field::placeholder{color:#8B98BA!important}
+html body .search-row{padding:0 12px!important}
+html body .search-row input{border:none!important; background:transparent!important; box-shadow:none!important; min-height:48px!important}
+html body .check input,html body input[type="checkbox"],html body input[type="radio"]{min-height:0!important; width:22px!important; height:22px!important; accent-color:#2448D8!important}
+
+/* ---------- En-têtes de modales ---------- */
+html body :is(.me-head,.pm-head,.ag-modal-head,.geo-modal-head,.forgot-head){
+  background:#FFFFFF!important; color:#14204A!important; border-bottom:1px solid #E6ECFF!important;
+}
+html body :is(.me-head,.pm-head,.ag-modal-head) :is(h3,.me-for,.me-for strong,.ag-modal-by){color:#14204A!important}
+html body :is(.pm-head-pin,.geo-modal-ic,.forgot-ic,.ag-modal-ic){background:#EEF2FF!important; color:#2448D8!important}
+html body .pm-head-pin svg,html body .geo-modal-ic svg{color:#2448D8!important}
+
+/* ---------- Menu Plus (accueil) ---------- */
+html body #moreSheet .modal-card{padding:16px!important}
+html body .more-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+html body .more-head h3{margin:0;font-size:26px!important}
+html body .more-list{display:flex;flex-direction:column;gap:8px}
+html body .more-list button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;background:#FFFFFF!important;color:#14204A!important;border:2px solid #E0E8FF!important;box-shadow:none!important;font-size:19px!important;padding:0 16px!important}
+html body .more-list button:hover{background:#EEF2FF!important;border-color:#2448D8!important;color:#2448D8!important}
+html body .more-ic{width:36px;height:36px;display:grid;place-items:center;background:#EEF2FF;border-radius:12px;font-size:20px}
+
+/* ---------- Messages ---------- */
+html body #chatBox [class*="mine"],html body #chatBox [class*=" me"],html body #chatBox .msg.me{
+  background:#2448D8!important; color:#FFFFFF!important; border:1px solid #2448D8!important; border-radius:18px 18px 4px 18px!important;
+}
+html body #chatBox .msg:not(.me),html body #chatBox .msg.other{
+  background:#F3F6FF!important; color:#14204A!important; border:1px solid #DCE5FF!important; border-radius:18px 18px 18px 4px!important;
+}
+html body #chatBox .msg.me time,html body #chatBox .msg.me .who,html body #chatBox .msg.me .msg-tools{color:rgba(255,255,255,.85)!important}
+html body #chatBox .msg.other time,html body #chatBox .msg:not(.me) time,html body #chatBox .msg .who{color:#53638A!important}
+html body :is(.chat-head,.chat-list-head,.chat-body,#chatBox,.msg-banner,.notif-chip,.notif-prompt){background-color:transparent!important;color:#14204A!important}
+html body .conv-row{background:#FFFFFF!important}
+html body .conv-name{color:#14204A!important;font-weight:700!important}
+html body .conv-preview{color:#53638A!important}
+html body .conv-meta,html body .conv-chev{color:#2448D8!important}
+html body .conv-badge,html body .nav-badge,html body .msg-bubble-badge{background:#C81E1E!important;color:#fff!important;border:2px solid #fff!important}
+html body #chatView .chat-form input{background:#FFFFFF!important;color:#14204A!important;border:2px solid #DCE5FF!important}
+html body #chatView .chat-form button{background:#2448D8!important;color:#fff!important;border-radius:50%!important}
+html body #chatReplyBar,#msgMenu .msg-sheet{background:#FFFFFF!important;border:1px solid #E0E8FF!important;color:#14204A!important}
+html body #msgMenu .msg-act{color:#14204A!important}
+html body #msgMenu .msg-act.danger{color:#C81E1E!important}
+
+/* ---------- Agenda ---------- */
+html body [data-view="agenda"]{background:#FFFFFF!important;color:#14204A!important;border-radius:0!important}
+html body .ag-topbar,html body .ag-toolbar,html body .ag-side,html body .ag-cal-wrap,html body .ag-weekdays{background:#FFFFFF!important;border-color:#E0E8FF!important;color:#14204A!important}
+html body .ag-weekdays span{color:#53638A!important}
+html body .ag-grid{background:#FFFFFF!important}
+html body .ag-grid>*{background-color:#FFFFFF!important;border-color:#E6ECFF!important;color:#14204A!important}
+html body .ag-cell{background:#FFFFFF!important;border-color:#E6ECFF!important}
+html body .ag-cell:hover{background:#F3F6FF!important}
+html body .ag-cell.other{background:#F7F9FF!important;color:#8B98BA!important}
+html body .ag-cell.other .ag-daynum{color:#8B98BA!important}
+html body .ag-daynum{color:#14204A!important}
+html body .ag-grid>.today,html body .ag-grid>.selected,html body .ag-grid>.sel{background:#EEF2FF!important;border:2px solid #2448D8!important}
+html body .ag-cell.today .ag-daynum,html body .ag-grid .today .ag-daynum{background:#2448D8!important;color:#fff!important}
+html body .ag-mode,html body .ag-nav button{background:#FFFFFF!important;color:#2448D8!important;border:2px solid #DCE5FF!important}
+html body .ag-mode.active{background:#2448D8!important;color:#fff!important;border-color:#2448D8!important}
+html body .ag-title,html body .ag-title h2,html body .ag-nav strong,html body #agMonthLabel,html body .ag-side h3{color:#14204A!important}
+html body .ag-ic,html body .ag-up-date b,html body .ag-more,html body .ag-up-chev{color:#2448D8!important}
+html body .ag-up-main strong{color:#14204A!important}
+html body .ag-up-main small,html body .ag-up-date small,html body .ag-empty{color:#53638A!important}
+html body .ag-chip{background:#EEF2FF!important;border-color:#C9D5FF!important}
+html body .ag-chip b,html body .ag-chip span,html body .ag-chip .ag-chip-by{color:#14204A!important}
+html body .ag-event-creator,html body .ag-up-item{background:#FFFFFF!important;border:1px solid #E0E8FF!important;color:#14204A!important}
+html body .ag-vis-all,html body .ag-vis-member{background:#FFFFFF!important;border:2px solid #DCE5FF!important}
+html body .ag-vis-all:has(input:checked),html body .ag-vis-member:has(input:checked){border-color:#2448D8!important;background:#EEF2FF!important}
+html body .ag-vis-name,html body #agendaEventModal .ag-field,html body #agendaEventModal .ag-field>span,html body .ag-modal-body label{color:#14204A!important}
+html body .ag-field .field,html body .ag-field select,html body .ag-field textarea{background:#FFFFFF!important;color:#14204A!important;border-color:#DCE5FF!important}
+html body .ag-cancel{background:#FFFFFF!important;color:#2448D8!important;border-color:#C9D5FF!important}
+
+/* ---------- Lieux / Alertes / Trajets / Réglages ---------- */
+html body .place-card h4{color:#14204A!important}
+html body .place-card .who{color:#53638A!important}
+html body .place-sep{background:#E0E8FF!important}
+html body .place-ic,html body .alert-ic,html body .alert-item .alert-ic,html body .qa .qa-ic{background:#EEF2FF!important;color:#2448D8!important}
+html body .place-card .place-edit{background:#F3F6FF!important;color:#2448D8!important;border:1px solid #DCE5FF!important}
+html body .place-card .place-del{background:#FDECEC!important;color:#C81E1E!important;border:1px solid #F3C4C4!important}
+html body .alert-item{background:#FFFFFF!important;border:1px solid #E0E8FF!important}
+html body .alert-item strong{color:#14204A!important;font-size:17px!important}
+html body .alert-item p{color:#53638A!important;font-size:16px!important}
+html body .alert-item time{color:#53638A!important;font-size:15px!important}
+html body .driver-head strong,.html body .tl-trip .tl-main b{color:#14204A!important}
+html body .driver-stats div,html body .hist-stats div{background:#F7F9FF!important;border:1px solid #E6ECFF!important}
+html body .hist-days button,.html body .hist-day{background:#FFFFFF!important;border:2px solid #DCE5FF!important;color:#2448D8!important}
+html body .hist-day b{color:#14204A!important}
+html body .hist-days button.active,html body .hist-days button.on,html body .hist-days button.sel,html body .hist-day.active{background:#2448D8!important;border-color:#2448D8!important;color:#fff!important}
+html body .hist-day.active b,html body .hist-day.active span{color:#fff!important}
+html body .hist-hours{color:#14204A!important}
+html body .hist-hour-row label,.html body .hist-hour-grp label{color:#14204A!important;font-size:16px!important}
+html body .hist-hour-summary,html body .hist-hour-val,html body .hist-stats>*,html body .sheet-grid div{color:#2448D8!important}
+html body .hist-hour-summary{background:#2448D8!important}
+html body .hist-hour-summary *{color:#fff!important}
+html body .dual-fill{background:#2448D8!important}
+html body .dual-track{background:#DCE5FF!important}
+html body #histRangeResult .hist-res-btn{background:#FFFFFF!important;border-color:#C9D5FF!important;color:#2448D8!important}
+html body .tl-item{color:#14204A!important;border-bottom:1px solid #E6ECFF!important}
+html body .tl-item time,html body .tl-trip>time{color:#2448D8!important}
+html body .tl-trip .tl-main small,html body .tl-range,html body .tl-empty{color:#53638A!important}
+html body .tl-trip:hover,html body .tl-trip.active{background:#EEF2FF!important}
+html body .hist-trip-detail,#histMapTip{background:#FFFFFF!important;border-color:#DCE5FF!important;color:#14204A!important}
+html body .hist-trip-detail .htd-title,html body .hist-trip-detail .htd-row b,#histMapTip b{color:#14204A!important}
+html body .hist-trip-detail .htd-row{color:#53638A!important}
+html body .set-card,html body .set-green{background:#FFFFFF!important;border:1px solid #E0E8FF!important;border-radius:20px!important;color:#14204A!important}
+html body #settingsModal .set-card h4,.html body .set-side-art strong,html body .set-green h4{color:#14204A!important}
+html body .set-side{background:transparent!important}
+html body .set-side-btn{background:#FFFFFF!important;border:2px solid #E0E8FF!important;color:#2448D8!important;border-radius:14px!important;min-height:48px!important;font-size:16px!important;font-weight:700!important}
+html body .set-side-btn.active{background:#2448D8!important;border-color:#2448D8!important;color:#fff!important}
+html body .set-side-art{background:#F3F6FF!important;border:1px solid #E0E8FF!important;border-radius:18px!important;color:#14204A!important}
+html body .set-side-art span{color:#53638A!important}
+html body .set-rename,html body .set-km-val,html body .set-km-row button{background:#FFFFFF!important;color:#2448D8!important;border:2px solid #C9D5FF!important}
+html body .set-km-scale{color:#53638A!important}
+html body .vis-tab{background:#FFFFFF!important;color:#2448D8!important;border:2px solid #DCE5FF!important}
+html body .vis-tab.active{background:#2448D8!important;color:#fff!important;border-color:#2448D8!important}
+html body .vis-name,html body .pm-radius-label,html body .pm-members-label,html body .pm-fields .field-label{color:#14204A!important}
+html body #memberEditModal .me-vis-grid .me-vis,html body #memberEditModal .me-vis-grid .member-check{background:#FFFFFF!important;border:2px solid #DCE5FF!important;color:#14204A!important}
+html body #memberEditModal .me-vis-grid .member-check:has(input:checked){border-color:#2448D8!important;background:#EEF2FF!important}
+html body .set-green{background:#F7F9FF!important}
+html body .set-green h4{color:#14204A!important}
+html body .qa,html body .quick-actions .qa{background:#FFFFFF!important;border:2px solid #E0E8FF!important;border-radius:18px!important;color:#14204A!important;box-shadow:none!important;font-size:17px!important;min-height:56px!important}
+html body .qa:hover{border-color:#2448D8!important;background:#EEF2FF!important}
+
+/* ---------- Divers : bannière, toasts, popups, onboarding ---------- */
+html body .me-card{background:#2448D8!important;border:none!important;color:#fff!important;border-radius:20px!important}
+html body #bubbleBanner,.html body :is(.auth-note,.geo-consent,.addr-box,.info-note,.hint-box,.prov-box){background:#F7F9FF!important;border:1px solid #DCE5FF!important;color:#14204A!important}
+html body .welcome-card{background:#FFFFFF!important;color:#14204A!important}
+html body .welcome-title,html body .auth-step h2{color:#14204A!important}
+html body .welcome-text,html body .auth-step p,html body .auth-step label,html body .addr-box,html body .addr-box legend,html body .addr-box .check,.html body .auth-note,.html body .geo-consent-title,.html body .geo-consent-text,.html body .geo-consent .check{color:#14204A!important}
+html body .auth-gate{background:#FFFFFF!important}
+html body .leaflet-popup-content-wrapper,html body .leaflet-popup-tip{background:#FFFFFF!important;color:#14204A!important;box-shadow:0 6px 20px rgba(20,32,74,.18)!important}
+html body .leaflet-popup-content{color:#14204A!important}
+html body .leaflet-popup-content b{color:#2448D8!important}
+html body .leaflet-container a.leaflet-popup-close-button{color:#2448D8!important}
+html body .leaflet-control-zoom a{background:#FFFFFF!important;color:#2448D8!important;border-color:#DCE5FF!important}
+html body .leaflet-control-attribution{background:rgba(255,255,255,.85)!important;color:#53638A!important}
+html body .leaflet-control-attribution a{color:#2448D8!important}
+html body :is(.toast,.net-badge,.notif-chip,.notif-prompt,.msg-banner){
+  background:#FFFFFF!important;color:#14204A!important;border:1px solid #DCE5FF!important;
+  border-radius:16px!important;box-shadow:0 8px 24px rgba(20,32,74,.16)!important;font-size:16px!important;
+}
+html body :is(.toast,.net-badge,.notif-chip,.notif-prompt,.msg-banner) :is(b,span,small){color:#14204A!important}
+html body :is(.form-error,.error-msg){color:#C81E1E!important}
+html body .msg-bubble-txt{font-size:15px!important}
+html body #msgBubbleBtn{background:#FFFFFF!important;color:#2448D8!important;border:2px solid #DCE5FF!important;box-shadow:0 4px 14px rgba(20,32,74,.14)!important}
+html body #msgBubbleBtn .msg-bubble-txt{color:#2448D8!important}
+html body #msgBubbleBtn svg{color:#2448D8!important}
+html body #btnMapBell{background:#FFFFFF!important;color:#2448D8!important;border:2px solid #DCE5FF!important;border-radius:50%!important}
+html body #btnMapBell svg{color:#2448D8!important}
+html body .bd-item{background:#FFFFFF!important;border:1px solid #E0E8FF!important;border-radius:16px!important;color:#14204A!important}
+html body .pending-card{background:#FFFFFF!important}
+html body #toastBox .toast{color:#14204A!important}
+
+/* ---------- Priorité renforcée contre les anciens thèmes (styles.css / luxe.css) ---------- */
+html body #panel #bottomNav,html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav{
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-top:1px solid #E0E8FF!important;
+  border-radius:26px!important; box-shadow:0 8px 26px rgba(20,32,74,.16)!important; backdrop-filter:none!important;
+  padding:6px!important; gap:4px!important; grid-template-columns:repeat(3,1fr)!important;
+}
+html body #panel #bottomNav button,html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button{
+  display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:3px!important;
+  min-height:58px!important; padding:6px 4px!important; border:none!important; border-radius:20px!important;
+  background:transparent!important; color:#53638A!important; font-size:15px!important; font-weight:700!important;
+  box-shadow:none!important;
+}
+html body #panel #bottomNav button span,html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button span{
+  width:26px!important; height:26px!important; border-radius:0!important; background:transparent!important;
+  color:#53638A!important; display:grid!important; place-items:center!important; font-size:15px!important;
+}
+html body #panel #bottomNav button span svg,html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button span svg{
+  width:26px!important; height:26px!important; color:#53638A!important;
+}
+html body #panel #bottomNav button.active,html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button.active{
+  background:#EEF2FF!important; color:#2448D8!important; box-shadow:none!important; border-radius:20px!important;
+}
+html body #panel #bottomNav button.active span,html body #panel #bottomNav button.active span svg,
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button.active span,
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) #bottomNav button.active span svg{
+  background:transparent!important; color:#2448D8!important;
+}
+html body #app.map-full:has(#panel .view.active[data-view="accueil"]) #netBadge{
+  bottom:auto!important; top:72px!important; left:auto!important; right:12px!important;
+}
+html body #app #mapwrap #netBadge,html body #app #mapwrap #btnMapBell,html body #app #mapwrap #msgBubbleBtn{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important;
+  box-shadow:0 4px 14px rgba(20,32,74,.14)!important; border-radius:99px!important;
+}
+html body #app #mapwrap #btnMapBell{border-radius:50%!important}
+html body #app #mapwrap #netBadge svg,html body #app #mapwrap #btnMapBell svg,html body #app #mapwrap #msgBubbleBtn svg{color:#2448D8!important}
+html body #app #mapwrap #msgBubbleBtn .msg-bubble-txt{color:#2448D8!important}
+html body #app #toasts .toast,html body #toasts .toast,html body #toastBox .toast{
+  background:#FFFFFF!important; color:#14204A!important; border:1px solid #DCE5FF!important;
+  border-left:5px solid #2448D8!important; border-radius:16px!important; box-shadow:0 8px 24px rgba(20,32,74,.16)!important;
+}
+html body #app #toasts .toast *,html body #toasts .toast *{color:#14204A!important}
+html body #app.map-full #panel:has(.view.active[data-view="accueil"]) #bottomNav{
+  display:grid!important; position:fixed!important; left:50%!important; right:auto!important;
+  bottom:14px!important; top:auto!important; transform:translateX(-50%)!important;
+  width:min(430px,calc(100vw - 24px))!important; z-index:1400!important; pointer-events:auto!important;
+  border-radius:26px!important; padding:6px!important; padding-bottom:6px!important;
+}
+html body #panel .top-more-btn,html body #app .top-more-btn,html body #btnTopMore{
+  color:#FFFFFF!important; background:#2448D8!important; border:2px solid #2448D8!important;
+}
+html body #panel .top-more-btn svg,html body #app .top-more-btn svg{color:#FFFFFF!important; stroke:currentColor!important}
+
+/* Même sélecteur que luxe.css (ligne 206), chargé après : les fenêtres et modales restent blanches */
+html body :is(.modal-card,.auth-card,#memberSheet,#quickMember,.msg-sheet,#mapPlusMenu,#app.map-full #panel:has(.view.active:not([data-view="accueil"]))){
+  background:#FFFFFF!important; border:1px solid #E0E8FF!important; border-radius:24px!important;
+  box-shadow:0 20px 60px rgba(20,32,74,.18)!important; color:#14204A!important;
+}
+html body .modal .modal-card.more-card{padding:16px!important}
+html body .modal .more-card .more-head h3{color:#14204A!important; font-size:26px!important}
+html body .modal .more-card .more-list{display:flex!important; flex-direction:column!important; gap:8px!important}
+html body .modal .more-card .more-list button{
+  display:flex!important; align-items:center!important; justify-content:flex-start!important; gap:12px!important;
+  width:100%!important; min-height:56px!important; padding:0 16px!important;
+  background:#FFFFFF!important; color:#14204A!important; border:2px solid #E0E8FF!important;
+  border-radius:16px!important; box-shadow:none!important; font-size:19px!important; font-weight:700!important;
+}
+html body .modal .more-card .more-list button:hover{background:#EEF2FF!important; color:#2448D8!important; border-color:#2448D8!important}
+html body .modal .more-card .more-list button .more-ic{background:#EEF2FF!important; color:#2448D8!important; border-radius:12px!important}
+
+/* Vue Ma famille : cartes blanches, titres bleus/gris, boutons en-tête */
+html body #membersViewList .member-card,html body #membersViewList .member-card.family-card{
+  background:#FFFFFF!important; background-image:none!important; border:1px solid #E0E8FF!important;
+  border-radius:20px!important; box-shadow:0 3px 12px rgba(36,72,216,.07)!important;
+}
+html body #membersViewList .member-card:hover,html body #membersViewList .member-card.selected{
+  border-color:#2448D8!important; box-shadow:0 0 0 2px rgba(36,72,216,.14)!important;
+}
+html body #membersViewList .member-card.low-batt{border-color:#F3C4C4!important}
+html body #app #panel .view .section-title{color:#53638A!important; font-size:15px!important; text-transform:none!important; letter-spacing:.02em!important}
+html body #app #panel .view .section-title .count{background:#2448D8!important; color:#FFFFFF!important; border:none!important}
+html body #app #panel .brandbar .icon-btn,html body #app #panel .brandbar #btnHeaderBell,html body #app #panel .brandbar #btnHeaderSettings{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; border-radius:50%!important;
+  width:46px!important; height:46px!important; place-items:center!important; box-shadow:none!important;
+}
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar .icon-btn,
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar #btnHeaderBell,
+html body #app.map-full #panel:has(.view.active:not([data-view="accueil"])) .brandbar #btnHeaderSettings{display:grid!important; visibility:visible!important}
+html body #app.map-full #panel:has(.view.active[data-view="accueil"]) .brandbar .icon-btn{display:none!important}
+html body #app #panel .brandbar .icon-btn svg,html body #app #panel .brandbar #btnHeaderBell svg,html body #app #panel .brandbar #btnHeaderSettings svg{
+  color:#2448D8!important; width:22px!important; height:22px!important;
+}
+html body #app #panel .brandbar #btnCloseWindow{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; box-shadow:none!important;
+}
+html body #btnCloseWindow{background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; box-shadow:none!important}
+html body #app #panel .brandbar #btnCloseWindow svg{color:#2448D8!important}
+html body #membersViewList .member-edit-pen{background:#F3F6FF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; border-radius:50%!important; box-shadow:none!important}
+html body #membersViewList .member-edit-pen svg{color:#2448D8!important}
+
+/* Fiche rapide : au-dessus de la barre du bas, boutons bleus bien lisibles */
+html body #quickMember{
+  left:50%!important; right:auto!important; bottom:96px!important; top:auto!important;
+  transform:translateX(-50%)!important; width:min(430px,calc(100vw - 24px))!important;
+  max-height:calc(100dvh - 140px)!important; overflow-y:auto!important; z-index:1500!important; margin:0!important;
+}
+html body #quickMember .q-head{padding-right:46px!important; position:relative!important; align-items:center!important}
+html body #quickMember .q-close{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important;
+  width:40px!important; height:40px!important; border-radius:50%!important; box-shadow:none!important;
+}
+html body #quickMember .q-actions{grid-template-columns:1fr 1fr!important; gap:10px!important}
+html body #quickMember .q-actions #quickCall,html body #quickMember .q-actions #quickMsg{
+  background:#2448D8!important; color:#FFFFFF!important; border:2px solid #2448D8!important;
+  min-height:56px!important; border-radius:16px!important; font-size:18px!important; font-weight:700!important;
+  box-shadow:0 4px 12px rgba(36,72,216,.22)!important;
+}
+html body #quickMember .q-actions #quickDetails,html body #quickMember .q-actions #quickPos{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #C9D5FF!important;
+  min-height:48px!important; border-radius:14px!important; font-size:16px!important; font-weight:700!important;
+  box-shadow:none!important;
+}
+html body #quickMember .q-batt{background:#EEF2FF!important; color:#2448D8!important; border:1px solid #DCE5FF!important}
+html body #quickMember .q-batt.low{background:#FDECEC!important; color:#C81E1E!important; border-color:#F3C4C4!important}
+html body #quickMember .q-id strong,html body #quickMember .q-id span{color:#14204A!important}
+html body #quickMember .q-id span{color:#53638A!important}
+
+/* Boutons secondaires et croix : blancs, bleus, jamais bleu nuit/or (même spécificité que luxe, chargé après) */
+html body :is(#app,#moreSheet,#placeMembersModal,#placeModal,#placeSearchModal,#bubbleModal,#shareModal,#addMemberModal,#newChatModal,#forwardModal,#newCodeModal,#settingsModal,#agendaEventModal,#memberEditModal,#welcomeModal,#geoConsentModal,#forgotModal,#resetApproveModal,#familyNameModal,#renameModal,#renameMemberModal,#authGate,#welcomeModal,#gcModal) :is(button.ghost-btn,button.ag-cancel,button.pm-locate,button.me-remove-btn,button.set-logout,.sheet-actions button,.react-btn,button.icon-btn,.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,.back-btn,.link-btn){
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #D9E2FF!important; box-shadow:none!important;
+}
+html body :is(#app,#moreSheet,#placeMembersModal,#placeModal,#placeSearchModal,#bubbleModal,#shareModal,#addMemberModal,#newChatModal,#forwardModal,#newCodeModal,#settingsModal,#agendaEventModal,#memberEditModal,#welcomeModal,#geoConsentModal,#forgotModal,#resetApproveModal,#familyNameModal,#renameModal,#renameMemberModal,#authGate,#gcModal) :is(button.ghost-btn,button.ag-cancel,button.pm-locate,button.me-remove-btn,button.set-logout,.sheet-actions button,.react-btn,button.icon-btn,.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,.back-btn,.link-btn):hover{
+  background:#EEF2FF!important; border-color:#2448D8!important; color:#1C39B0!important;
+}
+html body #memberSheet .sheet-actions #sheetCall,html body #memberSheet .sheet-actions #sheetMsg{
+  background:#2448D8!important; color:#FFFFFF!important; border-color:#2448D8!important;
+}
+html body #quickMember button.q-close{
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important; box-shadow:none!important;
+  width:40px!important; height:40px!important; border-radius:50%!important;
+}
+/* Interrupteurs des Réglages : garder la forme de bascule (42 x 24) */
+html body #settingsModal .check{font-size:16px!important; line-height:1.35!important; align-items:flex-start!important; margin:2px 0!important; padding:6px 0!important}
+html body #settingsModal .check input{
+  appearance:none!important; -webkit-appearance:none!important; width:44px!important; height:26px!important; min-height:0!important;
+  border-radius:99px!important; border:none!important; background:#C9D5FF!important; margin:1px 0 0!important; flex:0 0 auto!important;
+  position:relative!important; accent-color:auto!important;
+}
+html body #settingsModal .check input::after{content:''!important; position:absolute!important; top:3px!important; left:3px!important; width:20px!important; height:20px!important; border-radius:50%!important; background:#FFFFFF!important; box-shadow:0 1px 3px rgba(0,0,0,.25)!important}
+html body #settingsModal .check input:checked{background:#2448D8!important}
+html body #settingsModal .check input:checked::after{left:21px!important}
+
+/* Messages (style simple ; le contenu sera retravaillé au lot 3) */
+html body #app #panel .view[data-view="messages"] .chat-list-head h3{color:#14204A!important; font-size:26px!important}
+html body #app #panel .view[data-view="messages"] .clh-ic{color:#2448D8!important}
+html body #app #panel .view[data-view="messages"] .clh-new,html body #app #panel .view[data-view="messages"] .clh-new:hover{
+  background:#2448D8!important; color:#FFFFFF!important; border:2px solid #2448D8!important; box-shadow:0 4px 12px rgba(36,72,216,.2)!important;
+  border-radius:16px!important; min-height:48px!important; font-size:16px!important; font-weight:700!important;
+}
+html body #app #panel .view[data-view="messages"] .conv-row,html body #app #panel .view[data-view="messages"] .conv-row.has-unread{
+  background:#FFFFFF!important; background-image:none!important; border:1px solid #E0E8FF!important; border-left:1px solid #E0E8FF!important; border-radius:20px!important;
+  box-shadow:0 3px 12px rgba(36,72,216,.06)!important; color:#14204A!important;
+}
+html body #app #panel .view[data-view="messages"] .conv-row:hover{background:#EEF2FF!important; border-color:#C9D5FF!important}
+html body #app #panel .view[data-view="messages"] .conv-name{color:#14204A!important; font-size:18px!important; font-weight:800!important}
+html body #app #panel .view[data-view="messages"] .conv-preview{color:#53638A!important; font-size:16px!important}
+html body #app #panel .view[data-view="messages"] .conv-meta,html body #app #panel .view[data-view="messages"] .conv-chev{color:#2448D8!important; font-size:15px!important}
+html body #app #panel .view[data-view="messages"] .conv-badge{background:#C81E1E!important; color:#FFFFFF!important; border:2px solid #FFFFFF!important}
+html body #chatView .chat-head{background:#FFFFFF!important; border-bottom:1px solid #E6ECFF!important}
+html body #chatView .chat-head-main strong{color:#14204A!important; font-size:19px!important}
+html body #chatView .chat-head-main span{color:#53638A!important; font-size:15px!important}
+html body #chatView .icon-btn{background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important}
+html body #chatBox .msg.me{background:#2448D8!important; background-image:none!important; color:#FFFFFF!important; border:1px solid #2448D8!important}
+html body #chatBox .msg.other,html body #chatBox .msg:not(.me){background:#F3F6FF!important; background-image:none!important; color:#14204A!important; border:1px solid #DCE5FF!important}
+html body #chatBox .msg.other time,html body #chatBox .msg:not(.me) time,html body #chatBox .msg.other .who,html body #chatBox .msg:not(.me) .who{color:#53638A!important}
+html body #chatBox .msg.me time,html body #chatBox .msg.me .who{color:rgba(255,255,255,.85)!important}
+html body #chatView .chat-form input{background:#FFFFFF!important; color:#14204A!important; border:2px solid #DCE5FF!important}
+html body #chatView .chat-form button{background:#2448D8!important; background-image:none!important; color:#FFFFFF!important; border:2px solid #2448D8!important}
+html body #chatReplyBar{background:#F3F6FF!important; border:1px solid #DCE5FF!important; color:#14204A!important}
+html body #chatReplyBar .crb-main{color:#14204A!important}
+html body #chatReplyBar .crb-main b{color:#2448D8!important}
+
+/* Textes d'aide et libellés : gris bleu lisible partout */
+html body #app #panel .view .hint,html body .modal .hint,html body #app #panel .view .muted{color:#53638A!important; font-size:16px!important; line-height:1.5!important}
+html body #app #panel .view .field-label,html body .modal .field-label{color:#14204A!important; font-size:16px!important; font-weight:600!important}
+html body #app #panel .view .badge-sim{background:#EEF2FF!important; color:#2448D8!important; border:1px solid #DCE5FF!important; font-size:14px!important}
+html body #app.map-full:has(#panel .view.active:not([data-view="accueil"])) #alwaysBrand{display:none!important}
+html body #app #panel .view[data-view="messages"] .chat-list-head{flex-wrap:wrap!important; gap:10px!important}
+html body #app #panel .view[data-view="messages"] .clh-new{white-space:nowrap!important; padding:0 16px!important}
+
+/* Agenda / Trajets : derniers restes de bleu nuit et d'or */
+html body .ag-modes{background:#EEF2FF!important; border:2px solid #DCE5FF!important; box-shadow:none!important; border-radius:16px!important}
+html body .ag-side h3 svg,html body .ag-side h3 .lx{color:#2448D8!important}
+html body #app #panel .hist-day,html body #app #panel .hist-days button{
+  background:#FFFFFF!important; background-image:none!important; border:2px solid #DCE5FF!important; color:#2448D8!important; box-shadow:none!important;
+}
+html body #app #panel .hist-day b,html body #app #panel .hist-days button b{color:#14204A!important}
+html body #app #panel .hist-day.active,html body #app #panel .hist-days button.active{
+  background:#2448D8!important; background-image:none!important; border-color:#2448D8!important; color:#FFFFFF!important;
+}
+html body #app #panel .hist-day.active b,html body #app #panel .hist-days button.active b{color:#FFFFFF!important}
+html body .hist-hours .hist-hour-val,html body .hist-dual-line .hist-hour-val,html body #app #panel .hist-hour-val{
+  background:#EEF2FF!important; border:1px solid #DCE5FF!important; color:#2448D8!important;
+}
+html body .hist-hours .hist-hour-summary,html body #app #panel .hist-hour-summary{
+  background:#2448D8!important; background-image:none!important; color:#FFFFFF!important; border:1px solid #2448D8!important;
+}
+html body .hist-hours .hist-hour-summary *,html body #app #panel .hist-hour-summary *{color:#FFFFFF!important}
+html body .dual-range input[type="range"]::-webkit-slider-thumb{background:#2448D8!important; border:3px solid #FFFFFF!important; box-shadow:0 0 0 2px #2448D8!important}
+html body .hist-trip-detail{background:#FFFFFF!important; background-image:none!important; border:2px solid #DCE5FF!important; color:#14204A!important}
+html body .hist-trip-detail .htd-title{color:#14204A!important}
+html body .hist-trip-detail .htd-row{color:#53638A!important}
+html body .hist-trip-detail .htd-row b{color:#14204A!important}
+html body #app #panel .tl-item time,html body #app #panel .tl-trip>time{color:#2448D8!important}
+html body #app #panel .tl-trip .tl-main b{color:#14204A!important}
+html body #app #panel .view[data-view="historique"] #histTime{color:#53638A!important; font-weight:600!important}
