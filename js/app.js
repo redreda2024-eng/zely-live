@@ -1620,6 +1620,8 @@ if(_btnTopMore) _btnTopMore.onclick=e=>{ if(e) e.stopPropagation(); openModal('m
 const _btnNavPlus=$('#btnNavPlus');
 if(_btnNavPlus) _btnNavPlus.onclick=e=>{ if(e) e.stopPropagation(); openModal('moreSheet'); };
 $$('#moreSheet [data-more-nav]').forEach(b=>b.onclick=()=>{ closeModal('moreSheet'); switchView(b.dataset.moreNav); });
+const _homeSet=$('#btnHomeSettings');
+if(_homeSet) _homeSet.onclick=()=>{ applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 const _moreSettings=$('#moreSettings');
 if(_moreSettings) _moreSettings.onclick=()=>{ closeModal('moreSheet'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 const _moreClose=$('#moreSheet [data-close]');
@@ -3200,7 +3202,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=347',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=348',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
