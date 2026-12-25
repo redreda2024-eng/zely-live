@@ -444,3 +444,27 @@ html body .leaflet-control-zoom a{background:#0d2142!important;color:#f1d79c!imp
 html body .leaflet-control-attribution{background:rgba(5,13,29,.8)!important;color:#b9c7db!important}
 html body .leaflet-control-attribution a{color:#f1d79c!important}
 html body #map{filter:saturate(.82) contrast(1.02) brightness(.97)}
+
+/* ============================================================
+   RESTAURATION v324 : dimensions des icônes SVG (règles de
+   layout reprises de l'ancienne couche vif.css, sans couleurs).
+   Sans elles, les <svg class="lx"> sans taille explicite
+   s'affichent en très grand (ex. bouton « Ajouter un événement »).
+   ============================================================ */
+svg.lx{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.24em;margin-right:.45em;flex:0 0 auto}
+html body :is(.msg-ic,.qa-ic,.menu-ic,.mp-ic) svg.lx, html body #chatForm button svg.lx, html body #btnChatBack svg.lx{margin:0}
+html body :is(.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#msgBannerClose,#notifPromptClose) svg.lx{margin:0;width:17px;height:17px;vertical-align:middle}
+html body .icon-btn svg, html body #btnHeaderBell svg{width:20px;height:20px}
+html body .icon-btn svg.lx{margin:0}
+html body #btnHeaderBell, html body #btnHeaderSettings{width:42px!important;height:42px!important;display:grid!important;place-items:center!important;padding:0!important}
+html body :is(.pm-head-pin,.geo-modal-ic,.forgot-ic,.ag-modal-ic) svg{margin:0;width:22px;height:22px}
+html body .qa .qa-ic svg{margin:0}
+html body .set-side-btn svg.lx{margin-right:.3em}
+html body .set-premium-ic svg{margin:0;width:30px;height:30px}
+html body :is(.notif-prompt-ic,.msg-banner-ic,.notif-chip-ic) svg{margin:0}
+html body #chatForm button{width:48px;border-radius:50%!important}
+html body #chatForm button svg{margin:0}
+html body .ag-nav button{border-radius:50%!important}
+html body .ag-mode{border-radius:10px!important}
+html body #panel #views #histRangeOk{position:static!important;display:block;margin:10px 0 4px auto;transform:none!important;min-width:96px}
+html body #mapNav #mapPlusMenu button svg, html body .menu-card svg{flex:0 0 auto}
