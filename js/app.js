@@ -548,6 +548,8 @@ function homeCenter(){
   const p=places.find(isHomePlace);
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
 }
+// Cercle visuel d'une personne (soi ou membre) : 10 m. Le cercle d'un lieu garde exactement le rayon du curseur.
+const PERSON_CIRCLE_RADIUS_M=10;
 let perimeterCircle=null; const perimeterInside={};
 function perimeterLim(){
   const hp=places.find(isHomePlace);
@@ -930,9 +932,9 @@ function syncMarkers(){
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
     }
-    // Cercle de précision GPS (position réelle uniquement)
+    // Cercle de position d'une personne : reduit et fixe a 10 m (la precision GPS reelle reste inchangee dans les donnees)
     if(m.real && m.geoAccuracy!=null && +m.geoAccuracy>0){
-      const r=Math.max(1,+m.geoAccuracy); // minimum reel : 1 m
+      const r=PERSON_CIRCLE_RADIUS_M;
       if(!accCircles[m.id]){ accCircles[m.id]=L.circle([m.pos.lat,m.pos.lng],{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
       else { accCircles[m.id].setLatLng([m.pos.lat,m.pos.lng]); accCircles[m.id].setRadius(r); }
     } else if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
@@ -2276,8 +2278,8 @@ function applyRealFix(pos){
     checkDrivingEvents(you);
     if(devBattery!=null) you.battery=devBattery;
     if(!geoCircle){
-      geoCircle=L.circle([lat,lng],{radius:Math.max(1,acc),color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
-    } else { geoCircle.setLatLng([lat,lng]).setRadius(Math.max(1,acc)); }
+      geoCircle=L.circle([lat,lng],{radius:PERSON_CIRCLE_RADIUS_M,color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
+    } else { geoCircle.setLatLng([lat,lng]).setRadius(PERSON_CIRCLE_RADIUS_M); }
     if(geoFirstFix){
       geoFirstFix=false;
       map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
@@ -2735,7 +2737,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=322',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=323',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

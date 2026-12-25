@@ -20,17 +20,17 @@ html body .section-title{color:#26384d!important;border-color:#e5dfd3!important;
 html body .section-title .count{color:#a98a53!important}
 html body :is(.field-label,.ag-field>span,.hint){color:#78818b!important}
 html body button{font-weight:600;letter-spacing:.01em}
-html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new){
- background:linear-gradient(135deg,#14243b,#263d59)!important;color:#fffefa!important;border:1px solid #14243b!important;border-radius:12px!important;
- box-shadow:0 6px 16px rgba(20,36,59,.16)!important;font-weight:700!important;min-height:45px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.me-photo-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new){
+ background:linear-gradient(135deg,#14243b,#263d59)!important;color:#fffefa!important;border-color:#14243b!important;
+ box-shadow:0 6px 16px rgba(20,36,59,.16)!important;font-weight:700!important;transition:transform .18s ease,box-shadow .18s ease,background .18s ease
 }
-html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new):hover{
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.me-photo-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new):hover{
  background:linear-gradient(135deg,#263d59,#344d69)!important;border-color:#b99a62!important;box-shadow:0 9px 20px rgba(20,36,59,.2)!important;transform:translateY(-1px)
 }
-html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-photo-btn,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn){
- background:#fffefa!important;color:#26384d!important;border:1px solid #e1d9ca!important;border-radius:12px!important;box-shadow:none!important
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn){
+ background:#fffefa!important;color:#26384d!important;border-color:#e1d9ca!important;box-shadow:none!important
 }
-html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-photo-btn,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn):hover{border-color:#b99a62!important;background:#f8f4eb!important}
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn):hover{border-color:#b99a62!important;background:#f8f4eb!important}
 html body :is(.danger-btn,#btnConfirmSos){border-radius:12px!important;box-shadow:0 6px 16px rgba(180,45,55,.14)!important}
 html body :is(.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose,#msgBannerClose,#notifPromptClose){
  border:1px solid #e5dfd3!important;background:#fffefa!important;color:#26384d!important;box-shadow:0 3px 10px rgba(20,36,59,.05)!important
@@ -176,19 +176,19 @@ html body :is(.field-label,.ag-field>span,.hint,.muted,.welcome-text,.auth-sep){
 html body :is(.acctPassword,.check,.addr-mode,label.check,label.field-label){color:#dbe4f2}
 
 /* Boutons : or sur bleu nuit */
-html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new){
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.me-photo-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new){
   background:linear-gradient(135deg,#a67c36 0%,#d8b16a 42%,#f5dfa9 64%,#b8893e 100%)!important;
-  color:#08152b!important;border:1px solid rgba(255,232,178,.7)!important;border-radius:14px!important;
+  color:#08152b!important;border-color:rgba(255,232,178,.7)!important;
   box-shadow:0 10px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.35)!important;font-weight:800!important;
 }
-html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new):hover{
+html body :is(.primary-btn,.auth-login-btn,.ag-add-btn,.ag-save,.pm-save,.am-gen-btn,.me-photo-btn,.set-premium-btn,#btnSaveSettings,#gcAccept,#welcomeOk,#quickDetails,#chatForm button,#histRangeOk,#btnPlayHist,.clh-new):hover{
   background:linear-gradient(135deg,#b98a3f 0%,#e8c680 45%,#fbe9bd 68%,#c99a4d 100%)!important;
   border-color:#f3dba3!important;box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 18px rgba(212,175,106,.25)!important;transform:translateY(-1px)
 }
-html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-photo-btn,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn,.link-btn,.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose,#msgBannerClose,#notifPromptClose){
-  background:rgba(13,32,61,.9)!important;color:#f1d79c!important;border:1px solid rgba(212,175,106,.35)!important;border-radius:13px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn,.link-btn,.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose,#msgBannerClose,#notifPromptClose){
+  background:rgba(13,32,61,.9)!important;color:#f1d79c!important;border-color:rgba(212,175,106,.35)!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important
 }
-html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-photo-btn,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn):hover{border-color:#d4af6a!important;background:rgba(24,50,90,.95)!important;color:#fff3d6!important}
+html body :is(.ghost-btn,.ag-cancel,.pm-locate,.me-remove-btn,.set-logout,.sheet-actions button,.q-actions button:not(#quickDetails),.react-btn,.photo-btn):hover{border-color:#d4af6a!important;background:rgba(24,50,90,.95)!important;color:#fff3d6!important}
 html body #btnSettings{background:linear-gradient(145deg,#14305a,#0a1830)!important;border:1px solid rgba(212,175,106,.4)!important;color:#f1d79c!important;box-shadow:0 7px 18px rgba(0,0,0,.4)!important}
 html body #btnSettings svg,html body #btnHeaderSettings svg{color:#f1d79c!important}
 
@@ -273,10 +273,10 @@ html body .nav-badge,html body .msg-bubble-badge{background:linear-gradient(135d
 html body .live-dot{background:#f1d79c!important;box-shadow:0 0 0 4px rgba(212,175,106,.2)!important}
 html body :focus-visible{outline:2px solid #d4af6a!important;outline-offset:3px!important}
 
-/* Marque : logo existant conservé, teinté or sur fond ivoire */
+/* Marque : logo original Zely Live restauré (couleurs d'origine, sans filtre doré) sur fond clair */
 html body :is(#splashLogo,.brand-logo,.auth-logo-img,.am-logo,.pm-logo-img),html body #alwaysBrand img{
-  background:#fffaf0!important;
-  filter:sepia(1) saturate(1.9) hue-rotate(352deg) brightness(1.02) contrast(1.02)!important;
+  background:#fff!important;
+  filter:none!important;
   border:1px solid rgba(212,175,106,.65)!important;border-radius:14px!important;
   box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,235,190,.14) inset!important
 }
@@ -323,3 +323,124 @@ html body .leaflet-popup-content b{color:#f1d79c!important}
 html body .leaflet-container a.leaflet-popup-close-button{color:#f1d79c!important}
 html body :is(#toastBox .toast,.toast,.net-badge){background:rgba(8,21,43,.96)!important;color:#f7f1e4!important;border:1px solid rgba(212,175,106,.4)!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
 html body :is(.form-error,.error-msg){color:#ff9aa2!important}
+
+/* ============================================================
+   CORRECTIFS v323 : tailles des boutons d'origine + lisibilité
+   complète de l'agenda et des écrans secondaires.
+   ============================================================ */
+/* Boutons : dimensions, paddings, rayons et min-height d'origine (styles.css).
+   On ne surcharge plus aucune taille : seul l'habillage couleur du thème s'applique. */
+html body :is(.icon-btn,.sheet-close,.q-close,.geo-modal-x,.welcome-x,.me-close,#btnCloseWindow,#mpClose,#msgBannerClose,#notifPromptClose){
+  border-radius:50%!important;
+}
+html body #btnHeaderBell{width:42px!important;height:42px!important}
+
+/* Agenda : fonds sombres, textes clairs, contrastes or */
+html body [data-view="agenda"]{background:linear-gradient(180deg,#08162e 0%,#0a1b36 100%)!important;border-radius:0 0 24px 24px!important;color:#f7f1e4!important}
+html body .ag-topbar,html body .ag-toolbar,html body .ag-side,html body .ag-cal-wrap,html body .ag-weekdays{
+  background:rgba(9,24,48,.92)!important;border-color:rgba(212,175,106,.28)!important;color:#f7f1e4!important;box-shadow:none!important
+}
+html body .ag-cal-wrap{border:1px solid rgba(212,175,106,.28)!important;border-radius:18px!important;overflow:hidden!important;background:#0a1932!important}
+html body .ag-weekdays{background:#0f2445!important;border-bottom:1px solid rgba(212,175,106,.3)!important}
+html body .ag-weekdays span{color:#f1d79c!important;font-weight:800!important}
+html body .ag-side{background:rgba(11,27,54,.95)!important;border:1px solid rgba(212,175,106,.26)!important;border-radius:18px!important}
+html body .ag-title,html body .ag-title h2,html body .ag-nav strong,html body #agMonthLabel{color:#f7f1e4!important}
+html body .ag-title h2{color:#f1d79c!important}
+html body .ag-nav strong{color:#f7f1e4!important;font-weight:800!important}
+html body .ag-ic{background:rgba(212,175,106,.16)!important;color:#f1d79c!important;border:1px solid rgba(212,175,106,.3)!important}
+html body .ag-modes{background:#0b1c39!important;border:1px solid rgba(212,175,106,.26)!important;box-shadow:none!important}
+html body .ag-mode{background:rgba(13,32,61,.8)!important;color:#c7d4e7!important;border:0!important;box-shadow:none!important}
+html body .ag-mode.active{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;color:#08152b!important;border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.3)!important}
+html body .ag-nav button{background:rgba(13,32,61,.9)!important;color:#f1d79c!important;border:1.5px solid rgba(212,175,106,.45)!important;box-shadow:none!important}
+html body .ag-nav button:hover{background:rgba(212,175,106,.2)!important;color:#fff3d6!important}
+html body .ag-grid{background:#0a1932!important}
+html body .ag-grid>*{background-color:#0c1f3d!important;border-color:rgba(212,175,106,.16)!important;color:#f7f1e4!important}
+html body .ag-cell{background:#0c1f3d!important;border-right:1px solid rgba(212,175,106,.14)!important;border-bottom:1px solid rgba(212,175,106,.14)!important;color:#f7f1e4!important}
+html body .ag-cell:hover{background:#132b50!important}
+html body .ag-cell.other{background:#081730!important;color:#7284a1!important}
+html body .ag-cell.other .ag-daynum{color:#7284a1!important}
+html body .ag-daynum{color:#f7f1e4!important;font-weight:800!important}
+html body .ag-cell.today .ag-daynum,html body .ag-grid .today .ag-daynum{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;color:#08152b!important;box-shadow:0 4px 10px rgba(0,0,0,.35)!important}
+html body .ag-grid>.today,html body .ag-grid>.selected,html body .ag-grid>.sel{background:rgba(212,175,106,.14)!important;border:1px solid rgba(212,175,106,.55)!important}
+html body .ag-chip{
+  background:color-mix(in srgb,var(--ec,#d4af6a) 28%,#0a1932)!important;color:#fff8e8!important;
+  border-left:3px solid var(--ec,#d4af6a)!important;border-radius:7px!important;font-weight:700!important
+}
+html body .ag-chip b,html body .ag-chip span,html body .ag-chip .ag-chip-by{color:#fff8e8!important}
+html body .ag-chip.bday{color:#ffe9b8!important}
+html body .ag-more{color:#f1d79c!important}
+html body .ag-side h3{color:#f1d79c!important;font-weight:800!important}
+html body .ag-side .ag-up-list{background:transparent!important}
+html body .ag-up-item{
+  background:linear-gradient(150deg,rgba(20,44,80,.96),rgba(9,24,48,.98))!important;
+  border:1px solid rgba(212,175,106,.24)!important;border-left:4px solid var(--ec,#d4af6a)!important;
+  color:#f7f1e4!important;border-radius:13px!important;box-shadow:none!important
+}
+html body .ag-up-date{border-right:1px solid rgba(212,175,106,.22)!important}
+html body .ag-up-date b{color:#f1d79c!important}
+html body .ag-up-date small{color:#b9c7db!important}
+html body .ag-up-main strong{color:#f7f1e4!important}
+html body .ag-up-main small{color:#b9c7db!important}
+html body .ag-up-chev{color:#d4af6a!important}
+html body .ag-up-item.bday .ag-up-main strong{color:#ffe9b8!important}
+html body .ag-empty{color:#b9c7db!important}
+html body .ag-event-creator{background:rgba(12,29,56,.92)!important;border:1px solid rgba(212,175,106,.3)!important;color:#f7f1e4!important}
+html body #agendaEventModal .ag-field,html body #agendaEventModal .ag-field>span,html body .ag-modal-body label{color:#dbe4f2!important}
+html body #agendaEventModal .ag-field .field,html body .ag-field .field,html body .ag-field select,html body .ag-field textarea{
+  background:rgba(7,18,37,.9)!important;border:1.5px solid rgba(212,175,106,.3)!important;color:#f7f1e4!important;font-weight:600!important
+}
+html body .ag-vis-all,html body .ag-vis-member{background:rgba(7,18,37,.85)!important;border:1.5px solid rgba(212,175,106,.28)!important;color:#f7f1e4!important}
+html body .ag-vis-all:has(input:checked),html body .ag-vis-member:has(input:checked){border-color:#d4af6a!important;background:rgba(212,175,106,.18)!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important}
+html body .ag-vis-name{color:#f7f1e4!important}
+html body .ag-color{border:3px solid #0b1c39!important;box-shadow:0 0 0 1.5px rgba(212,175,106,.5)!important}
+html body .ag-color.active{box-shadow:0 0 0 2.5px #f1d79c,0 0 0 5px rgba(212,175,106,.25)!important}
+html body .ag-cancel{background:rgba(13,32,61,.9)!important;color:#f1d79c!important;border:1px solid rgba(212,175,106,.4)!important}
+html body .ag-save{background:linear-gradient(135deg,#a67c36,#f1d79c)!important;color:#08152b!important;border:1px solid #f1d79c!important}
+html body .ag-del{background:rgba(160,35,48,.22)!important;color:#ff9aa2!important;border:1px solid rgba(255,120,130,.45)!important}
+html body .ag-modal-card.ag-readonly .ag-field input:disabled,html body .ag-modal-card.ag-readonly .ag-field select:disabled{
+  opacity:1!important;color:#f7f1e4!important;-webkit-text-fill-color:#f7f1e4!important;background:rgba(7,18,37,.72)!important
+}
+
+/* Historique, paramètres, rôles, fiches : contraste garanti */
+html body .hist-days button{background:rgba(13,32,61,.85)!important;border:1px solid rgba(212,175,106,.24)!important;color:#c7d4e7!important;box-shadow:none!important}
+html body .hist-days button.active,html body .hist-days button.on,html body .hist-days button.sel{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;border-color:#f1d79c!important;color:#08152b!important}
+html body .hist-days button:is(.active,.on,.sel) *{color:#08152b!important}
+html body .hist-hour-summary,html body .hist-hour-val,html body .hist-stats>*,html body .sheet-grid div,html body .driver-stats div{
+  background:rgba(13,32,61,.85)!important;border:1px solid rgba(212,175,106,.18)!important;border-radius:12px!important;color:#f7f1e4!important
+}
+html body .hist-stats b,html body .hist-stats strong,html body .sheet-grid strong{color:#f1d79c!important}
+html body .dual-fill{background:linear-gradient(90deg,#b48a45,#f1d79c)!important}
+html body .hist-hour-summary *,html body .sheet-grid span,html body .driver-stats span{color:#b9c7db!important}
+html body .set-side-btn{background:rgba(9,22,44,.9)!important;border:1px solid rgba(212,175,106,.22)!important;color:#c7d4e7!important;box-shadow:none!important}
+html body .set-side-btn.active{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;border-color:#f1d79c!important;color:#08152b!important}
+html body .set-side-art strong,html body #settingsModal .set-card h4,html body #memberEditModal .me-vis h4,html body .set-premium-txt strong{color:#f1d79c!important}
+html body .set-km-row button{background:rgba(13,32,61,.85)!important;border:1px solid rgba(212,175,106,.28)!important;color:#f7f1e4!important}
+html body .set-green,.html body .set-card{background:linear-gradient(150deg,rgba(20,44,80,.92),rgba(10,25,50,.95))!important}
+html body .menu-card{background:linear-gradient(150deg,rgba(20,44,80,.96),rgba(10,25,50,.97))!important;color:#f7f1e4!important;border:1px solid rgba(212,175,106,.24)!important}
+html body .menu-ic,html body .mp-ic{background:rgba(212,175,106,.14)!important;color:#f1d79c!important;border-radius:50%!important}
+html body .mp-chev,html body .menu-chev{color:#d4af6a!important}
+html body .menu-sos,html body #mapPlusMenu .mp-sos{color:#ff9aa2!important;border-color:rgba(255,120,130,.4)!important}
+html body .menu-sos .menu-ic,html body .mp-sos .mp-ic{background:rgba(190,55,65,.28)!important;color:#ff9aa2!important}
+html body .role-card{color:#f7f1e4!important}
+html body .plan{color:#f7f1e4!important}
+html body .plan h4,html body .plan>strong{color:#f1d79c!important}
+html body .plan li,html body .plan p,html body .role-card p,html body .role-card small{color:#c7d4e7!important}
+html body .prov-box{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f7f1e4!important}
+html body .prov-box strong{color:#f1d79c!important}
+html body .me-card{background:linear-gradient(150deg,#17335d,#0a1932)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f7f1e4!important}
+html body .q-meta,html body .q-id span,html body .sheet-head p{color:#b9c7db!important}
+html body .q-batt,html body .sheet-battery{background:rgba(13,32,61,.85)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f1d79c!important}
+html body :is(.back-btn,.link-btn){color:#f1d79c!important;background:transparent!important}
+html body .auth-step h2{color:#f1d79c!important}
+html body .auth-step p,html body .auth-step label,html body .addr-box,html body .addr-box legend,html body .addr-box .check{color:#dbe4f2!important}
+html body .photo-preview{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.4)!important;color:#f1d79c!important}
+html body .search-row{background:rgba(7,18,37,.85)!important;border:1px solid rgba(212,175,106,.28)!important}
+html body .search-row input{background:transparent!important;border:none!important;box-shadow:none!important;color:#f7f1e4!important}
+html body .modal{background:rgba(2,8,18,.62)!important;backdrop-filter:blur(8px)}
+html body .notif-chip,html body .notif-prompt,html body .msg-banner{background:rgba(9,24,48,.96)!important;border:1px solid rgba(212,175,106,.4)!important;color:#f7f1e4!important}
+html body :is(.notif-chip,.notif-prompt,.msg-banner) :is(b,small,span){color:#f7f1e4!important}
+html body #notifStateChip{background:rgba(9,24,48,.92)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f7f1e4!important}
+html body .leaflet-control-zoom a{background:#0d2142!important;color:#f1d79c!important;border-color:rgba(212,175,106,.35)!important}
+html body .leaflet-control-attribution{background:rgba(5,13,29,.8)!important;color:#b9c7db!important}
+html body .leaflet-control-attribution a{color:#f1d79c!important}
+html body #map{filter:saturate(.82) contrast(1.02) brightness(.97)}
