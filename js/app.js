@@ -2212,6 +2212,197 @@ $('#quickPos').onclick=async()=>{
     toast('⌖ Position demandée à '+m.fn,'Dès qu’il ouvre Zely Live, sa position actuelle sera envoyée. En attendant, la carte montre sa dernière position ('+posAgeText(m)+').');
   }catch(e){ toast('Demande impossible', e.message||'Seul le Parent peut demander une position.'); }
 };
+/* ---------------- Itinéraire + navigation simple (virage par virage, voix du téléphone) ---------------- */
+let navState=null, navVoice=null, navVoicesBound=false;
+function navPickFrenchVoice(){
+  try{
+    if(!('speechSynthesis' in window)) return null;
+    const vs=speechSynthesis.getVoices()||[];
+    const fr=vs.filter(v=>/^fr/i.test(v.lang||''));
+    if(!fr.length) return null;
+    const female=/amelie|amélie|audrey|denise|celine|céline|marie|julie|hortense|virginie|charlotte|claire|isabelle|sandrine|corinne|sophie|aurelie|aurélie|lea|léa|google français|google francais|samantha/i;
+    const male=/thomas|paul|guillaume|henri|nicolas|yann|claude|daniel|male|homme/i;
+    return fr.find(v=>female.test(v.name||'')&&!male.test(v.name||'')) || fr.find(v=>!male.test(v.name||'')) || fr[0];
+  }catch(e){ return null; }
+}
+function navBindVoices(){
+  if(navVoicesBound) return; navVoicesBound=true;
+  try{ if('speechSynthesis' in window){ navVoice=navPickFrenchVoice(); speechSynthesis.onvoiceschanged=()=>{ navVoice=navPickFrenchVoice(); }; } }catch(e){}
+}
+function navSpeak(text, force){
+  if(!navState || (!navState.voiceOn && !force)) return;
+  if(!('speechSynthesis' in window)) return;
+  try{
+    navBindVoices();
+    const u=new SpeechSynthesisUtterance(text);
+    if(!navVoice) navVoice=navPickFrenchVoice();
+    if(navVoice) u.voice=navVoice;
+    u.lang=(navVoice&&navVoice.lang)||'fr-FR'; u.rate=1.0; u.pitch=1.05; u.volume=1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+function navArrowFor(st){
+  const t=st.type, md=st.modifier||'';
+  if(t==='arrive') return '⚑';
+  if(t==='roundabout'||t==='rotary'||t==='roundabout turn') return '↻';
+  if(md==='uturn') return '↩';
+  if(md==='left'||md==='sharp left') return '↰';
+  if(md==='slight left') return '↖';
+  if(md==='right'||md==='sharp right') return '↱';
+  if(md==='slight right') return '↗';
+  return '↑';
+}
+function navInstructionFor(st){
+  const t=st.type||'', md=st.modifier||'', name=st.name||'';
+  const on=name?(' sur '+name):'';
+  if(t==='depart') return 'Partez'+(name?' sur '+name:'');
+  if(t==='arrive') return 'Vous êtes arrivé à destination';
+  if(t==='roundabout'||t==='rotary'||t==='roundabout turn'){ const ex=st.exit?(' la '+(st.exit)+'e sortie'):' la sortie'; return 'Au rond-point, prenez'+ex+(name?' vers '+name:''); }
+  if(md==='uturn') return 'Faites demi-tour'+(name?(' et prenez'+on):'');
+  const dir = md==='left'?'à gauche':md==='right'?'à droite':md==='sharp left'?'fortement à gauche':md==='sharp right'?'fortement à droite':md==='slight left'?'légèrement à gauche':md==='slight right'?'légèrement à droite':md==='straight'?'tout droit':'';
+  if(t==='turn'||t==='end of road'||t==='fork'||t==='merge'||t==='ramp'||t==='on ramp'||t==='off ramp'){
+    if(t==='fork'||t==='merge'||t==='on ramp'||t==='off ramp') return 'Restez '+(md==='left'||md==='slight left'?'à gauche':md==='right'||md==='slight right'?'à droite':dir||'sur la voie')+on;
+    return (dir?('Tournez '+dir):'Continuez')+on;
+  }
+  if(t==='new name'||t==='continue'||t==='notification') return 'Continuez'+on;
+  return (dir?('Tournez '+dir):'Continuez')+on;
+}
+function navComputeCum(coords){
+  const cum=[0];
+  for(let i=1;i<coords.length;i++) cum.push(cum[i-1]+haversine({lat:coords[i-1][0],lng:coords[i-1][1]},{lat:coords[i][0],lng:coords[i][1]}));
+  return cum;
+}
+function navProject(pos){
+  const ns=navState; if(!ns||!ns.coords||ns.coords.length<2) return null;
+  const R=6371000, lat0=pos.lat*Math.PI/180, kx=Math.cos(lat0)*Math.PI/180*R, ky=Math.PI/180*R;
+  const px=pos.lng*kx, py=pos.lat*ky;
+  let best={d2:Infinity, seg:0, t:0, traveled:0};
+  for(let i=0;i<ns.coords.length-1;i++){
+    const A=ns.coords[i], B=ns.coords[i+1];
+    const ax=A[1]*kx, ay=A[0]*ky, bx=B[1]*kx, by=B[0]*ky;
+    const dx=bx-ax, dy=by-ay, len2=dx*dx+dy*dy||1;
+    let t=((px-ax)*dx+(py-ay)*dy)/len2; t=Math.max(0,Math.min(1,t));
+    const cx=ax+dx*t, cy=ay+dy*t; const d2=(px-cx)*(px-cx)+(py-cy)*(py-cy);
+    if(d2<best.d2){ best={d2, seg:i, t, traveled:ns.cum[i]+t*(ns.cum[i+1]-ns.cum[i])}; }
+  }
+  return {offDist:Math.sqrt(best.d2), traveled:best.traveled};
+}
+function navSetPanel(d){
+  const ns=navState; if(!ns) return;
+  const set=(id,txt)=>{ const e=$(id); if(e) e.textContent=txt; };
+  set('#navDest','Vers '+ns.destName);
+  const totalSteps=(ns.steps&&ns.steps.length)||1;
+  set('#navStepBadge', ns.arrived?('Arrivé'):(((ns.showStep||0)+1)+' / '+totalSteps));
+  set('#navArrow', ns.arrow||'↑');
+  set('#navInstruction', ns.instruction||'');
+  set('#navDistance', ns.distanceTxt||'');
+  set('#navRemain', ns.remainTxt||'');
+  set('#navEta', ns.etaTxt||'');
+}
+function navUpdateInstruction(forceSpeak){
+  const ns=navState; if(!ns||!ns.steps.length) return;
+  const travelled=ns.traveled||0, total=ns.total||0, remain=Math.max(0,total-travelled);
+  // Etape en cours = premiere etape dont la fin n'est pas depassee
+  let idx=ns.steps.length-1;
+  for(let i=0;i<ns.steps.length;i++){ if(travelled < ns.stepEnd[i]-1){ idx=i; break; } }
+  const nextIdx=Math.min(idx+1, ns.steps.length-1);
+  const nextStep=ns.steps[nextIdx];
+  const distToManeuver=Math.max(0, (idx<ns.steps.length-1?ns.stepEnd[idx]:total)-travelled);
+  ns.showStep=idx;
+  if(ns.arrived){
+    ns.arrow='⚑'; ns.instruction='Vous êtes arrivé à destination'; ns.distanceTxt=''; ns.remainTxt='Trajet terminé'; ns.etaTxt=''; navSetPanel(); return;
+  }
+  if(remain<18 || (nextStep&&nextStep.type==='arrive'&&distToManeuver<25)){
+    ns.arrived=true; ns.arrow='⚑'; ns.instruction='Vous êtes arrivé à destination'; ns.distanceTxt='';
+    ns.remainTxt='Trajet terminé'; ns.etaTxt=''; navSetPanel();
+    navSpeak('Vous êtes arrivé à destination.', true);
+    try{ if(ns.watchId!=null) navigator.geolocation.clearWatch(ns.watchId); }catch(e){}
+    ns.watchId=null;
+    try{ if(ns.wake&&ns.wake.release) ns.wake.release(); }catch(e){}
+    ns.wake=null;
+    return;
+  }
+  ns.arrow=navArrowFor(nextStep);
+  ns.instruction=navInstructionFor(nextStep);
+  ns.distanceTxt=distToManeuver<25?'Maintenant':'Dans '+fmtDist(distToManeuver);
+  ns.remainTxt='Reste '+fmtDist(remain);
+  const mins=Math.max(1,Math.round((ns.duration||0)*(remain/(total||1))/60));
+  const eta=new Date(Date.now()+mins*60000); ns.etaTxt='Arrivée ~'+fmtTime(eta)+' ('+mins+' min)';
+  navSetPanel();
+  // Annonces vocales : une fois a l'entree de l'etape, puis "Maintenant" a l'approche
+  if(ns.lastSpokeIdx!==nextIdx && distToManeuver>40){
+    ns.lastSpokeIdx=nextIdx;
+    const prefix = nextStep.type==='arrive' ? ('Dans '+fmtDist(distToManeuver)+', vous arriverez à destination.') : ('Dans '+fmtDist(distToManeuver)+', '+ns.instruction.charAt(0).toLowerCase()+ns.instruction.slice(1)+'.');
+    navSpeak(prefix, forceSpeak);
+  } else if(ns.spokeNowIdx!==nextIdx && distToManeuver<=40){
+    ns.spokeNowIdx=nextIdx;
+    navSpeak(ns.instruction+'.', forceSpeak);
+  }
+}
+async function navFetchRoute(from, to){
+  const url='https://router.project-osrm.org/route/v1/driving/'+from.lng+','+from.lat+';'+to.lng+','+to.lat+'?overview=full&geometries=geojson&steps=true';
+  const r=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!r.ok) throw new Error('route');
+  const j=await r.json(); const rt=j&&j.routes&&j.routes[0];
+  if(!rt||!rt.geometry||!Array.isArray(rt.geometry.coordinates)||rt.geometry.coordinates.length<2) throw new Error('route');
+  const coords=rt.geometry.coordinates.map(c=>[c[1],c[0]]);
+  const stepsRaw=(rt.legs&&rt.legs[0]&&rt.legs[0].steps)||[];
+  const steps=stepsRaw.map(st=>({ type:st.maneuver&&st.maneuver.type, modifier:st.maneuver&&st.maneuver.modifier, exit:st.maneuver&&st.maneuver.exit, name:st.name||'', distance:st.distance||0, duration:st.duration||0 }));
+  if(!steps.length){ steps.push({type:'depart',name:'',distance:rt.distance||0,duration:rt.duration||0}); steps.push({type:'arrive',name:'',distance:0,duration:0}); }
+  return { coords, steps, distance:rt.distance||0, duration:rt.duration||0 };
+}
+function navDrawRoute(coords){
+  if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
+  const casing=L.polyline(coords,{color:'#FFFFFF',weight:9,opacity:.92,interactive:false});
+  const core=L.polyline(coords,{color:'#2448D8',weight:6,opacity:.96});
+  routeLine=L.layerGroup([casing,core]).addTo(map);
+}
+async function navAcquireWake(){
+  try{
+    if('wakeLock' in navigator && navigator.wakeLock && navigator.wakeLock.request){
+      if(navState && (!navState.wake || navState.wake.released)){ navState.wake=await navigator.wakeLock.request('screen'); }
+    } else if(navState && !navState.warnedWake){ navState.warnedWake=true; toast('Navigation','Gardez l’écran allumé : votre téléphone ne permet pas de le bloquer automatiquement.'); }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && navState && navState.active && !navState.arrived){ navAcquireWake(); } });
+
+function navApplyRoute(res, speakIntro, rerouted){
+  const ns=navState; if(!ns) return;
+  ns.coords=res.coords; ns.steps=res.steps; ns.total=res.distance||navComputeCum(res.coords).slice(-1)[0]; ns.duration=res.duration||0;
+  ns.cum=navComputeCum(res.coords);
+  ns.stepEnd=[]; let acc=0;
+  ns.steps.forEach(st=>{ acc+=(st.distance||0); ns.stepEnd.push(acc); });
+  // Le dernier pas OSRM (arrive) est de distance nulle : on aligne la fin sur le total
+  if(ns.stepEnd.length) ns.stepEnd[ns.stepEnd.length-1]=ns.total;
+  ns.lastSpokeIdx=-1; ns.spokeNowIdx=-1; ns.showStep=0; ns.arrived=false; ns.offCount=0;
+  navDrawRoute(ns.coords);
+  map.setView([ns.lastPos.lat,ns.lastPos.lng],17,{animate:true});
+  ns.traveled=0;
+  navUpdateInstruction(false);
+  if(rerouted) navSpeak('Recalcul de l’itinéraire. '+(ns.instruction?ns.instruction+'.':''), true);
+  else if(speakIntro){
+    const first=ns.steps[1]||ns.steps[0];
+    const d=ns.steps[0]?ns.steps[0].distance:0;
+    setTimeout(()=>{ if(!navState||navState!==ns) return; navSpeak('Itinéraire vers '+ns.destName+'. '+navInstructionFor(ns.steps[0])+'.'+(first?(' Puis, dans '+fmtDist(d)+', '+navInstructionFor(first).charAt(0).toLowerCase()+navInstructionFor(first).slice(1)+'.'):''), true); },350);
+  }
+}
+function navOnPosition(p){
+  const ns=navState; if(!ns||!ns.active||ns.arrived) return;
+  const pos={lat:p.coords.latitude,lng:p.coords.longitude};
+  ns.lastPos=pos;
+  if(ns.rerouting) return;
+  const pr=navProject(pos);
+  if(!pr) return;
+  ns.traveled=pr.traveled;
+  map.panTo([pos.lat,pos.lng],{animate:true,duration:.5});
+  if(pr.offDist>65){ ns.offCount=(ns.offCount||0)+1; } else { ns.offCount=0; }
+  if(ns.offCount>=3 && Date.now()-(ns.lastReroute||0)>10000){
+    ns.rerouting=true; ns.lastReroute=Date.now(); ns.offCount=0;
+    navFetchRoute(pos, ns.dest).then(res=>{ if(!navState||navState!==ns) return; ns.rerouting=false; navApplyRoute(res,false,true); }).catch(()=>{ ns.rerouting=false; });
+    return;
+  }
+  navUpdateInstruction(false);
+}
 async function showRouteTo(m){
   const you=MEMBERS[0];
   if(!m||!you||!you.pos) return;
@@ -2220,43 +2411,68 @@ async function showRouteTo(m){
   $('#memberSheet').classList.add('hidden'); state.selected=null; hideQuickMember();
   const from={lat:you.pos.lat,lng:you.pos.lng}, to={lat:m.pos.lat,lng:m.pos.lng};
   const d0=haversine(from,to);
-  const bn=$('#routeBanner'), lbl=$('#routeBannerText');
-  if(lbl) lbl.textContent='🧭 Recherche de l’itinéraire vers '+m.fn+'…';
-  if(bn) bn.classList.remove('hidden');
-  if(d0<25){
-    if(lbl) lbl.textContent='📍 '+m.fn+' est déjà tout près ('+fmtDist(d0)+')';
-    return;
-  }
-  let coords=null, dist=null, dur=null;
-  try{
-    const url=`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=false`;
-    const r=await fetch(url,{headers:{'Accept':'application/json'}});
-    if(r.ok){
-      const j=await r.json(); const rt=j&&j.routes&&j.routes[0];
-      if(rt&&rt.geometry&&Array.isArray(rt.geometry.coordinates)&&rt.geometry.coordinates.length>1){
-        coords=rt.geometry.coordinates.map(c=>[c[1],c[0]]); dist=rt.distance; dur=rt.duration;
-      }
-    }
-  }catch(e){}
-  if(coords){
-    const casing=L.polyline(coords,{color:'#FFFFFF',weight:9,opacity:.92,interactive:false});
-    const core=L.polyline(coords,{color:'#2448D8',weight:5,opacity:.96});
-    routeLine=L.layerGroup([casing,core]).addTo(map);
-    map.flyToBounds(L.latLngBounds(coords),{padding:[60,60]});
-    if(lbl) lbl.textContent='🚗 '+fmtDist(dist)+' · '+Math.max(1,Math.round(dur/60))+' min jusqu’à '+m.fn;
-    toast('🧭 Itinéraire vers '+m.fn, fmtDist(dist)+' par la route · '+Math.max(1,Math.round(dur/60))+' min');
-  } else {
+  if(d0<25){ toast('📍 '+m.fn+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
+  const destName=m.fn||m.name||'destination';
+  navBindVoices();
+  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now() };
+  navState=ns;
+  document.body.classList.add('nav-on');
+  const pnl=$('#navPanel'); if(pnl) pnl.classList.remove('hidden');
+  const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
+  $('#navInstruction').textContent='Recherche de l’itinéraire…'; $('#navDistance').textContent='';
+  $('#navDest').textContent='Vers '+destName; $('#navArrow').textContent='↑';
+  const voiceBtn=$('#navVoiceBtn'); if(voiceBtn){ voiceBtn.textContent='🔊 Voix'; voiceBtn.classList.remove('off'); }
+  let res=null;
+  try{ res=await navFetchRoute(from,to); }catch(e){}
+  if(!navState||navState!==ns) return;
+  if(!res){
+    // Pas de calcul routier : ligne directe, pas de guidage virage par virage
     routeLine=L.polyline([[from.lat,from.lng],[to.lat,to.lng]],{color:'#2448D8',weight:4,dashArray:'8 8'}).addTo(map);
     map.flyToBounds(routeLine.getBounds(),{padding:[60,60]});
-    if(lbl) lbl.textContent='📍 Chemin routier indisponible — ligne directe ('+fmtDist(d0)+')';
-    toast('🧭 Itinéraire','Calcul routier indisponible : ligne directe affichée.');
+    $('#navInstruction').textContent='Chemin routier indisponible';
+    $('#navDistance').textContent='Ligne directe · '+fmtDist(d0);
+    $('#navStepBadge').textContent='—';
+    navSpeak('Chemin routier indisponible.', true);
+    return;
+  }
+  navApplyRoute(res, true, false);
+  toast('🧭 Navigation vers '+destName, fmtDist(res.distance)+' · '+Math.max(1,Math.round(res.duration/60))+' min · écran allumé');
+  navAcquireWake();
+  if(navigator.geolocation){
+    try{
+      ns.watchId=navigator.geolocation.watchPosition(p=>navOnPosition(p), err=>{
+        if(ns.errShown) return; ns.errShown=true;
+        toast('📍 Position indisponible', 'Autorisez la position pour le suivi automatique. Les instructions restent affichées.');
+      }, {enableHighAccuracy:true, maximumAge:1500, timeout:15000});
+    }catch(e){}
   }
 }
+function stopNavigation(){
+  const ns=navState; navState=null;
+  if(ns){
+    try{ if(ns.watchId!=null) navigator.geolocation.clearWatch(ns.watchId); }catch(e){}
+    try{ if(ns.wake&&ns.wake.release) ns.wake.release(); }catch(e){}
+  }
+  try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  document.body.classList.remove('nav-on');
+  const pnl=$('#navPanel'); if(pnl) pnl.classList.add('hidden');
+}
 function clearRoute(){
+  stopNavigation();
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
   const bn=$('#routeBanner'); if(bn) bn.classList.add('hidden');
 }
 const _routeStop=$('#routeStop'); if(_routeStop) _routeStop.onclick=clearRoute;
+const _navStop=$('#navStop'); if(_navStop) _navStop.onclick=clearRoute;
+const _navVoiceBtn=$('#navVoiceBtn');
+if(_navVoiceBtn) _navVoiceBtn.onclick=()=>{
+  if(!navState) return;
+  navState.voiceOn=!navState.voiceOn;
+  _navVoiceBtn.textContent=navState.voiceOn?'🔊 Voix':'🔇 Muet';
+  _navVoiceBtn.classList.toggle('off',!navState.voiceOn);
+  if(navState.voiceOn) navSpeak('Voix activée.', true);
+  else { try{ speechSynthesis.cancel(); }catch(e){} }
+};
 $('#sheetDir').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   showRouteTo(m);
@@ -2958,7 +3174,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=343',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=345',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

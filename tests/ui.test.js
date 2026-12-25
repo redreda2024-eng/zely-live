@@ -134,6 +134,25 @@ test('itineraire : masque la fiche et suit les routes (OSRM), pas une ligne dire
   assert.ok(js.includes('clearRoute'));
 });
 
+test('navigation simple : virage par virage, voix francaise feminine du telephone, recalcul, ecran allume', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  const css = read('css/simple.css');
+  assert.ok(html.includes('id="navPanel"'));
+  assert.ok(html.includes('id="navInstruction"'));
+  assert.ok(html.includes('id="navArrow"'));
+  assert.ok(html.includes('id="navVoiceBtn"'));
+  assert.ok(html.includes('id="navStop"'));
+  assert.ok(js.includes('speechSynthesis.speak'));
+  assert.ok(js.includes('function navPickFrenchVoice'));
+  assert.ok(js.includes('navFetchRoute'));
+  assert.ok(js.includes('steps=true'));
+  assert.ok(js.includes('Recalcul de l’itinéraire'));
+  assert.ok(js.includes('navigator.wakeLock.request'));
+  assert.ok(js.includes('watchPosition'));
+  assert.ok(css.includes('.nav-on'));
+});
+
 test('section Avance et retraits SOS / Premium / Life360', () => {
   const html = read('index.html');
   assert.ok(html.includes('id="setSecAdvanced"'));

@@ -786,3 +786,38 @@ html body #routeBanner.hidden{display:none!important}
 html body #routeBanner #routeBannerText{flex:1!important; min-width:0!important; font-size:16px!important; font-weight:700!important; line-height:1.3!important}
 html body #routeBanner #routeStop{flex:0 0 auto!important; min-height:44px!important; padding:0 14px!important; border-radius:99px!important; border:2px solid #DCE5FF!important; background:#FFFFFF!important; color:#2448D8!important; font-size:15px!important; font-weight:700!important; box-shadow:none!important}
 html body.big-text #routeBanner #routeBannerText{font-size:18px!important}
+
+/* ---------- Navigation simple : panneau virage par virage ---------- */
+html body #navPanel{
+  position:absolute!important; left:12px!important; right:12px!important; top:12px!important; z-index:1550!important;
+  background:#FFFFFF!important; color:#14204A!important; border:2px solid #C9D5FF!important; border-radius:22px!important;
+  box-shadow:0 12px 34px rgba(20,32,74,.24)!important; padding:12px 14px!important;
+  display:flex!important; flex-direction:column!important; gap:8px!important;
+}
+html body #navPanel.hidden{display:none!important}
+html body .nav-top{display:flex!important; align-items:center!important; gap:8px!important}
+html body #navPanel .nav-step{background:#EEF2FF!important; color:#2448D8!important; border:none!important; border-radius:99px!important; padding:4px 10px!important; font-size:14px!important; font-weight:700!important; white-space:nowrap!important; position:static!important; min-width:0!important; width:auto!important; height:auto!important; display:inline-block!important}
+html body .nav-dest{flex:1!important; min-width:0!important; font-size:15px!important; font-weight:700!important; color:#53638A!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis}
+html body #navVoiceBtn,html body #navStop{
+  flex:0 0 auto!important; min-height:42px!important; padding:0 12px!important; border-radius:99px!important;
+  font-size:15px!important; font-weight:700!important; box-shadow:none!important;
+}
+html body #navVoiceBtn{background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important}
+html body #navVoiceBtn.off{color:#8B98BA!important; border-color:#E6ECFF!important}
+html body #navStop{background:#C81E1E!important; color:#FFFFFF!important; border:2px solid #C81E1E!important}
+html body .nav-main{display:flex!important; align-items:center!important; gap:12px!important}
+html body .nav-arrow{
+  flex:0 0 auto!important; width:56px!important; height:56px!important; border-radius:18px!important;
+  background:#2448D8!important; color:#FFFFFF!important; display:grid!important; place-items:center!important;
+  font-size:32px!important; font-weight:700!important; line-height:1!important;
+}
+html body .nav-text{flex:1!important; min-width:0!important; display:flex!important; flex-direction:column!important; gap:2px!important}
+html body #navInstruction{font-size:20px!important; font-weight:800!important; line-height:1.25!important; color:#14204A!important}
+html body #navDistance{font-size:18px!important; font-weight:700!important; color:#2448D8!important}
+html body .nav-foot{display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; flex-wrap:wrap!important; border-top:1px solid #E6ECFF!important; padding-top:8px!important}
+html body .nav-foot span{font-size:15px!important; color:#53638A!important; font-weight:600!important}
+html body #navPanel:has(#navDistance:empty) #navDistance{display:none!important}
+html body.nav-on #app.map-full #panel:has(.view.active) #bottomNav,html body.nav-on #bottomNav,html body.nav-on #alwaysBrand,html body.nav-on #avatarRail,html body.nav-on #msgBubbleBtn,html body.nav-on #btnMapBell,html body.nav-on #netBadge,html body.nav-on #btnLocateMe,html body.nav-on #toasts{display:none!important}
+html body.big-text #navInstruction{font-size:23px!important}
+html body.big-text #navDistance{font-size:20px!important}
+html body.big-text #navPanel{left:8px!important; right:8px!important; top:8px!important}
