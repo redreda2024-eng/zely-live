@@ -538,19 +538,25 @@ function setOffline(m, off, reason){
   renderMembers(); renderRail();
   if(state.selected===m.id) updateSheet();
 }
+// Lieu « Maison » : comparaison insensible a la casse/espaces (ex. « maison »)
+function isHomePlace(p){ return !!p && String(p.name||'').trim().toLowerCase()==='maison'; }
+function placeRadiusMeters(p){
+  const v = p && p.radius!=null ? +p.radius : NaN;
+  return Number.isFinite(v) ? Math.max(0,v) : 0;
+}
 function homeCenter(){
-  const p=places.find(x=>x.name==='Maison');
+  const p=places.find(isHomePlace);
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
 }
 let perimeterCircle=null; const perimeterInside={};
 function perimeterLim(){
-  const hp=places.find(x=>x.name==='Maison');
-  return hp?hp.radius:state.settings.perimeterKm*1000;
+  const hp=places.find(isHomePlace);
+  return hp?placeRadiusMeters(hp):state.settings.perimeterKm*1000;
 }
 function drawPerimeter(){
   if(perimeterCircle){ map.removeLayer(perimeterCircle); perimeterCircle=null; }
   // Maison : un seul cercle (celui du lieu, au rayon choisi) — pas de second cercle par-dessus
-  if(places.find(x=>x.name==='Maison')) return;
+  if(places.find(isHomePlace)) return;
   if(!state.settings.perimeterAlerts) return;
   const c=homeCenter(), lim=state.settings.perimeterKm*1000;
   perimeterCircle=L.circle([c.lat,c.lng],{radius:lim,color:'#f59e0b',weight:1,dashArray:'5 7',fillColor:'#f59e0b',fillOpacity:.03})
@@ -561,7 +567,7 @@ function checkPerimeter(){
   const c=homeCenter(), lim=perimeterLim();
   MEMBERS.forEach(m=>{
     if(m.offline) return;
-    const hp=places.find(x=>x.name==='Maison');
+    const hp=places.find(isHomePlace);
     if(hp && hp.memberIds && !hp.memberIds.includes(m.id)){ perimeterInside[m.id]=haversine(m.pos,c)<=lim; return; }
     const d=haversine(m.pos,c), inside=d<=lim, was=perimeterInside[m.id];
     if(was===undefined){ perimeterInside[m.id]=inside; return; }
@@ -737,11 +743,18 @@ function drawPlaces(){
   Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
   for(const k in placeMarkers) delete placeMarkers[k];
   places.forEach(p=>{
-    const c=L.circle([p.lat,p.lng],{radius:p.radius,color:'#0aa877',weight:1,fillColor:'#2ee6a8',fillOpacity:.035,interactive:false}).addTo(map);
+    // Le cercle reflete exactement la valeur du curseur (0 m = aucun cercle visible)
+    const rad=placeRadiusMeters(p);
+    const layers=[];
+    if(rad>0){
+      const c=L.circle([p.lat,p.lng],{radius:rad,color:'#0aa877',weight:1,fillColor:'#2ee6a8',fillOpacity:.035,interactive:false}).addTo(map);
+      layers.push(c);
+    }
     const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
       html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})}).addTo(map)
-      .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(p.radius)}`);
-    placeLayers[p.id]=L.layerGroup([c,mk]); placeMarkers[p.id]=mk;
+      .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(rad)}`);
+    layers.push(mk);
+    placeLayers[p.id]=L.layerGroup(layers); placeMarkers[p.id]=mk;
   });
 }
 function openAlert(a){
@@ -1661,7 +1674,7 @@ function openPlaceMembersModal(p){
 }
 function resetPlaceAlertState(p){
   Object.keys(insidePlace).forEach(k=>{ if(k.endsWith(':'+p.id)) delete insidePlace[k]; });
-  if(p.name==='Maison'){ for(const k in perimeterInside) delete perimeterInside[k]; drawPerimeter(); }
+  if(isHomePlace(p)){ for(const k in perimeterInside) delete perimeterInside[k]; drawPerimeter(); }
 }
 $('#btnSavePlaceAddr').onclick=async()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
@@ -1675,7 +1688,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   const manualPin=!!state.placeManualPin;
   btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
   try{
-    const wasMaison=p.name==='Maison';
+    const wasMaison=isHomePlace({name:newName})||isHomePlace(p);
     p.name=newName; p.address=addr; p.radius=newRadius;
     p.memberIds=[...document.querySelectorAll('#pmList input:checked')].map(i=>i.closest('label')?.dataset.mid).filter(Boolean);
     resetPlaceAlertState(p); if(wasMaison) drawPerimeter();
@@ -2316,7 +2329,7 @@ function tick(){
     if(m.offline){ m.speed=0; m.offlineSec=(m.offlineSec||0)+dt; return; }
     stepAgent(m,dt); checkDrivingEvents(m);
     // batterie
-    if(m.chargingAtHome && m.paused && nearestPlaceName(m.pos.lat,m.pos.lng)?.name==='Maison') m.battery=Math.min(100,m.battery+ (Math.random()<.3?1:0));
+    if(m.chargingAtHome && m.paused && isHomePlace(nearestPlaceName(m.pos.lat,m.pos.lng))) m.battery=Math.min(100,m.battery+ (Math.random()<.3?1:0));
     else if(Math.random()<0.02) m.battery=Math.max(0,m.battery-1);
     if(m.battery<=0){ setOffline(m,true,'batterie vide (0%)'); return; }
     m.updatedAt=Date.now();
@@ -2721,7 +2734,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=318',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=319',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
