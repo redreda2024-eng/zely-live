@@ -528,7 +528,7 @@ async function handleApi(req,res,url){
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return json(res,400,{error:'Coordonnées invalides.'});
       const bt=+b.battery;
       tr.position={ lat, lng,
-        accuracy:(b.accuracy!=null&&Number.isFinite(+b.accuracy))?+b.accuracy:null,
+        accuracy:(b.accuracy!=null&&Number.isFinite(+b.accuracy))?Math.max(1,+b.accuracy):null,
         battery:(b.battery!=null&&Number.isFinite(bt))?Math.max(0,Math.min(100,Math.round(bt))):(tr.position?tr.position.battery:null),
         t:(b.t&&Number.isFinite(+b.t))?+b.t:Date.now() };
       tr.lastIngestAt=Date.now();
@@ -729,7 +729,7 @@ async function handleApi(req,res,url){
       const b=await readBody(req);
       const lat=+b.lat, lng=+b.lng;
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return json(res,400,{error:'Coordonnées invalides.'});
-      const pos={ lat, lng, accuracy:b.accuracy!=null?+b.accuracy:null, speed:b.speed!=null?+b.speed:null,
+      const pos={ lat, lng, accuracy:(b.accuracy!=null&&Number.isFinite(+b.accuracy))?Math.max(1,+b.accuracy):null, speed:b.speed!=null?+b.speed:null,
         battery:(b.battery!=null&&Number.isFinite(+b.battery))?Math.max(0,Math.min(100,Math.round(+b.battery))):null, t:Date.now() };
       if(b.device&&typeof b.device==='object') me.device=b.device;
       else { const d=parseUA(req.headers['user-agent']); if(d) me.device=d; }

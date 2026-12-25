@@ -219,7 +219,7 @@ function syncServerTrackers(list){
       OBJECTS.push(o);
     }
     Object.assign(o,{ name:t.name, icon:t.icon||o.icon, kind:t.kind||o.kind, battery:t.position?t.position.battery:null,
-      hasPos:!!pos, updatedAt:t.position?t.position.t:0, accuracy:t.position?t.position.accuracy:null });
+      hasPos:!!pos, updatedAt:t.position?t.position.t:0, accuracy:(t.position&&t.position.accuracy!=null&&Number.isFinite(+t.position.accuracy))?Math.max(1,+t.position.accuracy):null });
     if(pos) o.pos=pos;
   });
   for(let i=OBJECTS.length-1;i>=0;i--){
@@ -931,8 +931,8 @@ function syncMarkers(){
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
     }
     // Cercle de précision GPS (position réelle uniquement)
-    if(m.real && m.geoAccuracy!=null && m.geoAccuracy>0){
-      const r=Math.max(15,+m.geoAccuracy);
+    if(m.real && m.geoAccuracy!=null && +m.geoAccuracy>0){
+      const r=Math.max(1,+m.geoAccuracy); // minimum reel : 1 m
       if(!accCircles[m.id]){ accCircles[m.id]=L.circle([m.pos.lat,m.pos.lng],{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
       else { accCircles[m.id].setLatLng([m.pos.lat,m.pos.lng]); accCircles[m.id].setRadius(r); }
     } else if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
@@ -2240,7 +2240,8 @@ async function maybeGeoAddress(lat,lng){
 }
 function applyRealFix(pos){
   const rawLat=pos.coords.latitude, rawLng=pos.coords.longitude;
-  const acc=Math.max(5,Math.round(pos.coords.accuracy||30));
+  // Minimum reel : 1 m (la precision GPS physique ne descend jamais sous ~1 m)
+  const acc=Math.max(1,Math.round(pos.coords.accuracy||1));
   const you=MEMBERS[0];
   // Lissage par ponderation d'incertitude : un fix precis ne saute pas, un fix imprecis
   // ne deplace pas brutalement le marqueur. En mouvement rapide, on fait confiance au nouveau fix.
@@ -2275,8 +2276,8 @@ function applyRealFix(pos){
     checkDrivingEvents(you);
     if(devBattery!=null) you.battery=devBattery;
     if(!geoCircle){
-      geoCircle=L.circle([lat,lng],{radius:acc,color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
-    } else { geoCircle.setLatLng([lat,lng]).setRadius(acc); }
+      geoCircle=L.circle([lat,lng],{radius:Math.max(1,acc),color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
+    } else { geoCircle.setLatLng([lat,lng]).setRadius(Math.max(1,acc)); }
     if(geoFirstFix){
       geoFirstFix=false;
       map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
@@ -2429,7 +2430,7 @@ if(myBattEl){
     else{ devBattery=Math.max(0,Math.min(100,v)); try{localStorage.setItem('zely_manual_battery',String(devBattery));}catch(e){} }
     MEMBERS[0].battery=devBattery;
     if(devBattery!=null){ clearTimeout(battPubTimer); battPubTimer=setTimeout(()=>publishBattery(devBattery),700); }
-    if(MEMBERS[0].pos&&MEMBERS[0].pos.lat!=null){ lastPosSentAt=0; sendPositionToServer(MEMBERS[0].pos.lat,MEMBERS[0].pos.lng,MEMBERS[0].geoAccuracy||30,MEMBERS[0].speed||0); }
+    if(MEMBERS[0].pos&&MEMBERS[0].pos.lat!=null){ lastPosSentAt=0; sendPositionToServer(MEMBERS[0].pos.lat,MEMBERS[0].pos.lng,MEMBERS[0].geoAccuracy||1,MEMBERS[0].speed||0); }
     const st=$('#myBatteryStatus'); if(st&&devBattery!=null) st.textContent='Batterie réglée : '+devBattery+'% — envoyée à la famille avec vos positions.';
   });
   // iPhone (Safari, Opera, Chrome iOS) : WebKit ne fournit jamais le niveau de batterie.
@@ -2519,7 +2520,7 @@ async function loadFamily(){
         const selfWasReal=you.real;
         you.pos={lat:self.position.lat,lng:self.position.lng}; you.real=true;
         if(!selfWasReal) delete perimeterInside['vous']; // première position réelle : pas de fausse alerte périmètre
-        you.geoAccuracy=self.position.accuracy;
+        you.geoAccuracy=self.position.accuracy!=null&&Number.isFinite(+self.position.accuracy)?Math.max(1,+self.position.accuracy):null;
         if(self.position.battery!=null) you.battery=self.position.battery;
         pushHist(you,self.position);
       } else if(!you.real && self.address && self.address.lat!=null){
@@ -2552,7 +2553,7 @@ async function loadFamily(){
           photo:a.photo||null, hiddenMembers:a.hiddenMembers||[], hidePhotosOf:a.hidePhotosOf||[], hiddenFromMe:!!a.hiddenFromMe, controlMode:a.controlMode||'permanent', controlPermanent:a.controlPermanent, controlPlace:a.controlPlace, controlPlaceIds:a.controlPlaceIds||[], controlHidden:!!a.controlHidden, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, birthday:a.birthday||null, driver:!!a.adult18, device:a.device||m.device||null});
         m.pos=pos; m.real=!!a.position; m.posUnknown=unknown;
         if(!wasRealM&&m.real) delete perimeterInside[m.id];
-        if(a.position){ m.geoAccuracy=a.position.accuracy; m.speed=a.position.speed||0;
+        if(a.position){ m.geoAccuracy=a.position.accuracy!=null&&Number.isFinite(+a.position.accuracy)?Math.max(1,+a.position.accuracy):null; m.speed=a.position.speed||0;
           if(a.position.battery!=null) m.battery=a.position.battery; pushHist(m,a.position); }
         if(a.battery&&a.battery.level!=null&&(!a.position||a.battery.t>a.position.t)){
           m.battery=a.battery.level; m.batterySource=a.battery.source; m.batteryAt=a.battery.t;
@@ -2734,7 +2735,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=319',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=320',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
