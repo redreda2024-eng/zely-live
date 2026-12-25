@@ -3200,7 +3200,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=351',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=352',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -5046,7 +5046,9 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   if(master) master.onchange=()=>{
     const v=master.checked;
     ['setSound','setArrive','setBatteryAlerts','setLeave','setDriving','setPerimeter','setPhoneOff'].forEach(id=>{ const el=$('#'+id); if(el) el.checked=v; });
-    const sv=$('#btnSaveSettings'); if(sv) sv.click();
+    state.settings.sound=v; state.settings.battery=v; state.settings.driving=v; state.settings.arriveAlerts=v; state.settings.leaveAlerts=v; state.settings.perimeterAlerts=v; state.settings.phoneOffAlerts=v;
+    saveSettings(); try{ updateBellState(); }catch(e){}
+    toast('Alertes '+(v?'activées':'désactivées'), v?'Toutes les alertes sont activées.':'Toutes les alertes sont désactivées.');
   };
   const notif=$('#zNotifToggle');
   if(notif) notif.onchange=async()=>{
