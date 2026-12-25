@@ -469,3 +469,156 @@ html body .ag-nav button{border-radius:50%!important}
 html body .ag-mode{border-radius:10px!important}
 html body #panel #views #histRangeOk{position:static!important;display:block;margin:10px 0 4px auto;transform:none!important;min-width:96px}
 html body #mapNav #mapPlusMenu button svg, html body .menu-card svg{flex:0 0 auto}
+
+/* ============================================================
+   LISIBILITÉ v326 : Messages, Historique et écrans sombres.
+   Corrige les textes bleu foncé restés sur les fonds bleu nuit
+   (noms de conversations, « En déplacement », heures, etc.)
+   et harmonise toutes les zones claires/sombres.
+   ============================================================ */
+
+/* Textes secondaires génériques */
+html body #app #panel .view{color:#f7f1e4!important}
+html body #app #panel .view .hint,html body .modal .hint{color:#b9c7db!important}
+html body #app #panel .view .field-label,html body .modal .field-label{color:#cdd9ea!important}
+html body #app #panel .view .section-title{color:#d4af6a!important}
+html body #app #panel .view .section-title .count{background:rgba(212,175,106,.18)!important;color:#f1d79c!important;border-radius:99px!important}
+html body #app #panel .view .badge-sim{background:rgba(212,175,106,.16)!important;color:#f1d79c!important;border:1px solid rgba(212,175,106,.3)!important}
+html body #app #panel .view .m-status{color:#b9c7db!important}
+html body #app #panel .view .m-status.driving{color:#ffd98a!important}
+html body #app #panel .view .m-status.offline{color:#ff9aa2!important}
+html body #app #panel .view .m-meta{color:#b9c7db!important}
+html body #app #panel .view .m-rel,html body #panel .m-rel{background:rgba(212,175,106,.16)!important;color:#f1d79c!important;border:1px solid rgba(212,175,106,.3)!important}
+
+/* ---------- MESSAGES : liste des conversations ---------- */
+html body .conv-row{background:linear-gradient(150deg,rgba(20,44,80,.94),rgba(10,25,50,.96))!important;border:1px solid rgba(212,175,106,.22)!important;border-radius:17px!important;color:#f7f1e4!important;box-shadow:0 8px 22px rgba(0,0,0,.28)!important}
+html body .conv-row:hover,html body .conv-row:active{background:linear-gradient(150deg,rgba(26,55,98,.98),rgba(13,32,61,.98))!important;border-color:rgba(212,175,106,.65)!important}
+html body .conv-row.has-unread{background:linear-gradient(150deg,rgba(28,56,100,.98),rgba(12,30,58,.98))!important;border-left:4px solid #d4af6a!important}
+html body .conv-name{color:#f7f1e4!important;font-weight:800!important}
+html body .conv-preview{color:#b9c7db!important}
+html body .conv-meta{color:#d4af6a!important;font-weight:700!important}
+html body .conv-chev{color:#d4af6a!important}
+html body .conv-badge{background:linear-gradient(135deg,#b98a3f,#f1d79c)!important;color:#08152b!important;font-weight:900!important}
+html body #app #panel .view[data-view="messages"] .chat-list-head h3{color:#f1d79c!important}
+html body #app #panel .view[data-view="messages"] .clh-new{background:linear-gradient(135deg,#a67c36,#f1d79c)!important;color:#08152b!important;border:1px solid rgba(255,232,178,.6)!important;box-shadow:0 6px 16px rgba(0,0,0,.35)!important;font-weight:800!important}
+
+/* ---------- MESSAGES : conversation ouverte ---------- */
+html body #chatView .chat-head{border-bottom:1px solid rgba(212,175,106,.25)!important;background:transparent!important}
+html body #chatView .chat-head-main strong{color:#f7f1e4!important}
+html body #chatView .chat-head-main span{color:#b9c7db!important}
+html body #chatView .icon-btn{background:rgba(13,32,61,.9)!important;color:#f1d79c!important;border-color:rgba(212,175,106,.35)!important}
+html body #chatBox .msg.other{background:linear-gradient(150deg,rgba(20,44,80,.95),rgba(10,25,50,.97))!important;color:#eef3fb!important;border:1px solid rgba(212,175,106,.22)!important}
+html body #chatBox .msg.me{background:linear-gradient(135deg,#a67c36,#e8c680)!important;color:#08152b!important;border:1px solid rgba(255,232,178,.55)!important}
+html body #chatBox .msg .who{color:#f1d79c!important}
+html body #chatBox .msg.other time{color:#aebfd6!important;opacity:1!important}
+html body #chatBox .msg.me time{color:rgba(8,21,43,.75)!important;opacity:1!important}
+html body #chatBox .msg .msg-tools{color:#b9c7db!important}
+html body #chatBox .msg.me .msg-tools{color:#1c2b45!important}
+html body #chatBox .msg .msg-tools:hover{color:#f1d79c!important;background:transparent!important}
+html body #chatBox .msg.me .msg-tools:hover{color:#08152b!important}
+html body #chatBox .msg .quote{background:rgba(0,0,0,.22)!important}
+html body #chatBox .msg.me .quote{background:rgba(255,255,255,.32)!important;color:#08152b!important;border-left-color:#08152b!important}
+html body #chatBox .msg.me .quote b{color:#08152b!important}
+html body #chatBox .msg-status.sent{color:rgba(8,21,43,.72)!important}
+html body #chatBox .msg-status.received{color:rgba(8,21,43,.85)!important}
+html body #chatBox .msg-status.read{color:#0b4a2f!important}
+html body #chatBox .react-chip{background:rgba(212,175,106,.16)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f7f1e4!important;box-shadow:none!important}
+html body #chatBox .react-chip.mine{background:rgba(212,175,106,.32)!important;border-color:#d4af6a!important;color:#fff3d6!important}
+html body #chatView .reactions-row{color:#9db0c9!important}
+html body #chatReplyBar{background:rgba(13,32,61,.94)!important;border:1px solid rgba(212,175,106,.3)!important;border-left:4px solid #d4af6a!important;color:#f7f1e4!important}
+html body #chatReplyBar .crb-main{color:#c7d4e7!important}
+html body #chatReplyBar .crb-main b{color:#f1d79c!important}
+html body #chatReplyBar #chatReplyCancel{color:#f1d79c!important;background:transparent!important}
+html body #chatView .chat-form{background:transparent!important}
+html body #chatView .chat-form input{background:rgba(7,18,37,.88)!important;border:1px solid rgba(212,175,106,.3)!important;color:#f7f1e4!important;border-radius:99px!important}
+html body #chatView .chat-form input::placeholder{color:#7f91ab!important}
+html body #chatView .chat-form button{background:linear-gradient(135deg,#a67c36,#f1d79c)!important;color:#08152b!important;border:1px solid rgba(255,232,178,.7)!important}
+
+/* Menu d'options d'un message */
+html body #msgMenu .msg-sheet{background:linear-gradient(160deg,#102444,#07142b)!important;border:1px solid rgba(212,175,106,.4)!important;color:#f7f1e4!important}
+html body #msgMenu .msg-emoji{background:rgba(7,18,37,.85)!important;border:1px solid rgba(212,175,106,.25)!important}
+html body #msgMenu .msg-emoji button{background:transparent!important}
+html body #msgMenu .msg-emoji button:hover{background:rgba(212,175,106,.2)!important}
+html body #msgMenu .msg-emoji button.active{background:rgba(212,175,106,.3)!important;box-shadow:inset 0 0 0 2px #d4af6a!important}
+html body #msgMenu .msg-act{color:#f7f1e4!important;background:transparent!important}
+html body #msgMenu .msg-act:hover{background:rgba(212,175,106,.14)!important}
+html body #msgMenu .msg-act .msg-ic{background:rgba(212,175,106,.16)!important;color:#f1d79c!important}
+html body #msgMenu .msg-act .msg-ic.dark{color:#f7f1e4!important}
+html body #msgMenu .msg-act.danger{color:#ff9aa2!important}
+html body #msgMenu .msg-act.danger .msg-ic{background:rgba(190,55,65,.25)!important;color:#ff9aa2!important}
+
+/* ---------- HISTORIQUE ---------- */
+html body #panel .view[data-view="historique"] #histTime{color:#f1d79c!important;font-weight:700!important}
+html body .hist-day{background:rgba(13,32,61,.88)!important;border:1.5px solid rgba(212,175,106,.26)!important;color:#dbe4f2!important;opacity:1!important;box-shadow:none!important}
+html body .hist-day b{color:#f7f1e4!important}
+html body .hist-day span{opacity:.8!important}
+html body .hist-day:hover{background:rgba(24,50,90,.95)!important;border-color:rgba(212,175,106,.6)!important}
+html body .hist-day.empty:not(.active){opacity:.6!important}
+html body .hist-day.active{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;border-color:#f1d79c!important;color:#08152b!important;opacity:1!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important}
+html body .hist-day.active b,html body .hist-day.active span{color:#08152b!important;opacity:1!important}
+html body .hist-hour-val,html body .hist-dual-line .hist-hour-val,html body .hist-hour-row .hist-hour-val,html body .hist-hour-grp .hist-hour-val{background:rgba(13,32,61,.92)!important;border:1px solid rgba(212,175,106,.3)!important;border-radius:8px!important;color:#f1d79c!important}
+html body .hist-hour-row label,html body .hist-hour-grp label{color:#dbe4f2!important}
+html body .hist-hour-summary,html body .hist-hours .hist-hour-summary{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;color:#08152b!important;border:1px solid #f1d79c!important;font-weight:900!important;box-shadow:0 4px 12px rgba(0,0,0,.3)!important}
+html body .hist-hour-summary *{color:#08152b!important}
+html body .dual-track{background:rgba(212,175,106,.24)!important}
+html body .dual-fill{background:linear-gradient(90deg,#b48a45,#f1d79c)!important}
+html body .dual-range input[type="range"]::-webkit-slider-thumb{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;border:3px solid #0b1c39!important;box-shadow:0 2px 8px rgba(0,0,0,.5)!important}
+html body .dual-range input[type="range"]::-moz-range-thumb{background:#d4af6a!important;border:3px solid #0b1c39!important;box-shadow:0 2px 8px rgba(0,0,0,.5)!important}
+html body #histRangeResult .hist-res-btn{background:rgba(13,32,61,.9)!important;border:1.5px solid rgba(212,175,106,.5)!important;color:#f7f1e4!important;box-shadow:0 4px 12px rgba(0,0,0,.28)!important}
+html body #histRangeResult .hist-res-btn:hover,html body #histRangeResult .hist-res-btn:active{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;color:#08152b!important;border-color:#f1d79c!important}
+html body #histRangeResult .hist-res-btn.empty{border-color:rgba(255,154,162,.5)!important;background:rgba(90,25,35,.35)!important;color:#ffc2c7!important}
+html body .hist-stats div{background:rgba(13,32,61,.88)!important;border:1px solid rgba(212,175,106,.2)!important}
+html body .hist-stats b{color:#f1d79c!important}
+html body .hist-stats span{color:#b9c7db!important}
+html body .tl-item{color:#e7eef9!important;border-bottom:1px solid rgba(212,175,106,.16)!important}
+html body .tl-item time,html body .tl-trip>time{color:#f1d79c!important;font-weight:700!important}
+html body .tl-trip .tl-main b{color:#f7f1e4!important;font-weight:700!important}
+html body .tl-trip .tl-main small{color:#b9c7db!important}
+html body .tl-trip:hover,html body .tl-trip.active{background:rgba(212,175,106,.16)!important;border-radius:10px!important}
+html body .tl-range{color:#b9c7db!important}
+html body .tl-empty{color:#b9c7db!important}
+html body .hist-trip-detail{background:linear-gradient(160deg,#102444,#07142b)!important;border:2px solid #d4af6a!important;color:#f7f1e4!important;box-shadow:0 24px 60px rgba(0,0,0,.6)!important}
+html body .hist-trip-detail .htd-title{color:#f1d79c!important}
+html body .hist-trip-detail .htd-row{color:#c7d4e7!important}
+html body .hist-trip-detail .htd-row b{color:#f7f1e4!important}
+html body .hist-trip-detail .htd-close{background:rgba(212,175,106,.16)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f1d79c!important}
+html body #histMapTip{background:rgba(8,21,43,.96)!important;border:1px solid rgba(212,175,106,.45)!important;color:#f7f1e4!important}
+html body #histMapTip b{color:#f1d79c!important}
+
+/* ---------- MEMBRES / LIEUX / ALERTES / CONDUCTEURS ---------- */
+html body #membersViewList .member-card{background:linear-gradient(150deg,rgba(20,44,80,.94),rgba(10,25,50,.96))!important;border:1px solid rgba(212,175,106,.22)!important;border-radius:16px!important;box-shadow:0 8px 22px rgba(0,0,0,.28)!important}
+html body #membersViewList .member-card:hover,html body #membersViewList .member-card.selected{border-color:rgba(212,175,106,.65)!important;background:linear-gradient(150deg,rgba(26,55,98,.98),rgba(13,32,61,.98))!important}
+html body .member-edit-pen{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.3)!important;color:#f1d79c!important}
+html body .m-hidden-badge{background:rgba(190,55,65,.25)!important;border:1px solid rgba(255,120,130,.4)!important;color:#ffc2c7!important}
+html body .place-card h4{color:#f1d79c!important}
+html body .place-card .who{color:#b9c7db!important}
+html body .place-sep{background:rgba(212,175,106,.28)!important}
+html body .place-card .place-edit{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.3)!important;color:#f1d79c!important}
+html body .place-card .place-del{background:rgba(190,55,65,.22)!important;border:1px solid rgba(255,120,130,.4)!important;color:#ff9aa2!important}
+html body .alert-item{background:linear-gradient(150deg,rgba(20,44,80,.92),rgba(10,25,50,.94))!important;border:1px solid rgba(212,175,106,.2)!important;color:#f7f1e4!important}
+html body .alert-item:hover{background:linear-gradient(150deg,rgba(26,55,98,.98),rgba(13,32,61,.98))!important;border-color:rgba(212,175,106,.55)!important}
+html body .alert-item.sos{background:linear-gradient(150deg,rgba(84,24,34,.85),rgba(40,12,20,.92))!important;border-color:rgba(255,120,130,.45)!important}
+html body .alert-item strong{color:#f7f1e4!important}
+html body .alert-item p{color:#c7d4e7!important}
+html body .alert-item time{color:#d4af6a!important}
+html body .driver-card{background:linear-gradient(150deg,rgba(20,44,80,.92),rgba(10,25,50,.94))!important;border:1px solid rgba(212,175,106,.22)!important;color:#f7f1e4!important}
+html body .driver-head strong{color:#f7f1e4!important}
+html body .driver-stats div{background:rgba(13,32,61,.88)!important;border:1px solid rgba(212,175,106,.2)!important}
+html body .driver-stats b{color:#f1d79c!important}
+html body .driver-stats span{color:#b9c7db!important}
+html body .score-ring{background:conic-gradient(var(--sc,#d4af6a) calc(var(--p)*1%),rgba(212,175,106,.15) 0)!important}
+html body .score-ring span{background:#0b1c39!important;color:#f7f1e4!important;border:1px solid rgba(212,175,106,.4)!important}
+
+/* ---------- PARAMÈTRES / MODALES ---------- */
+html body .set-premium-txt span{color:#c7d4e7!important}
+html body .set-rename{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.35)!important;color:#f1d79c!important}
+html body .set-km-val{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.3)!important;color:#f1d79c!important}
+html body .set-km-scale{color:#9db0c9!important}
+html body #settingsModal .check{color:#dbe4f2!important}
+html body .vis-tab{background:rgba(13,32,61,.9)!important;border:1px solid rgba(212,175,106,.3)!important;color:#c7d4e7!important}
+html body .vis-tab.active{background:linear-gradient(135deg,#b48a45,#f1d79c)!important;border-color:#f1d79c!important;color:#08152b!important}
+html body .vis-name{color:#f7f1e4!important}
+html body .pm-radius-label,html body .pm-members-label,html body .pm-fields .field-label{color:#dbe4f2!important}
+html body #memberEditModal .me-vis-grid .me-vis{background:rgba(13,32,61,.85)!important;border:1px solid rgba(212,175,106,.22)!important}
+html body #memberEditModal .me-vis-grid .member-check{background:rgba(7,18,37,.85)!important;border:1px solid rgba(212,175,106,.25)!important;color:#f7f1e4!important}
+html body #memberEditModal .me-vis-grid .member-check:has(input:checked){border-color:#d4af6a!important;background:rgba(212,175,106,.18)!important}
