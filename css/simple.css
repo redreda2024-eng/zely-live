@@ -761,8 +761,10 @@ html body #avatarRail{gap:10px!important; align-items:center!important}
 html body #avatarRail #btnLocateMe,html body #btnLocateMe.rail-locate{
   display:grid!important; place-items:center!important; width:58px!important; height:58px!important; min-height:0!important; min-width:58px!important;
   padding:0!important; margin:0!important; border-radius:50%!important; background:#2448D8!important; color:#FFFFFF!important;
-  border:3px solid #FFFFFF!important; box-shadow:0 4px 14px rgba(20,32,74,.20)!important; position:relative!important; left:auto!important; bottom:auto!important; top:auto!important;
+  border:3px solid #FFFFFF!important; box-shadow:0 4px 14px rgba(20,32,74,.20)!important;
+  position:fixed!important; left:14px!important; bottom:104px!important; top:auto!important; right:auto!important; z-index:1250!important;
 }
+html body #app.map-full:has(#panel .view.active:not([data-view="accueil"])) #avatarRail #btnLocateMe{display:none!important}
 html body #avatarRail #btnLocateMe span{display:none!important}
 html body #avatarRail #btnLocateMe svg{width:28px!important; height:28px!important; color:#FFFFFF!important; display:block!important}
 html body.big-text #avatarRail #btnLocateMe{width:58px!important; height:58px!important; min-height:58px!important; min-width:58px!important}
