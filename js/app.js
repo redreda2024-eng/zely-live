@@ -111,6 +111,19 @@ function placeAFrame(name){
   if(n==='travail') return 'Au Travail';
   return 'À '+name;
 }
+// Adresse courte pour l'affichage : quartier + ville seulement (pas de rue, code postal ni pays)
+function shortArea(s){
+  const raw=String(s||'').trim();
+  if(!raw) return '';
+  const parts=raw.split(',').map(x=>x.trim()).filter(Boolean);
+  if(parts.length<2) return raw;
+  const streetRe=/^(?:\d+\s*(?:bis|ter)?\s+)?(?:rue|avenue|av\.?|boulevard|bd|route|place|chemin|allée|allee|impasse|quai|cours|square|lotissement|résidence|residence)\b/i;
+  let i=streetRe.test(parts[0])?1:0;
+  const junk=/^\d{4,6}$|^(?:maroc|france|belgique|espagne|suisse|canada|algérie|tunisie)$/i;
+  const picked=[];
+  for(let k=i;k<parts.length&&picked.length<2;k++){ if(!junk.test(parts[k])) picked.push(parts[k]); }
+  return picked.length?picked.join(', '):parts[0];
+}
 let audioCtxShared=null;
 function unlockAudio(){
   try{
@@ -695,7 +708,7 @@ function renderMembers(){
       <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${dotCls}"></span></div>
       <div class="m-main">
         <div class="m-name">${m.name} <span class="m-rel">${m.rel}</span></div>
-        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+addrOf(m)}</div>
+        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+shortArea(addrOf(m))}</div>
       </div>
       <div class="m-meta">
         <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
@@ -888,7 +901,7 @@ function updateSheet(){
     $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   }
   $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : posAgeText(m);
-  $('#sheetAddr').textContent='📍 '+addrOf(m);
+  $('#sheetAddr').textContent='📍 '+shortArea(addrOf(m));
   const sd=$('#sheetDevice'); if(sd) sd.textContent=deviceLabel(m.device);
 }
 
@@ -917,7 +930,7 @@ function fillQuickMember(m){
   const av=$('#quickAvatar'); if(av){ av.innerHTML=avatarInner(m); av.style.setProperty('--c',m.color); }
   $('#quickName').textContent=m.fn||m.name;
   const _near=(m.pos&&!m.posUnknown)?nearestPlaceName(m.pos.lat,m.pos.lng):null;
-  const _lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?m.realAddr:addrOf(m))));
+  const _lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?shortArea(m.realAddr):shortArea(addrOf(m)))));
   $('#quickStatus').textContent=_lieu;
   const battAge=m.batteryAt?Math.max(0,Math.round((Date.now()-m.batteryAt)/60000)):null;
   const battSrc=m.batterySource==='raccourci'?'raccourci':(m.batterySource==='manuel'?'manuel':(m.batterySource==='gps'?'GPS':''));
@@ -935,7 +948,7 @@ function fillQuickMember(m){
   if(m.pos && !m.posUnknown){
     if(m.real){
       const near=nearestPlaceName(m.pos.lat,m.pos.lng);
-      addrLine=m.realAddr || (near?'Près de '+near.name:'');
+      addrLine=shortArea(m.realAddr) || (near?'Près de '+near.name:'');
     } else {
       addrLine=addrFor(m.pos.lat,m.pos.lng);
     }
@@ -2903,7 +2916,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=338',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=339',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3833,7 +3846,7 @@ function renderMembersView(){
     const isYou = m.id==='vous';
     const isDriving = !m.paused && m.speed>=40;
     const _near=(m.pos&&!m.posUnknown)?nearestPlaceName(m.pos.lat,m.pos.lng):null;
-    const lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?m.realAddr:addrOf(m))));
+    const lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?shortArea(m.realAddr):shortArea(addrOf(m)))));
     const _batt=m.hiddenFromMe?null:m.battery;
     const battLow=_batt!=null&&_batt<=20;
     const battLabel=m.hiddenFromMe?'Batterie masquée':(_batt==null?'Batterie inconnue':(battLow?('Batterie faible · '+_batt+' %'):('Batterie '+_batt+' %')));
