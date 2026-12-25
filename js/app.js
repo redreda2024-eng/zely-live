@@ -563,8 +563,16 @@ function setOffline(m, off, reason){
 function isHomePlace(p){ return !!p && String(p.name||'').trim().toLowerCase()==='maison'; }
 function placeRadiusMeters(p){
   const v = p && p.radius!=null ? +p.radius : NaN;
-  return Number.isFinite(v) ? Math.max(0,v) : 0;
+  return Number.isFinite(v) ? Math.max(0,Math.min(PLACE_RADIUS_MAX,v)) : PLACE_RADIUS_DEFAULT;
 }
+// Les anciens lieux (rayon 1000 m) sont reduits une fois a 200 m pour un cercle plus discret
+const PLACE_RADIUS_CAP=200;
+function shrinkPlaceRadii(){
+  let changed=false;
+  places.forEach(p=>{ if(p && p.radius!=null && +p.radius>PLACE_RADIUS_CAP){ p.radius=PLACE_RADIUS_CAP; changed=true; } });
+  return changed;
+}
+if(shrinkPlaceRadii()){ try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){} }
 function homeCenter(){
   const p=places.find(isHomePlace);
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
@@ -714,12 +722,17 @@ function renderMembers(){
   const addTrk=$('#btnAddTracker'); if(addTrk) addTrk.classList.toggle('hidden', !isParentLike());
 }
 function renderRail(){
-  const rail=$('#avatarRail'); rail.innerHTML='';
+  const rail=$('#avatarRail');
+  const keepLoc=document.getElementById('btnLocateMe');
+  if(keepLoc && keepLoc.parentElement===rail) rail.removeChild(keepLoc);
+  rail.innerHTML='';
   MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).forEach(m=>{
     const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
     b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${battTxt(m)}</span>`;
     b.onclick=()=>quickSelectMember(m.id); rail.appendChild(b);
   });
+  // Bouton « Ma position » : cercle bleu dans la même colonne que les photos de la famille
+  if(keepLoc){ keepLoc.classList.add('rail-locate'); rail.appendChild(keepLoc); }
 }
 function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* Icônes minimalistes des lieux (maison / éducation / business), style « Menu de navigation minimaliste » */
@@ -1562,7 +1575,7 @@ $$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 const _btnMapPlus=$('#btnMapPlus'); if(_btnMapPlus) _btnMapPlus.onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };
-$('#btnLocateMe').onclick=()=>{
+const _locBtn=$('#btnLocateMe'); if(_locBtn) _locBtn.onclick=()=>{
   const you=MEMBERS[0];
   state.focusId='vous';
   if(you&&you.pos) map.flyTo([you.pos.lat,you.pos.lng],16,{duration:.7});
@@ -1813,17 +1826,18 @@ $('#btnAddPlace').onclick=()=>{ state.placePos=null; state.placeGeo=null; fillPl
     toast('📍 Je suis ici','Ce lieu sera placé à votre position.');
   };
 })();
-// Badge fixe a 1000 m ; le curseur et le champ modifient et enregistrent le rayon
-$('#placeRadius').oninput=e=>{ $('#placeRadiusVal').textContent='1000 m'; const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
+const PLACE_RADIUS_DEFAULT=150, PLACE_RADIUS_MAX=500, PLACE_RADIUS_LEGACY_MAX=200;
+// Badge dynamique (m / km) ; le curseur et le champ enregistrent le rayon
+$('#placeRadius').oninput=e=>{ const v=+e.target.value; $('#placeRadiusVal').textContent=fmtRadius(v); const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
 const placeRadiusNumEl=$('#placeRadiusNum');
 if(placeRadiusNumEl){
   const applyRadiusNum=()=>{
     let v=parseInt(placeRadiusNumEl.value,10);
     if(isNaN(v)) return;
-    v=Math.max(0,Math.min(1000,v));
+    v=Math.max(0,Math.min(PLACE_RADIUS_MAX,v));
     placeRadiusNumEl.value=v;
     $('#placeRadius').value=v;
-    $('#placeRadiusVal').textContent='1000 m';
+    $('#placeRadiusVal').textContent=fmtRadius(v);
   };
   placeRadiusNumEl.addEventListener('input',applyRadiusNum);
   placeRadiusNumEl.addEventListener('change',applyRadiusNum);
@@ -2745,8 +2759,11 @@ async function loadPlacesServer(){
   if(!authToken) return;
   try{
     const {places:pl}=await apiFetch('/api/places');
-    if(Array.isArray(pl)){ places=pl; try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
-      drawPlaces(); drawPerimeter(); renderPlaces(); }
+    places=pl;
+    let changed=shrinkPlaceRadii();
+    try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
+    drawPlaces(); drawPerimeter(); renderPlaces();
+    if(changed) savePlaces();
   }catch(e){}
 }
 /* ---------------- Meteo de la ville de chaque membre ---------------- */
@@ -2886,7 +2903,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=331',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=337',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
