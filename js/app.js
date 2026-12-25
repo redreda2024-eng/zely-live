@@ -903,7 +903,7 @@ function memberIsPlaceOnly(m){
 function memberOutsideControlledPlaces(m){
   if(!memberIsPlaceOnly(m)||!m.pos) return false;
   const sel=m.controlPlaceIds||[];
-  return !(places||[]).some(p=>p.enabled!==false&&sel.includes(p.id)&&haversine(m.pos,p)<=(+p.radius||300));
+  return !(places||[]).some(p=>p.enabled!==false&&sel.includes(p.id)&&haversine(m.pos,p)<=(p.radius==null?300:+p.radius));
 }
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
@@ -1628,7 +1628,7 @@ let pmPlaceId=null;
   const num=$('#pmRadius'), rg=$('#pmRadiusRange'), vl=$('#pmRadiusVal');
   if(!num||!rg) return;
   if(vl){ vl.textContent='1000 m'; }
-  const clamp=v=>Math.max(20,Math.min(1000,Math.round(v)||20));
+  const clamp=v=>{ const n=Math.round(+v); return Math.max(0,Math.min(1000,Number.isFinite(n)?n:0)); };
   const sync=(v,src)=>{ const r=clamp(+v); if(src!==num) num.value=r; if(src!==rg) rg.value=r; if(vl) vl.textContent='1000 m'; };
   rg.addEventListener('input',e=>sync(e.target.value,rg));
   num.addEventListener('input',e=>sync(e.target.value,num));
@@ -1641,7 +1641,7 @@ function openPlaceMembersModal(p){
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
-  const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(20,Math.min(1000,Math.round(p.radius||300))); pmR.value=rv; pmR.disabled=false; pmR.readOnly=false; const rg=$('#pmRadiusRange'); if(rg){ rg.value=rv; rg.disabled=false; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent='1000 m'; }
+  const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(0,Math.min(1000,Math.round(p.radius==null?300:+p.radius))); pmR.value=rv; pmR.disabled=false; pmR.readOnly=false; const rg=$('#pmRadiusRange'); if(rg){ rg.value=rv; rg.disabled=false; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent='1000 m'; }
   $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
@@ -1670,7 +1670,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   if(!newName){ $('#pmAddrStatus').textContent='Le nom du lieu est requis.'; return; }
   if(!addr){ $('#pmAddrStatus').textContent='Écrivez une adresse avant d’enregistrer.'; return; }
   const newRadius=parseInt(($('#pmRadius')?.value||''),10);
-  if(isNaN(newRadius)||newRadius<20||newRadius>1000){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 20 m à 1000 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
+  if(isNaN(newRadius)||newRadius<0||newRadius>1000){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 0 m à 1000 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
   const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
   const manualPin=!!state.placeManualPin;
   btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
@@ -1731,7 +1731,7 @@ if(placeRadiusNumEl){
   const applyRadiusNum=()=>{
     let v=parseInt(placeRadiusNumEl.value,10);
     if(isNaN(v)) return;
-    v=Math.max(50,Math.min(5000,v));
+    v=Math.max(0,Math.min(1000,v));
     placeRadiusNumEl.value=v;
     $('#placeRadius').value=v;
     $('#placeRadiusVal').textContent='1000 m';
@@ -2721,7 +2721,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=317',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=318',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
