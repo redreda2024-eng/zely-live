@@ -180,6 +180,17 @@ test('appel telephone : lien tel: fiable', () => {
   assert.ok(js.includes("link.href='tel:'+num"));
 });
 
+test('rayon des lieux : 20 m par defaut (10 a 500 m), anciens cercles reduits a 20 m', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  assert.ok(js.includes('PLACE_RADIUS_DEFAULT=20'));
+  assert.ok(js.includes('PLACE_RADIUS_MIN=10'));
+  assert.ok(js.includes('PLACE_RADIUS_CAP=20'));
+  assert.ok(html.includes('id="pmRadius" class="field" type="number" min="10" max="500" step="5" value="20"'));
+  assert.ok(html.includes('id="placeRadius" min="10" max="500" step="5" value="20"'));
+  assert.ok(js.includes("fmtRadius(r)"));
+});
+
 test('menu Reglages comme la photo : cartes, cases a bascule, pages internes et 4 onglets', () => {
   const html = read('index.html');
   const js = read('js/app.js');

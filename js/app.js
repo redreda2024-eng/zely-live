@@ -590,16 +590,17 @@ function setOffline(m, off, reason){
   if(state.selected===m.id) updateSheet();
 }
 // Lieu « Maison » : comparaison insensible a la casse/espaces (ex. « maison »)
+const PLACE_RADIUS_DEFAULT=20, PLACE_RADIUS_MIN=10, PLACE_RADIUS_MAX=500, PLACE_RADIUS_CAP=20;
 function isHomePlace(p){ return !!p && String(p.name||'').trim().toLowerCase()==='maison'; }
 function placeRadiusMeters(p){
   const v = p && p.radius!=null ? +p.radius : NaN;
-  return Number.isFinite(v) ? Math.max(0,Math.min(PLACE_RADIUS_MAX,v)) : PLACE_RADIUS_DEFAULT;
+  if(!Number.isFinite(v) || v<=0) return PLACE_RADIUS_DEFAULT;
+  return Math.max(PLACE_RADIUS_MIN,Math.min(PLACE_RADIUS_MAX,v));
 }
-// Les anciens lieux (rayon 1000 m) sont reduits une fois a 200 m pour un cercle plus discret
-const PLACE_RADIUS_CAP=200;
+// Les anciens lieux (1000 m, 200 m, 0 m...) sont reduits une fois a 20 m (petit cercle autour du lieu)
 function shrinkPlaceRadii(){
   let changed=false;
-  places.forEach(p=>{ if(p && p.radius!=null && +p.radius>PLACE_RADIUS_CAP){ p.radius=PLACE_RADIUS_CAP; changed=true; } });
+  places.forEach(p=>{ if(p && p.radius!=null){ const r=+p.radius; if(!Number.isFinite(r) || r>PLACE_RADIUS_CAP || r<=0){ p.radius=PLACE_RADIUS_DEFAULT; changed=true; } } });
   return changed;
 }
 if(shrinkPlaceRadii()){ try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){} }
@@ -1732,9 +1733,9 @@ let pmPlaceId=null;
 (function(){
   const num=$('#pmRadius'), rg=$('#pmRadiusRange'), vl=$('#pmRadiusVal');
   if(!num||!rg) return;
-  if(vl){ vl.textContent='1000 m'; }
-  const clamp=v=>{ const n=Math.round(+v); return Math.max(0,Math.min(1000,Number.isFinite(n)?n:0)); };
-  const sync=(v,src)=>{ const r=clamp(+v); if(src!==num) num.value=r; if(src!==rg) rg.value=r; if(vl) vl.textContent='1000 m'; };
+  const clamp=v=>{ const n=Math.round(+v); if(!Number.isFinite(n)) return PLACE_RADIUS_DEFAULT; return Math.max(PLACE_RADIUS_MIN,Math.min(PLACE_RADIUS_MAX,n)); };
+  const sync=(v,src)=>{ const r=clamp(+v); if(src!==num) num.value=r; if(src!==rg) rg.value=r; if(vl) vl.textContent=fmtRadius(r); };
+  sync(num.value,null);
   rg.addEventListener('input',e=>sync(e.target.value,rg));
   num.addEventListener('input',e=>sync(e.target.value,num));
   num.addEventListener('change',e=>sync(e.target.value,null));
@@ -1746,8 +1747,8 @@ function openPlaceMembersModal(p){
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
   $('#pmName').value=p.name;
   $('#pmAddress').value=p.address||addrFor(p.lat,p.lng);
-  const pmR=$('#pmRadius'); if(pmR){ const rv=Math.max(0,Math.min(1000,Math.round(p.radius==null?300:+p.radius))); pmR.value=rv; pmR.disabled=false; pmR.readOnly=false; const rg=$('#pmRadiusRange'); if(rg){ rg.value=rv; rg.disabled=false; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent='1000 m'; }
-  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(p.radius)}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
+  const pmR=$('#pmRadius'); if(pmR){ const _rr=+p.radius; const rv=Number.isFinite(_rr)&&_rr>0?Math.max(PLACE_RADIUS_MIN,Math.min(PLACE_RADIUS_MAX,Math.round(_rr))):PLACE_RADIUS_DEFAULT; pmR.value=rv; pmR.disabled=false; pmR.readOnly=false; const rg=$('#pmRadiusRange'); if(rg){ rg.value=rv; rg.disabled=false; } const vl=$('#pmRadiusVal'); if(vl) vl.textContent=fmtRadius(rv); }
+  $('#pmAddrStatus').textContent=`Position actuelle du lieu : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · rayon ${fmtRadius(placeRadiusMeters(p))}. Vous êtes à ${fmtDist(haversine(MEMBERS[0].pos,p))} du lieu.`;  const wrap=$('#pmList'); wrap.innerHTML='';
   MEMBERS.filter(inCircle).forEach(m=>{
     const concerned=!p.memberIds||p.memberIds.includes(m.id);
     const lab=document.createElement('label'); lab.className='member-check'; lab.dataset.mid=m.id;
@@ -1757,7 +1758,7 @@ function openPlaceMembersModal(p){
       if(!p.memberIds) p.memberIds=MEMBERS.map(x=>x.id);
       if(inp.checked){ if(!p.memberIds.includes(m.id)) p.memberIds.push(m.id); }
       else p.memberIds=p.memberIds.filter(x=>x!==m.id);
-      insidePlace[`${m.id}:${p.id}`]=haversine(m.pos,p)<=p.radius;
+      insidePlace[`${m.id}:${p.id}`]=haversine(m.pos,p)<=placeRadiusMeters(p);
       savePlaces(); renderPlaces();
     };
     wrap.appendChild(lab);
@@ -1775,7 +1776,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   if(!newName){ $('#pmAddrStatus').textContent='Le nom du lieu est requis.'; return; }
   if(!addr){ $('#pmAddrStatus').textContent='Écrivez une adresse avant d’enregistrer.'; return; }
   const newRadius=parseInt(($('#pmRadius')?.value||''),10);
-  if(isNaN(newRadius)||newRadius<0||newRadius>1000){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 0 m à 1000 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
+  if(isNaN(newRadius)||newRadius<PLACE_RADIUS_MIN||newRadius>PLACE_RADIUS_MAX){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 10 m à 500 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
   const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
   const manualPin=!!state.placeManualPin;
   btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
@@ -1858,15 +1859,14 @@ $('#btnAddPlace').onclick=()=>{ state.placePos=null; state.placeGeo=null; fillPl
     toast('📍 Je suis ici','Ce lieu sera placé à votre position.');
   };
 })();
-const PLACE_RADIUS_DEFAULT=150, PLACE_RADIUS_MAX=500, PLACE_RADIUS_LEGACY_MAX=200;
 // Badge dynamique (m / km) ; le curseur et le champ enregistrent le rayon
 $('#placeRadius').oninput=e=>{ const v=+e.target.value; $('#placeRadiusVal').textContent=fmtRadius(v); const n=$('#placeRadiusNum'); if(n) n.value=e.target.value; };
 const placeRadiusNumEl=$('#placeRadiusNum');
 if(placeRadiusNumEl){
   const applyRadiusNum=()=>{
     let v=parseInt(placeRadiusNumEl.value,10);
-    if(isNaN(v)) return;
-    v=Math.max(0,Math.min(PLACE_RADIUS_MAX,v));
+    if(isNaN(v)){ v=PLACE_RADIUS_DEFAULT; }
+    v=Math.max(PLACE_RADIUS_MIN,Math.min(PLACE_RADIUS_MAX,v));
     placeRadiusNumEl.value=v;
     $('#placeRadius').value=v;
     $('#placeRadiusVal').textContent=fmtRadius(v);
@@ -3200,7 +3200,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=353',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=354',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
