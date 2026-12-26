@@ -193,7 +193,7 @@ test('pas d anciennes notifications a chaque ouverture (v360)', () => {
   assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
   // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
   assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
-  assert.ok(sw.includes('v229 (v364)'));
+  assert.ok(sw.includes('v230 (v365)'));
 });
 
 test('appel telephone : lien tel: fiable', () => {
@@ -201,12 +201,14 @@ test('appel telephone : lien tel: fiable', () => {
   assert.ok(js.includes("link.href='tel:'+num"));
 });
 
-test('rayon des lieux : 20 m par defaut (10 a 500 m), anciens cercles reduits a 20 m', () => {
+test('rayon des lieux : 20 m par defaut (10 a 500 m), rayon valide (50 m) jamais ecrase (v365)', () => {
   const html = read('index.html');
   const js = read('js/app.js');
   assert.ok(js.includes('PLACE_RADIUS_DEFAULT=20'));
   assert.ok(js.includes('PLACE_RADIUS_MIN=10'));
-  assert.ok(js.includes('PLACE_RADIUS_CAP=20'));
+  assert.ok(!js.includes('PLACE_RADIUS_CAP'));
+  assert.ok(!js.includes('r>PLACE_RADIUS_CAP'));
+  assert.ok(js.includes('rayon valide choisi (ex. 50 m) jamais ecrase'));
   assert.ok(html.includes('id="pmRadius" class="field" type="number" min="10" max="500" step="5" value="20"'));
   assert.ok(html.includes('id="placeRadius" min="10" max="500" step="5" value="20"'));
   assert.ok(js.includes("fmtRadius(r)"));
@@ -285,8 +287,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=364'));
-  assert.ok(html.includes('js/app.js?v=364'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=365'));
+  assert.ok(html.includes('js/app.js?v=365'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -298,7 +300,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v229 (v364)'));
+  assert.ok(sw.includes('v230 (v365)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
@@ -349,7 +351,7 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // pas de rechargement pendant un trajet en cours
   assert.ok(js.includes('if(zelyNavActive()){ _zelyUpdPending=true; return false; }'));
   // Service Worker enregistre et mis a jour a chaque demarrage, meme sans notifications
-  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=364',{updateViaCache:'none'})"));
+  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=365',{updateViaCache:'none'})"));
   assert.ok(js.includes('reg.update()'));
   assert.ok(js.includes("postMessage({type:'skipWaiting'})"));
   // plus de pastille batterie sur la photo (le niveau reste dans la liste Famille)
@@ -358,8 +360,8 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // v363 : plus de batterie non plus sur l'etiquette sous la photo du marqueur de la carte
   assert.ok(!js.includes("initial+' · '+m.battery"));
   assert.ok(js.includes(': initial; // v363'));
-  assert.ok(html.includes('js/app.js?v=364'));
-  assert.ok(sw.includes('v229 (v364)'));
+  assert.ok(html.includes('js/app.js?v=365'));
+  assert.ok(sw.includes('v230 (v365)'));
 });
 
 test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (v364)', () => {
@@ -387,6 +389,6 @@ test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (
   // le libelle du bouton (icone + texte) est restaure apres enregistrement
   assert.ok(js.includes('const oldHtml=btn.innerHTML'));
   assert.ok(js.includes('btn.innerHTML=oldHtml'));
-  assert.ok(html.includes('js/app.js?v=364'));
-  assert.ok(sw.includes('v229 (v364)'));
+  assert.ok(html.includes('js/app.js?v=365'));
+  assert.ok(sw.includes('v230 (v365)'));
 });

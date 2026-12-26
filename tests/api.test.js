@@ -166,6 +166,22 @@ test('lieu du proprietaire : rayon 50 m et alertes entree/sortie pour lui-meme',
   assert.ok(src.includes('x.id===owner||(x.id===subjectId&&!(actorId&&x.id===actorId))'), 'le proprietaire reste destinataire meme quand il est l\'acteur');
 });
 
+test('lieux : deux « Maison » envoyees ensemble -> le serveur n\'en garde qu\'une (v365)', async () => {
+  const r = await api('POST', '/api/places', { places: [
+    { id: 'p_old', name: 'maison', icon: '⌂', lat: 33.93463, lng: -6.92327, radius: 20, enabled: true, arrive: true, leave: true, memberIds: ['vous'] },
+    { id: 'p_new', name: '🏠 Maison ', icon: '⌂', lat: 33.93460, lng: -6.92377, radius: 50, enabled: true, arrive: true, leave: true, memberIds: ['vous', 'm_' + S.membre.id] },
+    { id: 'p_ecole', name: 'Ecole', icon: '🎓', lat: 33.94657, lng: -6.86275, radius: 20, enabled: true, arrive: true, leave: true, memberIds: ['vous'] }
+  ] }, S.tokParent);
+  assert.equal(r.status, 200);
+  const maisons = r.body.places.filter(p => p.id === 'p_old' || p.id === 'p_new');
+  assert.equal(maisons.length, 1, 'un seul lieu Maison conserve');
+  assert.equal(maisons[0].id, 'p_new', 'celui avec le plus de membres (et le rayon choisi) est garde');
+  assert.equal(maisons[0].radius, 50);
+  assert.ok(r.body.places.some(p => p.id === 'p_ecole'), 'les autres lieux ne sont pas touches');
+  const list = await api('GET', '/api/places', null, S.tokParent);
+  assert.equal(list.body.places.filter(p => /maison/i.test(p.name)).length, 1);
+});
+
 test('fichier de donnees non expose en statique', async () => {
   const r = await fetch(BASE + '/zely-data.json');
   assert.equal(r.status, 404);

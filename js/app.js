@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=364',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=365',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -638,7 +638,7 @@ function setOffline(m, off, reason){
   if(state.selected===m.id) updateSheet();
 }
 // Lieu « Maison » : comparaison insensible a la casse/espaces (ex. « maison »)
-const PLACE_RADIUS_DEFAULT=20, PLACE_RADIUS_MIN=10, PLACE_RADIUS_MAX=500, PLACE_RADIUS_CAP=20;
+const PLACE_RADIUS_DEFAULT=20, PLACE_RADIUS_MIN=10, PLACE_RADIUS_MAX=500;
 function isHomePlace(p){ return !!p && String(p.name||'').trim().toLowerCase()==='maison'; }
 function placeRadiusMeters(p){
   const v = p && p.radius!=null ? +p.radius : NaN;
@@ -646,7 +646,7 @@ function placeRadiusMeters(p){
   return Math.max(PLACE_RADIUS_MIN,Math.min(PLACE_RADIUS_MAX,v));
 }
 // Les anciens lieux (1000 m, 200 m, 0 m...) sont reduits une fois a 20 m (petit cercle autour du lieu)
-function normalizePlaceName(n){ return String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function normalizePlaceName(n){ return String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''); }
 // Supprime les doublons de lieux portant le meme nom (ex. « Maison » et « maison »)
 function dedupePlaces(){
   const score=p=>(p&&p.icon==='⌂'?1000:0)+((p&&Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p&&p.enabled!==false?1:0);
@@ -658,7 +658,7 @@ function dedupePlaces(){
 }
 function shrinkPlaceRadii(){
   let changed=false;
-  places.forEach(p=>{ if(p && p.radius!=null){ const r=+p.radius; if(!Number.isFinite(r) || r>PLACE_RADIUS_CAP || r<=0){ p.radius=PLACE_RADIUS_DEFAULT; changed=true; } } });
+  places.forEach(p=>{ if(p && p.radius!=null){ const r=+p.radius; if(!Number.isFinite(r) || r<=0){ p.radius=PLACE_RADIUS_DEFAULT; changed=true; } } }); // rayon valide choisi (ex. 50 m) jamais ecrase
   return changed;
 }
 { let fixed=dedupePlaces(); if(shrinkPlaceRadii()) fixed=true; if(fixed){ try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){} } }

@@ -928,8 +928,15 @@ async function handleApi(req,res,url){
           address:typeof p.address==='string'?p.address.slice(0,300):null,
           memberIds:Array.isArray(p.memberIds)?p.memberIds.filter(x=>typeof x==='string').slice(0,50):[] };
       }).filter(Boolean);
-      DB.places[me.circleId]=clean; saveDB();
-      return json(res,200,{ok:true});
+      // Anti-doublon serveur : deux lieux de meme nom nettoye (ex. « Maison » et « maison ») -> un seul garde.
+      // On garde celui avec le plus de membres rattaches (sinon l'icone maison, sinon le premier).
+      const normName=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+      const scorePlace=p=>((Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p.icon==='⌂'?1000:0)+(p.enabled!==false?1:0);
+      const bestByName=new Map();
+      clean.forEach(p=>{ const k=normName(p.name); if(!k) return; const b=bestByName.get(k); if(!b||scorePlace(p)>scorePlace(b)) bestByName.set(k,p); });
+      const deduped=clean.filter(p=>{ const k=normName(p.name); return !k||bestByName.get(k)===p; });
+      DB.places[me.circleId]=deduped; saveDB();
+      return json(res,200,{ok:true,places:deduped});
     }
     /* Agenda familial : evenements par cercle, visibles par tous ou par membres choisis. */
     if(req.method==='GET' && route==='/api/events'){
