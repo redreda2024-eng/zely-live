@@ -1,4 +1,4 @@
-/* Zely Live — Service Worker v227 (v362) : notifications push (sans anciens rappels) + revalidation "réseau d'abord" */
+/* Zely Live — Service Worker v228 (v363) : notifications push (sans anciens rappels) + revalidation "réseau d'abord" */
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }catch(err){}

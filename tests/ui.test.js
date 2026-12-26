@@ -193,7 +193,7 @@ test('pas d anciennes notifications a chaque ouverture (v360)', () => {
   assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
   // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
   assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
-  assert.ok(sw.includes('v227 (v362)'));
+  assert.ok(sw.includes('v228 (v363)'));
 });
 
 test('appel telephone : lien tel: fiable', () => {
@@ -285,8 +285,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=362'));
-  assert.ok(html.includes('js/app.js?v=362'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=363'));
+  assert.ok(html.includes('js/app.js?v=363'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -298,7 +298,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v227 (v362)'));
+  assert.ok(sw.includes('v228 (v363)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
@@ -349,12 +349,15 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // pas de rechargement pendant un trajet en cours
   assert.ok(js.includes('if(zelyNavActive()){ _zelyUpdPending=true; return false; }'));
   // Service Worker enregistre et mis a jour a chaque demarrage, meme sans notifications
-  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=362',{updateViaCache:'none'})"));
+  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=363',{updateViaCache:'none'})"));
   assert.ok(js.includes('reg.update()'));
   assert.ok(js.includes("postMessage({type:'skipWaiting'})"));
   // plus de pastille batterie sur la photo (le niveau reste dans la liste Famille)
   assert.ok(!js.includes('rb-batt'));
   assert.ok(js.includes('b.innerHTML=avatarInner(m); // v362'));
-  assert.ok(html.includes('js/app.js?v=362'));
-  assert.ok(sw.includes('v227 (v362)'));
+  // v363 : plus de batterie non plus sur l'etiquette sous la photo du marqueur de la carte
+  assert.ok(!js.includes("initial+' · '+m.battery"));
+  assert.ok(js.includes(': initial; // v363'));
+  assert.ok(html.includes('js/app.js?v=363'));
+  assert.ok(sw.includes('v228 (v363)'));
 });

@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=362',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=363',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -277,7 +277,7 @@ function pinIcon(m, opts={}){
   const stale = m.real && age>15;
   const label = m.offline ? 'éteint'
     : stale ? (age<60 ? 'il y a '+age+' min' : 'il y a '+(Math.round(age/6)/10)+' h')
-    : ((m.battery!=null)?initial+' · '+m.battery+'%':initial);
+    : initial; // v363 : plus de batterie sur la photo de la carte (le niveau reste dans Famille)
   return L.divIcon({ className:'', iconSize:[42,48], iconAnchor:[21,48],
     html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
 }
