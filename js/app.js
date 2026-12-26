@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=366',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=367',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -682,7 +682,7 @@ function initPersonCircleSetting(){
       try{ localStorage.setItem(LS_PERSON_CIRCLE,String(v)); }catch(e){}
       if(vl) vl.textContent=v+' m';
       try{ syncMarkers(); }catch(e){}
-      try{ if(typeof geoCircle!=='undefined'&&geoCircle) geoCircle.setRadius(v); }catch(e){}
+      try{ if(typeof geoCircle!=='undefined'&&geoCircle){ map.removeLayer(geoCircle); geoCircle=null; } }catch(e){}
     });
   }
 }
@@ -3012,9 +3012,8 @@ function applyRealFix(pos){
     updateGpsChip();
     checkDrivingEvents(you);
     if(devBattery!=null) you.battery=devBattery;
-    if(!geoCircle){
-      geoCircle=L.circle([lat,lng],{radius:personCircleRadiusM(),color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
-    } else { geoCircle.setLatLng([lat,lng]).setRadius(personCircleRadiusM()); }
+    // v367 : plus de second cercle GPS en doublon — syncMarkers() dessine deja le cercle personne (accCircles) pour « vous ».
+    if(geoCircle){ try{ map.removeLayer(geoCircle); }catch(e){} geoCircle=null; }
     if(geoFirstFix){
       geoFirstFix=false;
       map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte
