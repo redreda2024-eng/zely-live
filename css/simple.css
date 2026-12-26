@@ -837,7 +837,7 @@ html body #authGate:not(.hidden){
   z-index:5000!important; overflow-y:auto!important; display:grid!important; place-items:center!important; padding:16px!important;
   background:linear-gradient(160deg,#F3F6FF 0%,#FFFFFF 55%,#E8EEFF 100%)!important; color:#14204A!important;
 }
-html body:has(#authGate:not(.hidden)) #app{display:none!important}
+html body:has(#authGate:not(.hidden)) #app{visibility:hidden!important; pointer-events:none!important}
 html body:has(#authGate:not(.hidden)) #splash{display:none!important}
 html body #authGate .auth-card{background:#FFFFFF!important; color:#14204A!important; border:1px solid #E0E8FF!important; border-radius:24px!important; box-shadow:0 18px 50px rgba(20,32,74,.16)!important}
 html body #authGate :is(h1,h2,h3,h4,.auth-step h2,.welcome-title,.auth-logo-text){color:#14204A!important}

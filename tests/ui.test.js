@@ -157,7 +157,7 @@ test('deconnexion : ecran de connexion au premier plan, token et push coupes', (
   const js = read('js/app.js');
   const css = read('css/simple.css');
   assert.ok(css.includes('#authGate:not(.hidden)'));
-  assert.ok(css.includes('html body:has(#authGate:not(.hidden)) #app{display:none!important}'));
+  assert.ok(css.includes('html body:has(#authGate:not(.hidden)) #app{visibility:hidden!important; pointer-events:none!important}'));
   assert.ok(js.includes("location.replace(location.pathname+'?deconnecte='"));
   assert.ok(js.includes('sub.unsubscribe()'));
   assert.ok(js.includes('localStorage.removeItem(LS_TOKEN)'));

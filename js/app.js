@@ -3200,7 +3200,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=354',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=355',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3300,6 +3300,7 @@ function enterApp(message){
   updateAccountInfo(); updateMeIdentity();
   if(authToken) startRealSync();
   setTimeout(()=>{ map.invalidateSize(); fitFamily(); },80);
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },600);
   setTimeout(()=>startRealGeo(),500); // active le GPS réel (PC / téléphone)
   setTimeout(()=>{ if(!geoState.active&&!MEMBERS[0].real) locateRealNow(false); },1800); // relance la demande de permission
   updateGpsBanner();
@@ -4983,6 +4984,8 @@ renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatR
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
 if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
 else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); setTimeout(()=>locateRealNow(true),2000); startRealSync();
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },120);
+  setTimeout(()=>{ try{ map.invalidateSize(); fitFamily(); }catch(e){} },800);
   /* iPhone/iPad : pas de bandeau batterie (retire - la saisie manuelle reste dans Parametres). */
   setTimeout(checkAppUpdate,4000);
 }
