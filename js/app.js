@@ -792,20 +792,25 @@ function renderPlaces(){
   places.forEach(p=>{
     const card=document.createElement('div'); card.className='place-card';
     card.innerHTML=`
-      <div style="display:flex;align-items:center;gap:10px">
+      <div class="place-card-head" style="display:flex;align-items:center;gap:10px">
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
         <span class="place-sep"></span>
         <h4 style="flex:1;margin:0">${p.name}</h4>
-        ${parent?`<button class="icon-btn place-del" data-act="del" title="Supprimer le lieu" aria-label="Supprimer le lieu">🗑</button>
-        <button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
+        ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
         <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
+      </div>
+      <div class="place-card-actions">
+        <button type="button" class="place-nav-btn" data-act="nav" title="Naviguer vers ce lieu" aria-label="Naviguer vers ce lieu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 2.3a1 1 0 0 0-1.05-.22l-18 7a1 1 0 0 0 .04 1.88l7.1 2.25 2.25 7.1a1 1 0 0 0 1.88.04l7-18a1 1 0 0 0-.22-1.05ZM10.2 11.8 5.6 10.34 17.7 5.6 12.96 17.7Z" fill="currentColor"/></svg>
+          <span>Naviguer</span>
+        </button>
       </div>`;
     const swInp=card.querySelector('.switch input');
     if(swInp) swInp.onchange=e=>{ p.enabled=e.target.checked; savePlaces(); toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
     const editBtn=card.querySelector('[data-act=edit]');
     if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openPlaceMembersModal(p); };
-    const delBtn=card.querySelector('[data-act=del]');
-    if(delBtn) delBtn.onclick=e=>{ e.stopPropagation(); if(!confirm('Supprimer le lieu « '+p.name+' » ?')) return; places=places.filter(x=>x.id!==p.id); savePlaces(); drawPlaces(); renderPlaces(); toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.'); };
+    const navBtn=card.querySelector('[data-act=nav]');
+    if(navBtn) navBtn.onclick=e=>{ e.stopPropagation(); showRouteToPlace(p); };
     // Bande cliquable : un toucher centre la carte sur le lieu
     card.style.cursor='pointer'; card.title='Toucher pour voir ce lieu sur la carte';
     card.onclick=e=>{
@@ -1808,6 +1813,16 @@ $('#btnSavePlaceAddr').onclick=async()=>{
     toast('✎ Lieu modifié', `${p.name} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · ${p.memberIds.length} membre(s) concerné(s)`);
   } finally { btn.disabled=false; btn.textContent=old; }
 };
+const _btnDeletePlace=$('#btnDeletePlace');
+if(_btnDeletePlace) _btnDeletePlace.onclick=()=>{
+  if(!isParentLike()){ toast('Réservé au parent','Seul le parent peut supprimer un lieu.'); return; }
+  const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
+  if(!confirm('Supprimer le lieu « '+p.name+' » ?')) return;
+  places=places.filter(x=>x.id!==p.id);
+  savePlaces(); drawPlaces(); renderPlaces();
+  closeModal('placeMembersModal');
+  toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.');
+};
 $('#btnPickPlaceLoc').onclick=()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
   // Effacer l'ancien famille + marqueur avant de choisir la nouvelle position
@@ -2246,6 +2261,7 @@ $('#quickPos').onclick=async()=>{
 };
 /* ---------------- Itinéraire + navigation simple (virage par virage, voix du téléphone) ---------------- */
 let navState=null, navVoice=null, navVoicesBound=false;
+let compassLocked=true; // boussole active : carte figee (nord en haut, ou destination en haut en navigation)
 function navPickFrenchVoice(){
   try{
     if(!('speechSynthesis' in window)) return null;
@@ -2455,6 +2471,7 @@ function navBearingDeg(a,b){
 }
 function navApplyRotation(pos, animate){
   const ns=navState; if(!ns) return;
+  if(!compassLocked){ navUpdateCompass(); return; }
   if(typeof map.setBearing==='function'){
     let target=0;
     if(ns.rotateMode!=='north'&&ns.dest&&pos) target=-navBearingDeg(pos,ns.dest);
@@ -2472,11 +2489,21 @@ function navUpdateCompass(){
   if(needle) needle.setAttribute('transform','rotate('+(Math.round(b*10)/10)+' 20 20)');
   const btn=document.getElementById('mapCompass');
   if(btn){
-    const on=!!(typeof navState!=='undefined'&&navState&&navState.active&&navState.rotateMode!=='north');
-    btn.classList.toggle('dest-up',on);
-    const txt=(typeof navState!=='undefined'&&navState&&navState.active)
-      ? (on?'Boussole : destination en haut — touchez pour le nord en haut':'Boussole : nord en haut — touchez pour la destination en haut')
-      : 'Boussole — touchez pour remettre le nord en haut';
+    const navOn=!!(typeof navState!=='undefined'&&navState&&navState.active);
+    const locked=typeof compassLocked!=='undefined'&&compassLocked;
+    btn.classList.toggle('compass-on',locked);
+    btn.classList.toggle('dest-up',locked&&navOn);
+    btn.classList.toggle('compass-free',!locked);
+    let txt;
+    if(navOn){
+      txt=locked
+        ? 'Boussole activée : destination en haut — touchez pour tourner la carte librement'
+        : 'Boussole désactivée : rotation libre — touchez pour remettre la destination en haut';
+    } else {
+      txt=locked
+        ? 'Boussole activée : nord en haut — touchez pour tourner la carte librement'
+        : 'Boussole désactivée : rotation libre — touchez pour remettre le nord en haut';
+    }
     btn.setAttribute('aria-label',txt); btn.title=txt;
   }
 }
@@ -2542,19 +2569,18 @@ function navOnPosition(p){
   }
   navUpdateInstruction(false);
 }
-async function showRouteTo(m){
+async function startRouteTo(to, destName, nearLabel){
   const you=MEMBERS[0];
-  if(!m||!you||!you.pos) return;
-  if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
+  if(!you||!you.pos||!to){ toast('📍 Position indisponible','Autorisez votre position pour lancer l’itinéraire.'); return; }
   clearRoute();
   $('#memberSheet').classList.add('hidden'); state.selected=null; hideQuickMember();
-  const from={lat:you.pos.lat,lng:you.pos.lng}, to={lat:m.pos.lat,lng:m.pos.lng};
+  const from={lat:you.pos.lat,lng:you.pos.lng};
   const d0=haversine(from,to);
-  if(d0<25){ toast('📍 '+m.fn+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
-  const destName=m.fn||m.name||'destination';
+  if(d0<25){ toast('📍 '+nearLabel+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
   navBindVoices();
   const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'dest', _bearingApplied:null, _forceBearing:true };
   navState=ns;
+  compassLocked=true; updateCompassLock(false);
   document.body.classList.add('nav-on');
   navShowPanel(NAV_PANEL_AUTO_MS);
   const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
@@ -2589,6 +2615,20 @@ async function showRouteTo(m){
     }catch(e){}
   }
 }
+async function showRouteTo(m){
+  const you=MEMBERS[0];
+  if(!m||!you||!you.pos) return;
+  if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
+  const name=m.fn||m.name||'destination';
+  return startRouteTo({lat:m.pos.lat,lng:m.pos.lng}, name, name);
+}
+async function showRouteToPlace(p){
+  if(!p||typeof p.lat!=='number'||typeof p.lng!=='number'){ toast('📍 Lieu introuvable','Ce lieu n’a pas de position enregistrée.'); return; }
+  try{ closeModal('placeMembersModal'); }catch(e){}
+  showOnlyMap();
+  const name=p.name||'ce lieu';
+  return startRouteTo({lat:p.lat,lng:p.lng}, name, name);
+}
 function stopNavigation(){
   const ns=navState; navState=null;
   if(ns){
@@ -2600,7 +2640,7 @@ function stopNavigation(){
   document.body.classList.remove('nav-on','nav-panel-open');
   const pnl=$('#navPanel'); if(pnl) pnl.classList.add('hidden');
   const mini=$('#navMini'); if(mini) mini.classList.add('hidden');
-  try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
+  if(compassLocked){ try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){} }
   navUpdateCompass();
 }
 function clearRoute(){
@@ -2621,24 +2661,58 @@ if(_navVoiceBtn) _navVoiceBtn.onclick=()=>{
 };
 const _navMiniBtn=document.getElementById('navMini');
 if(_navMiniBtn) _navMiniBtn.onclick=navMiniTap;
+function updateCompassLock(showHint){
+  const locked=!!compassLocked;
+  try{
+    if(typeof map!=='undefined'&&map){
+      if(map.touchRotate){ if(locked) map.touchRotate.disable(); else map.touchRotate.enable(); }
+    }
+  }catch(e){}
+  const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.toggle('free-rotate',!locked);
+  navUpdateCompass();
+  if(showHint===false) return;
+  if(navState&&navState.active){
+    toast('Boussole', locked?'Activée · destination en haut':'Désactivée · tournez la carte librement');
+  } else {
+    toast('Boussole', locked?'Activée · nord en haut':'Désactivée · tournez la carte librement');
+  }
+}
+function compassSetLocked(on){
+  const want=!!on;
+  if(want===compassLocked){ updateCompassLock(false); return; }
+  compassLocked=want;
+  updateCompassLock(true);
+  if(compassLocked){
+    if(navState&&navState.active){
+      navState.rotateMode='dest';
+      navState._forceBearing=true;
+      navApplyRotation(navState.lastPos,false);
+      try{ navFitOverview(); }catch(e){}
+    } else {
+      try{ if(typeof map.setBearing==='function') map.setBearing(0,{animate:true,duration:.35}); }catch(e){}
+      setTimeout(navUpdateCompass,380);
+    }
+    navUpdateCompass();
+  }
+}
 (function initMapCompass(){
   const btn=document.getElementById('mapCompass'); if(!btn) return;
   btn.onclick=(e)=>{
     if(e){ e.preventDefault(); e.stopPropagation(); }
-    if(navState&&navState.active){
-      navState.rotateMode=(navState.rotateMode==='north')?'dest':'north';
-      navState._forceBearing=true;
-      navApplyRotation(navState.lastPos,false);
-      navFitOverview();
-      toast('Boussole', navState.rotateMode==='dest'?'Destination en haut':'Nord en haut');
-    } else {
-      try{ if(typeof map.setBearing==='function') map.setBearing(0,{animate:true,duration:.35}); }catch(err){}
-      setTimeout(navUpdateCompass,380);
-    }
-    navUpdateCompass();
+    compassSetLocked(!compassLocked);
   };
   try{ map.on('rotate', navUpdateCompass); }catch(err){}
-  navUpdateCompass();
+  // Rotation libre a la souris (Maj + molette) quand la boussole est desactivee.
+  try{
+    const mapEl=document.getElementById('map');
+    if(mapEl) mapEl.addEventListener('wheel',e=>{
+      if(compassLocked||!e.shiftKey) return;
+      if(typeof map.setBearing!=='function') return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      map.setBearing((map.getBearing()||0)+Math.sign(e.deltaY)*5);
+    },{passive:false,capture:true});
+  }catch(err){}
+  updateCompassLock(false);
 })();
 $('#sheetDir').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
@@ -3197,7 +3271,8 @@ async function loadPlacesServer(){
   if(!authToken) return;
   try{
     const {places:pl}=await apiFetch('/api/places');
-    places=pl;
+    // Le serveur fait foi : on remplace entierement la liste (aucun ancien marqueur conserve).
+    places=Array.isArray(pl)?pl:[];
     let changed=dedupePlaces();
     if(shrinkPlaceRadii()) changed=true;
     try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
@@ -3348,7 +3423,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=357',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=359',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
@@ -3470,6 +3545,7 @@ function logout(){
   try{
     localStorage.removeItem(LS_TOKEN); localStorage.removeItem(LS_SESSION); localStorage.removeItem(LS_CHAT);
     localStorage.removeItem('zely_onboarded_v1'); localStorage.removeItem('zely_notif_dismiss');
+    localStorage.removeItem('zely_places'); // pas d'ancien lieu conserve d'un compte a l'autre
   }catch(e){}
   try{ document.body.classList.remove('nav-on'); }catch(e){}
   try{ if(oldToken){ fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{}); } }catch(e){}

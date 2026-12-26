@@ -230,8 +230,8 @@ test('boussole cliquable, destination en haut et bande de navigation auto-masque
   const js = read('js/app.js');
   const css = read('css/simple.css');
   const sw = read('sw.js');
-  assert.ok(html.includes('js/leaflet-rotate.js?v=357'));
-  assert.ok(html.indexOf('js/leaflet-rotate.js?v=357') < html.indexOf('js/app.js?v=357'));
+  assert.ok(/js\/leaflet-rotate\.js\?v=\d+/.test(html));
+  assert.ok(html.search(/js\/leaflet-rotate\.js\?v=\d+/) < html.search(/js\/app\.js\?v=\d+/));
   for (const id of ['navMini', 'navMiniArrow', 'navMiniText', 'mapCompass', 'compassNeedle', 'navPanel']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
@@ -246,12 +246,56 @@ test('boussole cliquable, destination en haut et bande de navigation auto-masque
   assert.ok(js.includes('function navHidePanel'));
   assert.ok(js.includes('function navMiniTap'));
   assert.ok(js.includes('navShowPanel(NAV_PANEL_AUTO_MS)'));
-  assert.ok(js.includes("navState.rotateMode=(navState.rotateMode==='north')?'dest':'north'"));
+  assert.ok(js.includes('function compassSetLocked'));
   assert.ok(js.includes("toast('Boussole'"));
   assert.ok(js.includes('map.setBearing'));
   assert.ok(js.includes('zoomSnap:0.1'));
   assert.ok(css.includes('html body #mapCompass{'));
   assert.ok(css.includes('html body #navMini{'));
   assert.ok(css.includes('html body.nav-on.nav-panel-open #mapCompass'));
-  assert.ok(sw.includes('v222 (v357)'));
+  assert.ok(/v\d+ \(v\d+\)/.test(sw));
+});
+
+test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (v358-v359)', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  const css = read('css/simple.css');
+  const sw = read('sw.js');
+  const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
+  assert.ok(modal.includes('id="btnDeletePlace"'));
+  assert.ok(modal.includes('Supprimer le lieu'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=359'));
+  assert.ok(html.includes('js/app.js?v=359'));
+  assert.ok(js.includes('class="place-nav-btn"'));
+  assert.ok(!js.includes('data-act="del"'));
+  assert.ok(!js.includes('place-del'));
+  assert.ok(js.includes('function showRouteToPlace'));
+  assert.ok(js.includes('function startRouteTo'));
+  assert.ok(js.includes('btnDeletePlace'));
+  assert.ok(js.includes('places=places.filter(x=>x.id!==p.id)'));
+  assert.ok(css.includes('.place-nav-btn'));
+  assert.ok(css.includes('#placeMembersModal .pm-delete'));
+  assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
+  assert.ok(js.includes("localStorage.removeItem('zely_places')"));
+  assert.ok(sw.includes('v224 (v359)'));
+});
+
+test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
+  const js = read('js/app.js');
+  const css = read('css/simple.css');
+  assert.ok(js.includes('let compassLocked=true'));
+  assert.ok(js.includes('function compassSetLocked'));
+  assert.ok(js.includes('function updateCompassLock'));
+  assert.ok(js.includes('map.touchRotate.enable()'));
+  assert.ok(js.includes('map.touchRotate.disable()'));
+  assert.ok(js.includes('e.shiftKey'));
+  assert.ok(js.includes('map.setBearing((map.getBearing()||0)+Math.sign(e.deltaY)*5)'));
+  assert.ok(js.includes('compassSetLocked(!compassLocked)'));
+  assert.ok(js.includes('compassLocked=true;'));
+  assert.ok(js.includes('if(!compassLocked){ navUpdateCompass(); return; }'));
+  assert.ok(js.includes("btn.classList.toggle('compass-on',locked)"));
+  assert.ok(js.includes('destination en haut'));
+  assert.ok(js.includes('rotation libre'));
+  assert.ok(css.includes('html body #mapCompass.compass-on'));
+  assert.ok(css.includes('html body #mapCompass.compass-free'));
 });

@@ -1023,6 +1023,8 @@ html body #mapCompass{
 }
 html body #mapCompass svg{width:32px!important; height:32px!important; display:block!important; pointer-events:none!important}
 html body #mapCompass.dest-up{border-color:#2448D8!important; box-shadow:0 0 0 2px rgba(36,72,216,.16),0 6px 18px rgba(20,32,74,.22)!important}
+html body #mapCompass.compass-on{border-color:#2448D8!important; box-shadow:0 0 0 2px rgba(36,72,216,.16),0 6px 18px rgba(20,32,74,.22)!important}
+html body #mapCompass.compass-free{border-color:#C9D5FF!important; background:#F7F9FF!important; box-shadow:0 4px 14px rgba(20,32,74,.14)!important}
 html body #mapCompass:active{transform:scale(.96)!important}
 html body.nav-on #mapCompass{z-index:1560!important}
 html body.nav-on.nav-panel-open #mapCompass{top:auto!important; bottom:20px!important; left:14px!important; right:auto!important}
@@ -1043,3 +1045,28 @@ html body #navMini .nav-mini-arrow{font-size:21px!important; line-height:1!impor
 html body #navMini #navMiniText{overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; color:#2448D8!important}
 html body #navMini:active{transform:translateX(-50%) scale(.97)!important}
 html body.big-text #navMini{min-height:56px!important; font-size:18px!important}
+
+/* ================= v358 : Lieux - bouton Naviguer et Supprimer dans Modifier le lieu ================= */
+html body .place-card .place-card-actions{display:flex!important; justify-content:flex-end!important; margin-top:10px!important}
+html body .place-card .place-nav-btn{
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:8px!important;
+  min-height:48px!important; padding:0 18px!important; border-radius:14px!important;
+  background:#2448D8!important; color:#FFFFFF!important; border:2px solid #2448D8!important;
+  font-size:16px!important; font-weight:800!important; cursor:pointer!important; touch-action:manipulation!important;
+  box-shadow:0 4px 12px rgba(36,72,216,.20)!important;
+}
+html body .place-card .place-nav-btn svg{width:22px!important; height:22px!important; flex:0 0 auto!important; display:block!important}
+html body .place-card .place-nav-btn:hover{background:#1C39B0!important; border-color:#1C39B0!important}
+html body .place-card .place-nav-btn:active{transform:scale(.98)!important}
+@media(max-width:420px){ html body .place-card .place-nav-btn{width:100%!important} }
+html body.big-text .place-card .place-nav-btn{min-height:58px!important; font-size:19px!important}
+html body #placeMembersModal .pm-delete-row{margin-top:10px!important}
+html body #placeMembersModal .pm-delete{
+  display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important;
+  width:100%!important; min-height:48px!important; padding:0 14px!important; border-radius:14px!important;
+  background:#FFFFFF!important; color:#C81E1E!important; border:2px solid #F3C4C4!important;
+  font-size:16px!important; font-weight:800!important; cursor:pointer!important; box-shadow:none!important; touch-action:manipulation!important;
+}
+html body #placeMembersModal .pm-delete svg{width:22px!important; height:22px!important; flex:0 0 auto!important; display:block!important}
+html body #placeMembersModal .pm-delete:hover{background:#FDECEC!important; border-color:#C81E1E!important}
+html body.big-text #placeMembersModal .pm-delete{min-height:58px!important; font-size:19px!important}
