@@ -1121,3 +1121,16 @@ html body.big-text #placeMembersModal .pm-actions .pm-save, html body.big-text #
 /* ================= v366 : cercle personne reglable (defaut 30 m) ================= */
 html body #personCircleRange{min-height:48px!important; touch-action:manipulation}
 html body .set-km-slider #personCircleVal{min-width:64px!important; text-align:center!important}
+
+/* ================= v369 : bouton fermer (x) grand et bien visible, jamais blanc sur blanc ================= */
+html body #quickMember button.q-close, html body #memberSheet .sheet-close{
+  width:48px!important; height:48px!important; min-width:48px!important; min-height:48px!important;
+  display:flex!important; align-items:center!important; justify-content:center!important;
+  background:#2448D8!important; color:#FFFFFF!important; border:2px solid #2448D8!important;
+  border-radius:50%!important; font-size:26px!important; font-weight:800!important; line-height:1!important;
+  box-shadow:0 4px 12px rgba(36,72,216,.35)!important; cursor:pointer!important; touch-action:manipulation!important;
+  position:absolute!important; top:10px!important; right:10px!important; z-index:40!important; pointer-events:auto!important;
+}
+html body #quickMember button.q-close:hover, html body #memberSheet .sheet-close:hover{background:#1C39B0!important; border-color:#1C39B0!important}
+html body #quickMember button.q-close:active, html body #memberSheet .sheet-close:active{transform:scale(.94)!important}
+html body #quickMember .q-head, html body #memberSheet .sheet-head{padding-right:58px!important}

@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=367',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=369',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -228,6 +228,43 @@ addTileLayer(0);
 
 const markers = {}, placeLayers = {}, objMarkers = {}, placeMarkers = {}, accCircles = {};
 let trailLine = null, bubbleCircle = null, pickMarker = null, routeLine = null, histHoverLine = null, histHitLine = null;
+
+/* v368 — NETTOYAGE DÉFINITIF des cercles en double.
+   Un seul endroit dessine les cercles : lieux (placeLayers), personnes (accCircles),
+   bulle de confidentialité (bubbleCircle), périmètre sans lieu Maison (perimeterCircle).
+   Tout autre cercle présent sur la carte (ancien code, GPS direct, doublon…) est retiré à chaque dessin. */
+function cleanupDuplicateCircles(){
+  try{
+    if(typeof geoCircle!=='undefined'&&geoCircle){ map.removeLayer(geoCircle); geoCircle=null; }
+  }catch(e){}
+  try{
+    const keep=new Set();
+    Object.values(accCircles).forEach(c=>{ if(c) keep.add(c); });
+    Object.values(placeLayers).forEach(g=>{ if(g&&typeof g.eachLayer==='function') g.eachLayer(l=>{ if(l instanceof L.Circle) keep.add(l); }); });
+    if(bubbleCircle) keep.add(bubbleCircle);
+    // jamais de cercle perimetre en plus du cercle du lieu Maison
+    if(typeof perimeterCircle!=='undefined'&&perimeterCircle){
+      if(places.find(isHomePlace)){ try{ map.removeLayer(perimeterCircle); }catch(e){} perimeterCircle=null; }
+      else keep.add(perimeterCircle);
+    }
+    const stray=[];
+    map.eachLayer(l=>{ if(l instanceof L.Circle&&!keep.has(l)) stray.push(l); });
+    stray.forEach(l=>{ try{ map.removeLayer(l); }catch(e){} });
+    // v368 : meme nettoyage pour les MARQUEURS de lieux orphelins (anciennes versions qui ne les retiraient jamais)
+    const keepMk=new Set();
+    Object.values(placeMarkers).forEach(m=>{ if(m) keepMk.add(m); });
+    Object.values(markers).forEach(m=>{ if(m) keepMk.add(m); });
+    Object.values(objMarkers).forEach(m=>{ if(m) keepMk.add(m); });
+    const strayMk=[];
+    map.eachLayer(l=>{
+      if(l instanceof L.Marker&&!keepMk.has(l)){
+        try{ const ic=l.getIcon&&l.getIcon(); const html=ic&&ic.options&&ic.options.html;
+          if(typeof html==='string'&&html.includes('place-wrap')) strayMk.push(l); }catch(e){}
+      }
+    });
+    strayMk.forEach(l=>{ try{ map.removeLayer(l); }catch(e){} });
+  }catch(e){}
+}
 
 function avatarInner(m, forPin){
   // Photo réelle du membre quand elle existe (aussi sur la carte) ; sinon emoji-visage coloré (comme la capture fournie).
@@ -639,7 +676,7 @@ function setOffline(m, off, reason){
 }
 // Lieu « Maison » : comparaison insensible a la casse/espaces (ex. « maison »)
 const PLACE_RADIUS_DEFAULT=20, PLACE_RADIUS_MIN=10, PLACE_RADIUS_MAX=500;
-function isHomePlace(p){ return !!p && String(p.name||'').trim().toLowerCase()==='maison'; }
+function isHomePlace(p){ return !!p && normalizePlaceName(p.name)==='maison'; }
 function placeRadiusMeters(p){
   const v = p && p.radius!=null ? +p.radius : NaN;
   if(!Number.isFinite(v) || v<=0) return PLACE_RADIUS_DEFAULT;
@@ -889,6 +926,7 @@ function renderPlaces(){
 }
 function savePlaces(){ try{ localStorage.setItem('zely_places', JSON.stringify(places)); }catch(e){} if(authToken) apiFetch('/api/places','POST',{places}).catch(()=>{}); }
 function drawPlaces(){
+  dedupePlaces(); // v368 : jamais deux lieux du même nom à l'écran, même si la liste locale est ancienne
   Object.values(placeLayers).forEach(l=>map.removeLayer(l)); for(const k in placeLayers) delete placeLayers[k];
   for(const k in placeMarkers) delete placeMarkers[k];
   places.forEach(p=>{
@@ -896,15 +934,17 @@ function drawPlaces(){
     const rad=placeRadiusMeters(p);
     const layers=[];
     if(rad>0){
-      const c=L.circle([p.lat,p.lng],{radius:rad,color:'#0aa877',weight:1,fillColor:'#2ee6a8',fillOpacity:.035,interactive:false}).addTo(map);
+      const c=L.circle([p.lat,p.lng],{radius:rad,color:'#0aa877',weight:1,fillColor:'#2ee6a8',fillOpacity:.035,interactive:false});
       layers.push(c);
     }
     const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
-      html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})}).addTo(map)
+      html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})})
       .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(rad)}`);
     layers.push(mk);
-    placeLayers[p.id]=L.layerGroup(layers); placeMarkers[p.id]=mk;
+    // v368 racine du bug : le GROUPE est ajoute a la carte (pas chaque calque) — retirer le groupe retire vraiment tout.
+    placeLayers[p.id]=L.layerGroup(layers).addTo(map); placeMarkers[p.id]=mk;
   });
+  cleanupDuplicateCircles(); // v368
 }
 function openAlert(a){
   if(!a) return;
@@ -1103,6 +1143,7 @@ function syncMarkers(){
     if(!bubbleCircle) bubbleCircle=L.circle([you.pos.lat,you.pos.lng],{radius:state.bubble.radiusKm*1000,color:'#6366f1',weight:2,fillColor:'#818cf8',fillOpacity:.13}).addTo(map);
     else { bubbleCircle.setLatLng([you.pos.lat,you.pos.lng]); bubbleCircle.setRadius(state.bubble.radiusKm*1000); }
   } else if(bubbleCircle){ map.removeLayer(bubbleCircle); bubbleCircle=null; }
+  cleanupDuplicateCircles(); // v368 : aucun cercle orphelin/doublon ne survit au redessin
 }
 
 /* ---------------- Trajets ---------------- */
@@ -2303,8 +2344,9 @@ function callMemberPhone(m){
 }
 const _quickCallBtn=$('#quickCall');
 if(_quickCallBtn) _quickCallBtn.onclick=e=>{ if(e) e.stopPropagation(); const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
-$('#sheetClose').onclick=()=>{ $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
-$('#quickClose').onclick=()=>{ hideQuickMember(); };
+$('#sheetClose').onclick=e=>{ if(e) e.stopPropagation(); $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
+const _quickCloseBtn=$('#quickClose');
+if(_quickCloseBtn) _quickCloseBtn.addEventListener('click',e=>{ if(e){ e.stopPropagation(); e.preventDefault(); } hideQuickMember(); }); // v369 : le clic ne doit jamais traverser vers la carte/marqueur derriere
 $('#quickDetails').onclick=()=>{
   const id=state.selected; hideQuickMember();
   if(id) selectMember(id,false);
@@ -3452,6 +3494,7 @@ function startRealSync(){
   state.chat=[]; lastMsgT=0; lastMsgUpd=0; lastAlertT=0; saveChat();
   loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0,0); loadAlertsServer(); loadAgendaEvents();
   realTimers.push(setInterval(loadFamily,5000));
+  realTimers.push(setInterval(loadPlacesServer,60000)); // v368 : lieux re-verifies chaque minute (le serveur fait foi)
   realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT,lastMsgUpd),5000));
   realTimers.push(setInterval(loadAlertsServer,5000));
   realTimers.push(setInterval(loadInvitesServer,30000));
