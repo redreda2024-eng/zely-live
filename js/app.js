@@ -598,12 +598,22 @@ function placeRadiusMeters(p){
   return Math.max(PLACE_RADIUS_MIN,Math.min(PLACE_RADIUS_MAX,v));
 }
 // Les anciens lieux (1000 m, 200 m, 0 m...) sont reduits une fois a 20 m (petit cercle autour du lieu)
+function normalizePlaceName(n){ return String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+// Supprime les doublons de lieux portant le meme nom (ex. « Maison » et « maison »)
+function dedupePlaces(){
+  const score=p=>(p&&p.icon==='⌂'?1000:0)+((p&&Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p&&p.enabled!==false?1:0);
+  const best=new Map();
+  places.forEach(p=>{ const k=normalizePlaceName(p&&p.name); if(!k) return; const b=best.get(k); if(!b||score(p)>score(b)||(score(p)===score(b)&&String(p.id)>String(b.id))) best.set(k,p); });
+  const out=[]; const used=new Set();
+  places.forEach(p=>{ const k=normalizePlaceName(p&&p.name); if(!k){ out.push(p); return; } if(best.get(k)===p&&!used.has(k)){ used.add(k); out.push(p); } });
+  const changed=out.length!==places.length; if(changed) places=out; return changed;
+}
 function shrinkPlaceRadii(){
   let changed=false;
   places.forEach(p=>{ if(p && p.radius!=null){ const r=+p.radius; if(!Number.isFinite(r) || r>PLACE_RADIUS_CAP || r<=0){ p.radius=PLACE_RADIUS_DEFAULT; changed=true; } } });
   return changed;
 }
-if(shrinkPlaceRadii()){ try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){} }
+{ let fixed=dedupePlaces(); if(shrinkPlaceRadii()) fixed=true; if(fixed){ try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){} } }
 function homeCenter(){
   const p=places.find(isHomePlace);
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
@@ -2006,6 +2016,7 @@ $('#btnSavePlace').onclick=async()=>{
   try{
     const _pt=(typeof window._getPlaceType==='function')?window._getPlaceType():{label:'',icon:'◎'};
     const name=$('#placeName').value.trim()||_pt.label||'Nouveau lieu';
+    if(places.some(p=>normalizePlaceName(p&&p.name)===normalizePlaceName(name))){ toast('Lieu déjà existant','Un lieu nommé « '+name+' » existe déjà. Modifiez-le depuis la liste des lieux.'); return; }
     let pos=state.placePos||{lat:map.getCenter().lat,lng:map.getCenter().lng};
     let address=$('#placeAddress').value.trim()||null;
     const fromPick=state.placeGeo && state.placePos && Math.abs(state.placeGeo.lat-pos.lat)<1e-9 && Math.abs(state.placeGeo.lng-pos.lng)<1e-9;
@@ -3051,7 +3062,8 @@ async function loadPlacesServer(){
   try{
     const {places:pl}=await apiFetch('/api/places');
     places=pl;
-    let changed=shrinkPlaceRadii();
+    let changed=dedupePlaces();
+    if(shrinkPlaceRadii()) changed=true;
     try{ localStorage.setItem('zely_places',JSON.stringify(places)); }catch(e){}
     drawPlaces(); drawPerimeter(); renderPlaces();
     if(changed) savePlaces();
@@ -3200,7 +3212,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=355',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=356',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

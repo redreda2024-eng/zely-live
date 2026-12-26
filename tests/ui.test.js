@@ -191,6 +191,14 @@ test('rayon des lieux : 20 m par defaut (10 a 500 m), anciens cercles reduits a 
   assert.ok(js.includes("fmtRadius(r)"));
 });
 
+test('pas de doublon de lieux (Maison / maison)', () => {
+  const js = read('js/app.js');
+  assert.ok(js.includes('function normalizePlaceName'));
+  assert.ok(js.includes('function dedupePlaces'));
+  assert.ok(js.includes('Lieu déjà existant'));
+  assert.ok(js.includes('let changed=dedupePlaces();'));
+});
+
 test('menu Reglages comme la photo : cartes, cases a bascule, pages internes et 4 onglets', () => {
   const html = read('index.html');
   const js = read('js/app.js');
