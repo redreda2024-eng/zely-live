@@ -58,6 +58,7 @@ const state = {
 let places = JSON.parse(localStorage.getItem('zely_places') || 'null') || [];
 const insidePlace = {}; // `${memberId}:${placeId}` -> bool
 const lowBattSent = {};
+const APP_BOOT_AT = Date.now(); // au demarrage : on ne renotifie pas une batterie deja faible (ancienne alerte)
 const driverStats = {}; // id -> {dist, top, brakes, accel, phone}
 MEMBERS.filter(m=>m.driver||['sophie','karim'].includes(m.id)).forEach(m=>{
   driverStats[m.id] = { dist: Math.round(120+Math.random()*400), top: 50+Math.round(Math.random()*40),
@@ -375,15 +376,13 @@ function showMsgBanner(name,text,key){
   if(b) b.textContent=String(text||'');
   el.classList.remove('hidden');
   if(_msgBannerTimer) clearTimeout(_msgBannerTimer);
-  // Si l'app est en arriere-plan, la banniere reste affichee au retour (pas de disparition automatique)
-  if(document.hidden) return;
+  // Toujours masquee apres 12 s (meme si l'app etait en arriere-plan) : pas d'ancienne bannière au retour.
   _msgBannerTimer=setTimeout(()=>el.classList.add('hidden'),12000);
 }
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden){
     try{ updateNotifPrompt(); }catch(e){}
-    // Si des messages sont en attente, la banniere reapparait
-    if((state.unreadMsg||0)>0 && _msgBannerData) showMsgBanner(_msgBannerData.name,_msgBannerData.text);
+    // On ne reaffiche plus une ancienne banniere de message a l'ouverture : seuls les nouveaux messages notifient.
   }
 });
 document.addEventListener('DOMContentLoaded',()=>{
@@ -403,6 +402,7 @@ if('serviceWorker' in navigator){
     const d=e.data;
     if(d&&d.type==='PUSH_RESUBSCRIBE'){ try{ subscribePush(); }catch(_){} return; }
     if(!d||d.type!=='sw-push') return;
+    if(d.ts && (Date.now()-Number(d.ts))>5*60*1000) return; // push ancien recu en retard : ignore
     window._lastPushAt=Date.now();
     try{ refreshPushDiagStatus(); }catch(e){}
     const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
@@ -559,8 +559,12 @@ function checkBattery(){
   MEMBERS.forEach(m=>{
     if(m.battery!=null && m.battery<=20 && !lowBattSent[m.id]){
       lowBattSent[m.id]=true;
-      addAlert('battery', `Batterie faible : ${m.fn} (${m.battery}%)`, `Pensez à prévenir ${m.fn} avant qu’il ne s’éteigne.`);
-      toast(`🔋 Batterie faible`, `${m.fn} est à ${m.battery}%`);
+      // Pendant les 30 premieres secondes, une batterie deja faible vient d'une ancienne alerte :
+      // on la marque comme traitee sans renvoyer de notification a chaque ouverture.
+      if(Date.now()-APP_BOOT_AT>30000){
+        addAlert('battery', `Batterie faible : ${m.fn} (${m.battery}%)`, `Pensez à prévenir ${m.fn} avant qu’il ne s’éteigne.`);
+        toast(`🔋 Batterie faible`, `${m.fn} est à ${m.battery}%`);
+      }
     }
     if(m.battery!=null && m.battery>25) lowBattSent[m.id]=false;
   });
@@ -3423,7 +3427,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=359',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=360',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

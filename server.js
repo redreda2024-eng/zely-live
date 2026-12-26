@@ -68,8 +68,11 @@ function alertAudience(circleId, subjectId, actorId){
   return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId));
 }
 function pushSend(sub,payload){
-  // Priorite haute + duree de vie (repris de Fedeliz qui fonctionne sur Android)
-  return webpush.sendNotification(sub,payload,{TTL:4*3600,urgency:'high',headers:{Urgency:'high',Priority:'10'}});
+  // Priorite haute + duree de vie courte (3 min max) : un push en retard n'est jamais livre des heures apres.
+  // Horodatage ts : le Service Worker ignore aussi tout push perime recu a l'ouverture de l'app.
+  let body=payload;
+  try{ const o=JSON.parse(payload); if(o&&typeof o==='object'){ o.ts=Date.now(); body=JSON.stringify(o); } }catch(e){}
+  return webpush.sendNotification(sub,body,{TTL:180,urgency:'high',headers:{Urgency:'high',Priority:'10'}});
 }
 function sendPushToAudience(circleId, subjectId, actorId, payload){
   if(!webpush) return;

@@ -175,6 +175,27 @@ test('notifications : pas de doublon push + page, messages hors alertes', () => 
   assert.ok(srv.includes('&from='));
 });
 
+test('pas d anciennes notifications a chaque ouverture (v360)', () => {
+  const js = read('js/app.js');
+  const sw = read('sw.js');
+  const srv = read('server.js');
+  // Push : duree de vie courte + horodatage, le SW ignore les pushes perimes
+  assert.ok(srv.includes('TTL:180'));
+  assert.ok(srv.includes('o.ts=Date.now()'));
+  assert.ok(sw.includes('data.ts && (Date.now()-Number(data.ts))>5*60*1000'));
+  assert.ok(js.includes('d.ts && (Date.now()-Number(d.ts))>5*60*1000'));
+  // Un seul gestionnaire de clic / message dans le Service Worker (plus de doublons)
+  assert.equal((sw.match(/addEventListener\('notificationclick'/g) || []).length, 1);
+  assert.equal((sw.match(/addEventListener\('message'/g) || []).length, 1);
+  assert.equal((sw.match(/addEventListener\('push'/g) || []).length, 1);
+  // Batterie deja faible au demarrage : pas de nouvelle alerte a chaque ouverture
+  assert.ok(js.includes('APP_BOOT_AT'));
+  assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
+  // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
+  assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
+  assert.ok(sw.includes('v225 (v360)'));
+});
+
 test('appel telephone : lien tel: fiable', () => {
   const js = read('js/app.js');
   assert.ok(js.includes("link.href='tel:'+num"));
@@ -264,8 +285,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=359'));
-  assert.ok(html.includes('js/app.js?v=359'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=360'));
+  assert.ok(html.includes('js/app.js?v=360'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -277,7 +298,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v224 (v359)'));
+  assert.ok(sw.includes('v225 (v360)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {

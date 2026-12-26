@@ -1,4 +1,4 @@
-/* Zely Live — Service Worker v224 (v359) : notifications push + revalidation "réseau d'abord" (anti-cache périmé) */
+/* Zely Live — Service Worker v225 (v360) : notifications push (sans anciens rappels) + revalidation "réseau d'abord" */
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }catch(err){}
@@ -68,6 +68,8 @@ self.addEventListener('notificationclick',e=>{
     actions:isMsg?[{action:'reply',title:'Répondre'},{action:'dismiss',title:'Fermer'}]:[]
   };
   e.waitUntil((async()=>{
+    // Push perime (recu en retard a l'ouverture de l'app) : on l'ignore completement.
+    if(data.ts && (Date.now()-Number(data.ts))>5*60*1000) return;
     let cls=[];
     try{ cls=await self.clients.matchAll({type:'window',includeUncontrolled:true}); }catch(_){}
     // Une seule notification : si l'application est ouverte et visible, on affiche seulement la bannière dans l'app
@@ -78,25 +80,6 @@ self.addEventListener('notificationclick',e=>{
         try{ await self.registration.showNotification(data.title||'Zely Live',{body:data.body||'',icon:iconUrl,badge:badgeUrl,tag:options.tag,data:options.data}); }catch(_){}
       }
     }
-    cls.forEach(c=>{ try{ c.postMessage({type:'sw-push',title:data.title||'Nouveau message',body:data.body||'',url:targetUrl}); }catch(_){} });
-  })());
-});
-// Abonnement expire : on demande a l'app de se reabonner (repris de Fideliz)
-self.addEventListener('pushsubscriptionchange',e=>{
-  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
-    list.forEach(c=>{ try{ c.postMessage({type:'PUSH_RESUBSCRIBE'}); }catch(_){} });
-  }));
-});
-self.addEventListener('message',e=>{ if(e.data==='SKIP_WAITING'||(e.data&&e.data.type==='skipWaiting')) self.skipWaiting(); });
-self.addEventListener('notificationclick',e=>{
-  e.notification.close();
-  if(e.action==='dismiss') return;
-  const url=(e.notification.data&&e.notification.data.url)||'/?view=messages';
-  e.waitUntil((async()=>{
-    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    for(const c of clients){
-      if('focus' in c){ await c.focus(); if('navigate' in c){ try{ await c.navigate(url); }catch(err){} } return; }
-    }
-    await self.clients.openWindow(url);
+    cls.forEach(c=>{ try{ c.postMessage({type:'sw-push',title:data.title||'Nouveau message',body:data.body||'',url:targetUrl,ts:data.ts||0}); }catch(_){} });
   })());
 });
