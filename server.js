@@ -792,7 +792,7 @@ async function handleApi(req,res,url){
           pushAlert(me.circleId, inside?'place':'leave', (inside?'📍 ':'🚪 ')+geoTitle, geoBody, {accountId:me.id,placeId:p.id});
           if(webpush){
             const payload=JSON.stringify({
-              title:'📍 '+geoTitle,
+              title:(inside?'📍 ':'🚪 ')+geoTitle,
               body:geoBody,
               url:'/?view=alertes', tag:'geo-'+p.id+'-'+me.id
             });
