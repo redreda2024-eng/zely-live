@@ -193,7 +193,7 @@ test('pas d anciennes notifications a chaque ouverture (v360)', () => {
   assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
   // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
   assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
-  assert.ok(sw.includes('v230 (v365)'));
+  assert.ok(sw.includes('v231 (v366)'));
 });
 
 test('appel telephone : lien tel: fiable', () => {
@@ -287,8 +287,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=365'));
-  assert.ok(html.includes('js/app.js?v=365'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=366'));
+  assert.ok(html.includes('js/app.js?v=366'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -300,7 +300,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v230 (v365)'));
+  assert.ok(sw.includes('v231 (v366)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
@@ -351,7 +351,7 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // pas de rechargement pendant un trajet en cours
   assert.ok(js.includes('if(zelyNavActive()){ _zelyUpdPending=true; return false; }'));
   // Service Worker enregistre et mis a jour a chaque demarrage, meme sans notifications
-  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=365',{updateViaCache:'none'})"));
+  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=366',{updateViaCache:'none'})"));
   assert.ok(js.includes('reg.update()'));
   assert.ok(js.includes("postMessage({type:'skipWaiting'})"));
   // plus de pastille batterie sur la photo (le niveau reste dans la liste Famille)
@@ -360,8 +360,8 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // v363 : plus de batterie non plus sur l'etiquette sous la photo du marqueur de la carte
   assert.ok(!js.includes("initial+' · '+m.battery"));
   assert.ok(js.includes(': initial; // v363'));
-  assert.ok(html.includes('js/app.js?v=365'));
-  assert.ok(sw.includes('v230 (v365)'));
+  assert.ok(html.includes('js/app.js?v=366'));
+  assert.ok(sw.includes('v231 (v366)'));
 });
 
 test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (v364)', () => {
@@ -389,6 +389,21 @@ test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (
   // le libelle du bouton (icone + texte) est restaure apres enregistrement
   assert.ok(js.includes('const oldHtml=btn.innerHTML'));
   assert.ok(js.includes('btn.innerHTML=oldHtml'));
-  assert.ok(html.includes('js/app.js?v=365'));
-  assert.ok(sw.includes('v230 (v365)'));
+  assert.ok(html.includes('js/app.js?v=366'));
+  assert.ok(sw.includes('v231 (v366)'));
+});
+
+test('cercle personne : 30 m par defaut, reglable par l utilisateur dans les Reglages (v366)', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  assert.ok(html.includes('id="personCircleRange" min="10" max="100" step="5" value="30"'));
+  assert.ok(html.includes('id="personCircleVal"'));
+  assert.ok(html.includes('Cercle autour des personnes sur la carte'));
+  assert.ok(js.includes("const LS_PERSON_CIRCLE='zely_person_circle_m'"));
+  assert.ok(js.includes('function personCircleRadiusM()'));
+  assert.ok(js.includes('let v=30;'));
+  assert.ok(js.includes('function initPersonCircleSetting()'));
+  assert.ok(js.includes('localStorage.setItem(LS_PERSON_CIRCLE,String(v))'));
+  assert.ok(!js.includes('PERSON_CIRCLE_RADIUS_M=10'));
+  assert.ok(html.includes('js/app.js?v=366'));
 });

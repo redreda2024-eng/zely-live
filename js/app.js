@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=365',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=366',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -666,8 +666,27 @@ function homeCenter(){
   const p=places.find(isHomePlace);
   return p?{lat:p.lat,lng:p.lng,name:p.name}:{lat:POIS.maison.lat,lng:POIS.maison.lng,name:'Maison'};
 }
-// Famille visuel d'une personne (soi ou membre) : 10 m. Le famille d'un lieu garde exactement le rayon du curseur.
-const PERSON_CIRCLE_RADIUS_M=10;
+// Famille visuel d'une personne (soi ou membre) : 30 m par defaut, reglable par l'utilisateur (Reqlages, 10 a 100 m, memorise sur SON telephone).
+const LS_PERSON_CIRCLE='zely_person_circle_m';
+function personCircleRadiusM(){
+  let v=30; try{ const n=parseInt(localStorage.getItem(LS_PERSON_CIRCLE)||'',10); if(Number.isFinite(n)) v=n; }catch(e){}
+  return Math.max(10,Math.min(100,v));
+}
+function initPersonCircleSetting(){
+  const rg=document.getElementById('personCircleRange'); const vl=document.getElementById('personCircleVal');
+  if(!rg) return;
+  const cur=personCircleRadiusM(); rg.value=cur; if(vl) vl.textContent=cur+' m';
+  if(!rg._bound){ rg._bound=true;
+    rg.addEventListener('input',()=>{
+      const v=Math.max(10,Math.min(100,Math.round(+rg.value||30)));
+      try{ localStorage.setItem(LS_PERSON_CIRCLE,String(v)); }catch(e){}
+      if(vl) vl.textContent=v+' m';
+      try{ syncMarkers(); }catch(e){}
+      try{ if(typeof geoCircle!=='undefined'&&geoCircle) geoCircle.setRadius(v); }catch(e){}
+    });
+  }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initPersonCircleSetting); else initPersonCircleSetting();
 let perimeterCircle=null; const perimeterInside={};
 function perimeterLim(){
   const hp=places.find(isHomePlace);
@@ -1064,9 +1083,9 @@ function syncMarkers(){
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
     }
-    // Famille de position d'une personne : reduit et fixe a 10 m (la precision GPS reelle reste inchangee dans les donnees)
+    // Famille de position d'une personne : rayon choisi par l'utilisateur (defaut 30 m) ; la precision GPS reelle reste inchangee dans les donnees
     if(m.real && m.geoAccuracy!=null && +m.geoAccuracy>0){
-      const r=PERSON_CIRCLE_RADIUS_M;
+      const r=personCircleRadiusM();
       if(!accCircles[m.id]){ accCircles[m.id]=L.circle([m.pos.lat,m.pos.lng],{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
       else { accCircles[m.id].setLatLng([m.pos.lat,m.pos.lng]); accCircles[m.id].setRadius(r); }
     } else if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
@@ -2994,8 +3013,8 @@ function applyRealFix(pos){
     checkDrivingEvents(you);
     if(devBattery!=null) you.battery=devBattery;
     if(!geoCircle){
-      geoCircle=L.circle([lat,lng],{radius:PERSON_CIRCLE_RADIUS_M,color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
-    } else { geoCircle.setLatLng([lat,lng]).setRadius(PERSON_CIRCLE_RADIUS_M); }
+      geoCircle=L.circle([lat,lng],{radius:personCircleRadiusM(),color:'#0aa877',weight:1.5,fillColor:'#2ee6a8',fillOpacity:.12,interactive:false}).addTo(map);
+    } else { geoCircle.setLatLng([lat,lng]).setRadius(personCircleRadiusM()); }
     if(geoFirstFix){
       geoFirstFix=false;
       map.setView([lat,lng],16); // placement direct, sans voyage animé sur la carte

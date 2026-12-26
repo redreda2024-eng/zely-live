@@ -1117,3 +1117,7 @@ html body #placeMembersModal .pm-actions .pm-cancel svg{width:20px!important; he
   html body #placeMembersModal .pm-actions .pm-cancel{min-height:46px!important}
 }
 html body.big-text #placeMembersModal .pm-actions .pm-save, html body.big-text #placeMembersModal .pm-actions .pm-cancel{min-height:58px!important; font-size:19px!important}
+
+/* ================= v366 : cercle personne reglable (defaut 30 m) ================= */
+html body #personCircleRange{min-height:48px!important; touch-action:manipulation}
+html body .set-km-slider #personCircleVal{min-width:64px!important; text-align:center!important}
