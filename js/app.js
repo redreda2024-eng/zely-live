@@ -158,7 +158,8 @@ function messageBeep(){
 }
 
 /* ---------------- Carte ---------------- */
-const map = L.map('map',{zoomControl:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
+/* rotation douce (leaflet-rotate) : boussole maison, pas de gestes de rotation accidentels */
+const map = L.map('map',{zoomControl:false,zoomSnap:0.1,rotate:true,rotateControl:false,shiftKeyRotate:false,pitchDrag:false,touchRotate:false,touchPitch:false,compassBearing:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
 L.control.zoom({position:'bottomright'}).addTo(map);
 /* Tuiles cartographiques : OpenStreetMap d'origine, servies par notre propre serveur
    (/tiles/…) avec cache disque — même carte qu'au début, et plus jamais de blocage
@@ -2329,6 +2330,9 @@ function navSetPanel(d){
   set('#navDistance', ns.distanceTxt||'');
   set('#navRemain', ns.remainTxt||'');
   set('#navEta', ns.etaTxt||'');
+  const ma=document.getElementById('navMiniArrow'), mt=document.getElementById('navMiniText');
+  if(ma) ma.textContent=ns.arrow||'↑';
+  if(mt) mt.textContent=ns.arrived?'Arrivé · détail':(ns.distanceTxt?('Guidage · '+ns.distanceTxt):'Guidage');
 }
 function navUpdateInstruction(forceSpeak){
   const ns=navState; if(!ns||!ns.steps.length) return;
@@ -2397,6 +2401,105 @@ async function navAcquireWake(){
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && navState && navState.active && !navState.arrived){ navAcquireWake(); } });
 
+/* ---------- v357 : bande de navigation qui s'efface (5 s) + bouton en haut + boussole ---------- */
+const NAV_PANEL_AUTO_MS=5000;
+let navPanelTimer=null;
+function navClearPanelTimer(){ if(navPanelTimer){ clearTimeout(navPanelTimer); navPanelTimer=null; } }
+function navPanelOpen(){ const p=document.getElementById('navPanel'); return !!p&&!p.classList.contains('hidden'); }
+function navSafePads(ns){
+  const sz=(map&&map.getSize)?map.getSize():{x:390,y:844}; const H=sz.y||844;
+  let top=ns&&ns._safeTop;
+  if(!top){
+    const pnl=document.getElementById('navPanel');
+    let pb=0;
+    try{ if(pnl){ const r=pnl.getBoundingClientRect(); if(r.height>0) pb=r.bottom; } }catch(e){}
+    top=Math.max(252,Math.round(pb+92));
+    if(ns) ns._safeTop=top;
+  }
+  return { l:24, r:52, t:Math.min(top,Math.round(H*0.56)), b:72 };
+}
+/* Cadre le trajet entier (position + destination) sous la bande : la destination reste visible,
+   meme quand la bande est ouverte, et le bouton du haut ne la recouvre jamais. */
+function navFitOverview(){
+  const ns=navState; if(!ns||!ns.dest) return;
+  try{
+    const sz=map.getSize(); if(!sz||!sz.x||!sz.y) return;
+    const pts=(ns.coords||[]).slice();
+    if(ns.lastPos) pts.push([ns.lastPos.lat,ns.lastPos.lng]);
+    pts.push([ns.dest.lat,ns.dest.lng]);
+    const bounds=L.latLngBounds(pts);
+    const pads=navSafePads(ns);
+    const zoom=map.getBoundsZoom(bounds,false,L.point(pads.l+pads.r,pads.t+pads.b));
+    map.setView(bounds.getCenter(),zoom,{animate:false});
+    const dx=(pads.l-pads.r)/2, dy=(pads.t-pads.b)/2;
+    const target=map.containerPointToLatLng([sz.x/2-dx,sz.y/2-dy]);
+    map.setView(target,zoom,{animate:false});
+  }catch(e){}
+}
+function navPointInSafe(pad, latlng){
+  try{
+    const sz=map.getSize(), q=map.latLngToContainerPoint(latlng);
+    return q.x>=pad.l-2 && q.x<=sz.x-pad.r+2 && q.y>=pad.t-2 && q.y<=sz.y-pad.b+2;
+  }catch(e){ return true; }
+}
+function navEnsureVisible(pos){
+  const ns=navState; if(!ns||!ns.active||!ns.dest) return;
+  const pads=navSafePads(ns);
+  if(!navPointInSafe(pads,ns.dest) || (pos&&!navPointInSafe(pads,pos))) navFitOverview();
+}
+function navBearingDeg(a,b){
+  const lat1=a.lat*Math.PI/180, lat2=b.lat*Math.PI/180, dl=(b.lng-a.lng)*Math.PI/180;
+  const y=Math.sin(dl)*Math.cos(lat2);
+  const x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dl);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function navApplyRotation(pos, animate){
+  const ns=navState; if(!ns) return;
+  if(typeof map.setBearing==='function'){
+    let target=0;
+    if(ns.rotateMode!=='north'&&ns.dest&&pos) target=-navBearingDeg(pos,ns.dest);
+    target=((target%360)+540)%360-180;
+    if(ns._forceBearing||ns._bearingApplied==null||Math.abs(target-(ns._bearingApplied||0))>=0.4){
+      ns._bearingApplied=target; ns._forceBearing=false;
+      try{ map.setBearing(target,animate?{animate:true,duration:.35}:undefined); }catch(e){}
+    }
+  }
+  navUpdateCompass();
+}
+function navUpdateCompass(){
+  const needle=document.getElementById('compassNeedle');
+  let b=0; try{ if(map&&typeof map.getBearing==='function') b=map.getBearing()||0; }catch(e){}
+  if(needle) needle.setAttribute('transform','rotate('+(Math.round(b*10)/10)+' 20 20)');
+  const btn=document.getElementById('mapCompass');
+  if(btn){
+    const on=!!(typeof navState!=='undefined'&&navState&&navState.active&&navState.rotateMode!=='north');
+    btn.classList.toggle('dest-up',on);
+    const txt=(typeof navState!=='undefined'&&navState&&navState.active)
+      ? (on?'Boussole : destination en haut — touchez pour le nord en haut':'Boussole : nord en haut — touchez pour la destination en haut')
+      : 'Boussole — touchez pour remettre le nord en haut';
+    btn.setAttribute('aria-label',txt); btn.title=txt;
+  }
+}
+function navShowPanel(ms){
+  const pnl=document.getElementById('navPanel'), mini=document.getElementById('navMini');
+  if(!pnl) return;
+  navClearPanelTimer();
+  pnl.classList.remove('hidden');
+  if(mini) mini.classList.add('hidden');
+  document.body.classList.add('nav-panel-open');
+  if(ms&&ms>0){ navPanelTimer=setTimeout(()=>{ navPanelTimer=null; navHidePanel(); },ms); }
+}
+function navHidePanel(){
+  const pnl=document.getElementById('navPanel'), mini=document.getElementById('navMini');
+  navClearPanelTimer();
+  if(pnl) pnl.classList.add('hidden');
+  document.body.classList.remove('nav-panel-open');
+  if(mini&&typeof navState!=='undefined'&&navState&&navState.active) mini.classList.remove('hidden');
+}
+function navMiniTap(){
+  if(!navState||!navState.active) return;
+  if(navPanelOpen()) navHidePanel(); else navShowPanel(NAV_PANEL_AUTO_MS);
+}
 function navApplyRoute(res, speakIntro, rerouted){
   const ns=navState; if(!ns) return;
   ns.coords=res.coords; ns.steps=res.steps; ns.total=res.distance||navComputeCum(res.coords).slice(-1)[0]; ns.duration=res.duration||0;
@@ -2407,9 +2510,13 @@ function navApplyRoute(res, speakIntro, rerouted){
   if(ns.stepEnd.length) ns.stepEnd[ns.stepEnd.length-1]=ns.total;
   ns.lastSpokeIdx=-1; ns.spokeNowIdx=-1; ns.showStep=0; ns.arrived=false; ns.offCount=0;
   navDrawRoute(ns.coords);
-  map.setView([ns.lastPos.lat,ns.lastPos.lng],17,{animate:true});
+  if(rerouted) navShowPanel(NAV_PANEL_AUTO_MS);
+  ns._forceBearing=true;
+  navApplyRotation(ns.lastPos,false);
   ns.traveled=0;
   navUpdateInstruction(false);
+  ns._safeTop=0;
+  navFitOverview();
   if(rerouted) navSpeak('Recalcul de l’itinéraire. '+(ns.instruction?ns.instruction+'.':''), true);
   else if(speakIntro){
     const first=ns.steps[1]||ns.steps[0];
@@ -2425,7 +2532,8 @@ function navOnPosition(p){
   const pr=navProject(pos);
   if(!pr) return;
   ns.traveled=pr.traveled;
-  map.panTo([pos.lat,pos.lng],{animate:true,duration:.5});
+  navApplyRotation(pos,false);
+  navEnsureVisible(pos);
   if(pr.offDist>65){ ns.offCount=(ns.offCount||0)+1; } else { ns.offCount=0; }
   if(ns.offCount>=3 && Date.now()-(ns.lastReroute||0)>10000){
     ns.rerouting=true; ns.lastReroute=Date.now(); ns.offCount=0;
@@ -2445,10 +2553,10 @@ async function showRouteTo(m){
   if(d0<25){ toast('📍 '+m.fn+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
   const destName=m.fn||m.name||'destination';
   navBindVoices();
-  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now() };
+  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'dest', _bearingApplied:null, _forceBearing:true };
   navState=ns;
   document.body.classList.add('nav-on');
-  const pnl=$('#navPanel'); if(pnl) pnl.classList.remove('hidden');
+  navShowPanel(NAV_PANEL_AUTO_MS);
   const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
   $('#navInstruction').textContent='Recherche de l’itinéraire…'; $('#navDistance').textContent='';
   $('#navDest').textContent='Vers '+destName; $('#navArrow').textContent='↑';
@@ -2459,13 +2567,16 @@ async function showRouteTo(m){
   if(!res){
     // Pas de calcul routier : ligne directe, pas de guidage virage par virage
     routeLine=L.polyline([[from.lat,from.lng],[to.lat,to.lng]],{color:'#2448D8',weight:4,dashArray:'8 8'}).addTo(map);
-    map.flyToBounds(routeLine.getBounds(),{padding:[60,60]});
+    navApplyRotation(from,false);
+    navFitOverview();
+    navShowPanel(NAV_PANEL_AUTO_MS);
     $('#navInstruction').textContent='Chemin routier indisponible';
     $('#navDistance').textContent='Ligne directe · '+fmtDist(d0);
     $('#navStepBadge').textContent='—';
     navSpeak('Chemin routier indisponible.', true);
     return;
   }
+  navShowPanel(NAV_PANEL_AUTO_MS);
   navApplyRoute(res, true, false);
   toast('🧭 Navigation vers '+destName, fmtDist(res.distance)+' · '+Math.max(1,Math.round(res.duration/60))+' min · écran allumé');
   navAcquireWake();
@@ -2485,8 +2596,12 @@ function stopNavigation(){
     try{ if(ns.wake&&ns.wake.release) ns.wake.release(); }catch(e){}
   }
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
-  document.body.classList.remove('nav-on');
+  navClearPanelTimer();
+  document.body.classList.remove('nav-on','nav-panel-open');
   const pnl=$('#navPanel'); if(pnl) pnl.classList.add('hidden');
+  const mini=$('#navMini'); if(mini) mini.classList.add('hidden');
+  try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
+  navUpdateCompass();
 }
 function clearRoute(){
   stopNavigation();
@@ -2504,6 +2619,27 @@ if(_navVoiceBtn) _navVoiceBtn.onclick=()=>{
   if(navState.voiceOn) navSpeak('Voix activée.', true);
   else { try{ speechSynthesis.cancel(); }catch(e){} }
 };
+const _navMiniBtn=document.getElementById('navMini');
+if(_navMiniBtn) _navMiniBtn.onclick=navMiniTap;
+(function initMapCompass(){
+  const btn=document.getElementById('mapCompass'); if(!btn) return;
+  btn.onclick=(e)=>{
+    if(e){ e.preventDefault(); e.stopPropagation(); }
+    if(navState&&navState.active){
+      navState.rotateMode=(navState.rotateMode==='north')?'dest':'north';
+      navState._forceBearing=true;
+      navApplyRotation(navState.lastPos,false);
+      navFitOverview();
+      toast('Boussole', navState.rotateMode==='dest'?'Destination en haut':'Nord en haut');
+    } else {
+      try{ if(typeof map.setBearing==='function') map.setBearing(0,{animate:true,duration:.35}); }catch(err){}
+      setTimeout(navUpdateCompass,380);
+    }
+    navUpdateCompass();
+  };
+  try{ map.on('rotate', navUpdateCompass); }catch(err){}
+  navUpdateCompass();
+})();
 $('#sheetDir').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   showRouteTo(m);
@@ -3212,7 +3348,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=356',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=357',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

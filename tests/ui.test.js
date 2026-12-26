@@ -224,3 +224,34 @@ test('section Avance et retraits SOS / Premium / Life360', () => {
   assert.ok(!/Life360/.test(html));
   assert.ok(!/SOS/.test(html));
 });
+
+test('boussole cliquable, destination en haut et bande de navigation auto-masquee (v357)', () => {
+  const html = read('index.html');
+  const js = read('js/app.js');
+  const css = read('css/simple.css');
+  const sw = read('sw.js');
+  assert.ok(html.includes('js/leaflet-rotate.js?v=357'));
+  assert.ok(html.indexOf('js/leaflet-rotate.js?v=357') < html.indexOf('js/app.js?v=357'));
+  for (const id of ['navMini', 'navMiniArrow', 'navMiniText', 'mapCompass', 'compassNeedle', 'navPanel']) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+  assert.ok(js.includes('const NAV_PANEL_AUTO_MS=5000'));
+  assert.ok(js.includes("rotateMode:'dest'"));
+  assert.ok(js.includes('function navApplyRotation'));
+  assert.ok(js.includes('function navUpdateCompass'));
+  assert.ok(js.includes('function navBearingDeg'));
+  assert.ok(js.includes('function navFitOverview'));
+  assert.ok(js.includes('function navEnsureVisible'));
+  assert.ok(js.includes('function navShowPanel'));
+  assert.ok(js.includes('function navHidePanel'));
+  assert.ok(js.includes('function navMiniTap'));
+  assert.ok(js.includes('navShowPanel(NAV_PANEL_AUTO_MS)'));
+  assert.ok(js.includes("navState.rotateMode=(navState.rotateMode==='north')?'dest':'north'"));
+  assert.ok(js.includes("toast('Boussole'"));
+  assert.ok(js.includes('map.setBearing'));
+  assert.ok(js.includes('zoomSnap:0.1'));
+  assert.ok(css.includes('html body #mapCompass{'));
+  assert.ok(css.includes('html body #navMini{'));
+  assert.ok(css.includes('html body.nav-on.nav-panel-open #mapCompass'));
+  assert.ok(sw.includes('v222 (v357)'));
+});

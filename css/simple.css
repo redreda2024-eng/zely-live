@@ -1011,3 +1011,35 @@ html body #settingsModal .zrow .zchev-btn{margin-left:0!important; min-width:26p
 html body #settingsModal .zcard-pad .set-rename{display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; width:100%!important; min-height:52px!important; height:auto!important; max-height:60px!important; padding:8px 12px!important; margin:4px 0 0!important; flex:0 0 auto!important; line-height:1.2!important}
 html body #settingsModal .zcard-pad .set-rename svg{width:22px!important; height:22px!important; flex:0 0 auto!important; display:block!important}
 html body #settingsModal .zcard-pad .ghost-btn svg{width:22px!important; height:22px!important; flex:0 0 auto!important}
+
+
+/* ================= v357 : boussole cliquable + bande navigation qui s'efface ================= */
+html body #mapCompass{
+  position:absolute!important; top:12px!important; right:12px!important; z-index:1460!important;
+  width:50px!important; height:50px!important; min-width:50px!important; min-height:50px!important; padding:0!important;
+  border-radius:50%!important; background:#FFFFFF!important; border:2px solid #DCE5FF!important;
+  box-shadow:0 4px 14px rgba(20,32,74,.18)!important; display:grid!important; place-items:center!important;
+  cursor:pointer!important; touch-action:manipulation!important; pointer-events:auto!important; box-sizing:border-box!important;
+}
+html body #mapCompass svg{width:32px!important; height:32px!important; display:block!important; pointer-events:none!important}
+html body #mapCompass.dest-up{border-color:#2448D8!important; box-shadow:0 0 0 2px rgba(36,72,216,.16),0 6px 18px rgba(20,32,74,.22)!important}
+html body #mapCompass:active{transform:scale(.96)!important}
+html body.nav-on #mapCompass{z-index:1560!important}
+html body.nav-on.nav-panel-open #mapCompass{top:auto!important; bottom:20px!important; left:14px!important; right:auto!important}
+html body.big-text #mapCompass{width:56px!important; height:56px!important; min-width:56px!important; min-height:56px!important}
+html body.big-text #mapCompass svg{width:36px!important; height:36px!important}
+
+html body #navMini{
+  position:absolute!important; left:50%!important; top:12px!important; transform:translateX(-50%)!important; z-index:1545!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:8px!important;
+  min-height:50px!important; max-width:calc(100% - 150px)!important; padding:0 18px!important;
+  border-radius:99px!important; background:#FFFFFF!important; color:#2448D8!important; border:2px solid #2448D8!important;
+  box-shadow:0 8px 22px rgba(20,32,74,.24)!important; font-size:16px!important; font-weight:800!important;
+  white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important;
+  cursor:pointer!important; touch-action:manipulation!important; pointer-events:auto!important; box-sizing:border-box!important;
+}
+html body #navMini.hidden{display:none!important}
+html body #navMini .nav-mini-arrow{font-size:21px!important; line-height:1!important; color:#2448D8!important; flex:0 0 auto!important}
+html body #navMini #navMiniText{overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; color:#2448D8!important}
+html body #navMini:active{transform:translateX(-50%) scale(.97)!important}
+html body.big-text #navMini{min-height:56px!important; font-size:18px!important}
