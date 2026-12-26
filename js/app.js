@@ -2265,7 +2265,7 @@ $('#quickPos').onclick=async()=>{
 };
 /* ---------------- Itinéraire + navigation simple (virage par virage, voix du téléphone) ---------------- */
 let navState=null, navVoice=null, navVoicesBound=false;
-let compassLocked=true; // boussole active : carte figee (nord en haut, ou destination en haut en navigation)
+let compassLocked=true; // boussole active : carte figee vers le nord (nord en haut) ; desactivee : rotation libre
 function navPickFrenchVoice(){
   try{
     if(!('speechSynthesis' in window)) return null;
@@ -2476,13 +2476,12 @@ function navBearingDeg(a,b){
 function navApplyRotation(pos, animate){
   const ns=navState; if(!ns) return;
   if(!compassLocked){ navUpdateCompass(); return; }
+  // Boussole activee : on remet toujours le nord en haut (meme pendant la navigation).
   if(typeof map.setBearing==='function'){
-    let target=0;
-    if(ns.rotateMode!=='north'&&ns.dest&&pos) target=-navBearingDeg(pos,ns.dest);
-    target=((target%360)+540)%360-180;
-    if(ns._forceBearing||ns._bearingApplied==null||Math.abs(target-(ns._bearingApplied||0))>=0.4){
+    const target=0;
+    if(ns._forceBearing||ns._bearingApplied==null||Math.abs((map.getBearing()||0))>=0.4){
       ns._bearingApplied=target; ns._forceBearing=false;
-      try{ map.setBearing(target,animate?{animate:true,duration:.35}:undefined); }catch(e){}
+      try{ map.setBearing(0); }catch(e){}
     }
   }
   navUpdateCompass();
@@ -2493,21 +2492,13 @@ function navUpdateCompass(){
   if(needle) needle.setAttribute('transform','rotate('+(Math.round(b*10)/10)+' 20 20)');
   const btn=document.getElementById('mapCompass');
   if(btn){
-    const navOn=!!(typeof navState!=='undefined'&&navState&&navState.active);
     const locked=typeof compassLocked!=='undefined'&&compassLocked;
     btn.classList.toggle('compass-on',locked);
-    btn.classList.toggle('dest-up',locked&&navOn);
+    btn.classList.toggle('dest-up',locked);
     btn.classList.toggle('compass-free',!locked);
-    let txt;
-    if(navOn){
-      txt=locked
-        ? 'Boussole activée : destination en haut — touchez pour tourner la carte librement'
-        : 'Boussole désactivée : rotation libre — touchez pour remettre la destination en haut';
-    } else {
-      txt=locked
-        ? 'Boussole activée : nord en haut — touchez pour tourner la carte librement'
-        : 'Boussole désactivée : rotation libre — touchez pour remettre le nord en haut';
-    }
+    const txt=locked
+      ? 'Boussole activée : nord en haut — touchez pour tourner la carte librement'
+      : 'Boussole désactivée : rotation libre — touchez pour remettre le nord en haut';
     btn.setAttribute('aria-label',txt); btn.title=txt;
   }
 }
@@ -2582,9 +2573,10 @@ async function startRouteTo(to, destName, nearLabel){
   const d0=haversine(from,to);
   if(d0<25){ toast('📍 '+nearLabel+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
   navBindVoices();
-  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'dest', _bearingApplied:null, _forceBearing:true };
+  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'north', _bearingApplied:null, _forceBearing:true };
   navState=ns;
   compassLocked=true; updateCompassLock(false);
+  try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
   document.body.classList.add('nav-on');
   navShowPanel(NAV_PANEL_AUTO_MS);
   const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
@@ -2673,13 +2665,10 @@ function updateCompassLock(showHint){
     }
   }catch(e){}
   const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.toggle('free-rotate',!locked);
+  const rot=document.getElementById('mapRotate'); if(rot) rot.classList.toggle('hidden',locked);
   navUpdateCompass();
   if(showHint===false) return;
-  if(navState&&navState.active){
-    toast('Boussole', locked?'Activée · destination en haut':'Désactivée · tournez la carte librement');
-  } else {
-    toast('Boussole', locked?'Activée · nord en haut':'Désactivée · tournez la carte librement');
-  }
+  toast('Boussole', locked?'Activée · nord en haut':'Désactivée · tournez la carte librement');
 }
 function compassSetLocked(on){
   const want=!!on;
@@ -2687,14 +2676,14 @@ function compassSetLocked(on){
   compassLocked=want;
   updateCompassLock(true);
   if(compassLocked){
+    // Activation : on remet immediatement la carte vers le nord (par defaut).
+    try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
     if(navState&&navState.active){
-      navState.rotateMode='dest';
+      navState.rotateMode='north';
+      navState._bearingApplied=0;
       navState._forceBearing=true;
       navApplyRotation(navState.lastPos,false);
       try{ navFitOverview(); }catch(e){}
-    } else {
-      try{ if(typeof map.setBearing==='function') map.setBearing(0,{animate:true,duration:.35}); }catch(e){}
-      setTimeout(navUpdateCompass,380);
     }
     navUpdateCompass();
   }
@@ -2706,6 +2695,11 @@ function compassSetLocked(on){
     compassSetLocked(!compassLocked);
   };
   try{ map.on('rotate', navUpdateCompass); }catch(err){}
+  // Rotation tactile garantie sur telephone : boutons Gauche / Droite quand la boussole est desactivee.
+  const rotateBy=(deg)=>{ if(compassLocked) return; try{ if(typeof map.setBearing==='function') map.setBearing((map.getBearing()||0)+deg); }catch(err){} navUpdateCompass(); };
+  const rl=document.getElementById('rotateLeft'), rr=document.getElementById('rotateRight');
+  if(rl) rl.onclick=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } rotateBy(-15); };
+  if(rr) rr.onclick=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } rotateBy(15); };
   // Rotation libre a la souris (Maj + molette) quand la boussole est desactivee.
   try{
     const mapEl=document.getElementById('map');
@@ -3427,7 +3421,7 @@ async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=360',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=361',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};

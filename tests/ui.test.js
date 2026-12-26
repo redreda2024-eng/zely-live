@@ -193,7 +193,7 @@ test('pas d anciennes notifications a chaque ouverture (v360)', () => {
   assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
   // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
   assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
-  assert.ok(sw.includes('v225 (v360)'));
+  assert.ok(sw.includes('v226 (v361)'));
 });
 
 test('appel telephone : lien tel: fiable', () => {
@@ -257,7 +257,7 @@ test('boussole cliquable, destination en haut et bande de navigation auto-masque
     assert.ok(html.includes('id="' + id + '"'), id);
   }
   assert.ok(js.includes('const NAV_PANEL_AUTO_MS=5000'));
-  assert.ok(js.includes("rotateMode:'dest'"));
+  assert.ok(js.includes("rotateMode:'north'"));
   assert.ok(js.includes('function navApplyRotation'));
   assert.ok(js.includes('function navUpdateCompass'));
   assert.ok(js.includes('function navBearingDeg'));
@@ -285,8 +285,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=360'));
-  assert.ok(html.includes('js/app.js?v=360'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=361'));
+  assert.ok(html.includes('js/app.js?v=361'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -298,7 +298,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v225 (v360)'));
+  assert.ok(sw.includes('v226 (v361)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
@@ -315,8 +315,19 @@ test('boussole activable/desactivable avec ou sans navigation, rotation libre qu
   assert.ok(js.includes('compassLocked=true;'));
   assert.ok(js.includes('if(!compassLocked){ navUpdateCompass(); return; }'));
   assert.ok(js.includes("btn.classList.toggle('compass-on',locked)"));
-  assert.ok(js.includes('destination en haut'));
+  assert.ok(js.includes("btn.classList.toggle('dest-up',locked)"));
+  assert.ok(js.includes('nord en haut'));
   assert.ok(js.includes('rotation libre'));
+  assert.ok(!js.includes('destination en haut'));
   assert.ok(css.includes('html body #mapCompass.compass-on'));
   assert.ok(css.includes('html body #mapCompass.compass-free'));
+  // v361 : remise au nord immediatement a l'activation, boutons tactiles de rotation sur telephone
+  const html = read('index.html');
+  assert.ok(js.includes("map.setBearing(0);"));
+  assert.ok(js.includes('rotateLeft') && js.includes('rotateRight'));
+  assert.ok(js.includes("document.getElementById('mapRotate')"));
+  assert.ok(html.includes('id="rotateLeft"') && html.includes('id="rotateRight"'));
+  assert.ok(html.includes('id="mapRotate"'));
+  assert.ok(css.includes('html body #mapRotate button'));
+  assert.ok(css.includes('html body #map{touch-action:none!important'));
 });

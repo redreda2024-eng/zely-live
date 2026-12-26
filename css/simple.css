@@ -1014,6 +1014,7 @@ html body #settingsModal .zcard-pad .ghost-btn svg{width:22px!important; height:
 
 
 /* ================= v357 : boussole cliquable + bande navigation qui s'efface ================= */
+html body #map{touch-action:none!important; -webkit-user-select:none!important; user-select:none!important; overscroll-behavior:contain!important}
 html body #mapCompass{
   position:absolute!important; top:12px!important; right:12px!important; z-index:1460!important;
   width:50px!important; height:50px!important; min-width:50px!important; min-height:50px!important; padding:0!important;
@@ -1026,7 +1027,20 @@ html body #mapCompass.dest-up{border-color:#2448D8!important; box-shadow:0 0 0 2
 html body #mapCompass.compass-on{border-color:#2448D8!important; box-shadow:0 0 0 2px rgba(36,72,216,.16),0 6px 18px rgba(20,32,74,.22)!important}
 html body #mapCompass.compass-free{border-color:#C9D5FF!important; background:#F7F9FF!important; box-shadow:0 4px 14px rgba(20,32,74,.14)!important}
 html body #mapCompass:active{transform:scale(.96)!important}
-html body.nav-on #mapCompass{z-index:1560!important}
+/* v361 : boutons tactiles pour tourner la carte quand la boussole est desactivee */
+html body #mapRotate{position:absolute!important; top:70px!important; right:12px!important; z-index:1460!important; display:flex!important; flex-direction:column!important; gap:8px!important}
+html body #mapRotate.hidden{display:none!important}
+html body #mapRotate button{
+  display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important;
+  min-width:50px!important; min-height:48px!important; padding:6px 10px!important; border-radius:99px!important;
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #C9D5FF!important;
+  box-shadow:0 4px 14px rgba(20,32,74,.16)!important; font-size:16px!important; font-weight:800!important;
+  cursor:pointer!important; touch-action:manipulation!important; pointer-events:auto!important; -webkit-tap-highlight-color:transparent!important;
+}
+html body #mapRotate button:active{transform:scale(.96)!important; background:#EEF3FF!important}
+html body.nav-on #mapCompass, html body.nav-on #mapRotate{z-index:1560!important}
+html body.nav-on.nav-panel-open #mapRotate{top:auto!important; bottom:80px!important; left:14px!important; right:auto!important}
+html body.big-text #mapRotate button{min-height:56px!important; font-size:18px!important}
 html body.nav-on.nav-panel-open #mapCompass{top:auto!important; bottom:20px!important; left:14px!important; right:auto!important}
 html body.big-text #mapCompass{width:56px!important; height:56px!important; min-width:56px!important; min-height:56px!important}
 html body.big-text #mapCompass svg{width:36px!important; height:36px!important}
