@@ -2,7 +2,7 @@
 // Lancement : node server.js   (PORT=8765 par défaut)
 // HTTPS automatique si key.pem + cert.pem présents (requis pour le GPS sur téléphone).
 // Données persistées dans zely-data.json (comptes, positions, lieux, messages).
-const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
+const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),zlib=require('zlib');
 let webpush=null; try{ webpush=require('web-push'); }catch(e){ console.log('web-push absent : push désactivé'); }
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.webp':'image/webp'};
 
@@ -1170,9 +1170,23 @@ function handler(req,res){
   if(resolved!==__dirname&&!resolved.startsWith(__dirname+path.sep)){ res.writeHead(403); return res.end('Forbidden'); }
   if(isSensitiveFile(resolved)){ res.writeHead(404); return res.end('Not found'); }
   const ext=path.extname(resolved);
-  const noStore=(ext==='.html'||ext==='.js'||ext==='.css'||ext==='.webmanifest');
   fs.readFile(resolved,(e,data)=>{ if(e){ res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':noStore?'no-store':'no-cache','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'}); res.end(data); });
+    // v371 demarrage rapide : ETag (304 si inchange), gzip pour les textes, cache long UNIQUEMENT pour les fichiers versionnes (?v=NNN)
+    const etag='"'+crypto.createHash('md5').update(data).digest('hex')+'"';
+    const versioned=/[?&]v=\d+/.test(url.search||'')&&/\.(js|css|png|jpe?g|svg|webp|webmanifest)$/i.test(resolved);
+    const cc=versioned?'public, max-age=31536000, immutable':'no-cache';
+    if(req.headers['if-none-match']===etag){ res.writeHead(304,{'ETag':etag,'Cache-Control':cc}); return res.end(); }
+    const compressible=/\.(html|css|js|json|svg|webmanifest|xml|txt)$/i.test(resolved);
+    const acceptsGzip=/\bgzip\b/.test(String(req.headers['accept-encoding']||''));
+    const headers={'Content-Type':types[ext]||'application/octet-stream','Cache-Control':cc,'ETag':etag,'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'};
+    if(compressible&&acceptsGzip&&data.length>1024){
+      zlib.gzip(data,(ge,gz)=>{ if(ge){ res.writeHead(200,headers); return res.end(data); }
+        headers['Content-Encoding']='gzip'; headers['Content-Length']=gz.length; headers['Vary']='Accept-Encoding';
+        res.writeHead(200,headers); res.end(gz); });
+      return;
+    }
+    headers['Content-Length']=data.length;
+    res.writeHead(200,headers); res.end(data); });
 }
 const PORT=process.env.PORT||8765;
 const keyPath=path.join(__dirname,'key.pem'), certPath=path.join(__dirname,'cert.pem');

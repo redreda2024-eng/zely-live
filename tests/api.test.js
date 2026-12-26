@@ -189,6 +189,23 @@ test('fichier de donnees non expose en statique', async () => {
   assert.equal(ok.status, 200);
 });
 
+test('demarrage rapide : gzip + ETag + cache long des fichiers versionnes (v371)', async () => {
+  const gz = await fetch(BASE + '/js/app.js?v=371', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(gz.status, 200);
+  assert.equal(gz.headers.get('content-encoding'), 'gzip', 'app.js servi en gzip');
+  const etag = gz.headers.get('etag');
+  assert.ok(etag, 'ETag present');
+  await gz.arrayBuffer();
+  const reval = await fetch(BASE + '/js/app.js?v=371', { headers: { 'If-None-Match': etag } });
+  assert.equal(reval.status, 304, 'revalidation ETag -> 304 sans recharger le fichier');
+  const ver = await fetch(BASE + '/css/simple.css?v=371');
+  assert.match(ver.headers.get('cache-control') || '', /immutable/, 'fichier versionne : cache long immutable');
+  await ver.arrayBuffer();
+  const html = await fetch(BASE + '/index.html');
+  assert.equal(html.headers.get('cache-control'), 'no-cache', 'index non versionne : toujours revalide');
+  await html.arrayBuffer();
+});
+
 test('partage temporaire : creation, acces public, revocation, expiration', async () => {
   await api('POST', '/api/positions', { lat: 33.58, lng: -7.60, accuracy: 9, speed: 0 }, S.tokParent);
   const sh = await api('POST', '/api/shares', { minutes: 60 }, S.tokParent);

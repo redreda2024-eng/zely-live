@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=370',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=371',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -3491,7 +3491,8 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
 function startRealSync(){
   stopRealSync();
   state.chat=[]; lastMsgT=0; lastMsgUpd=0; lastAlertT=0; saveChat();
-  loadFamily(); loadPlacesServer(); loadInvitesServer(); loadMessagesServer(0,0); loadAlertsServer(); loadAgendaEvents();
+  loadFamily(); loadPlacesServer(); // v371 : la carte demarre tout de suite ; le reste arrive juste apres, sans bloquer l'affichage
+  setTimeout(()=>{ try{ loadInvitesServer(); }catch(e){} try{ loadMessagesServer(0,0); }catch(e){} try{ loadAlertsServer(); }catch(e){} try{ loadAgendaEvents(); }catch(e){} },900);
   realTimers.push(setInterval(loadFamily,5000));
   realTimers.push(setInterval(loadPlacesServer,60000)); // v368 : lieux re-verifies chaque minute (le serveur fait foi)
   realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT,lastMsgUpd),5000));

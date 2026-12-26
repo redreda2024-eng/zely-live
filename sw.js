@@ -1,11 +1,15 @@
-/* Zely Live — Service Worker v235 (v370) : notifications push (sans anciens rappels) + revalidation "réseau d'abord" */
+/* Zely Live — Service Worker v236 (v371) : demarrage rapide.
+   - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
+   - Page (index) : cache servi immediatement + revalidation en arriere-plan (stale-while-revalidate).
+   - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
+   - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
+const ZELY_CACHE='zely-cache-v371';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  try{ const keys=await caches.keys(); await Promise.all(keys.map(k=>caches.delete(k))); }catch(err){}
+  try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
   await self.clients.claim();
 })()));
 
-/* Le navigateur peut servir un ancien index.html/CSS depuis son cache : on force toujours le réseau. */
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
@@ -13,13 +17,40 @@ self.addEventListener('fetch',e=>{
   try{ url=new URL(req.url); }catch(err){ return; }
   if(url.origin!==self.location.origin) return;
   if(url.pathname.startsWith('/tiles/')||url.pathname.startsWith('/api/')) return;
-  if(req.mode==='navigate'){
-    e.respondWith(fetch(req,{cache:'reload'}).catch(()=>caches.match('/index.html').then(r=>r||Response.error())));
-    return;
-  }
-  if(/\.(css|js|html|json|png|jpe?g|svg|webmanifest)$/i.test(url.pathname)){
-    e.respondWith(fetch(req,{cache:'reload'}).catch(()=>caches.match(req).then(r=>r||Response.error())));
-  }
+  const isAsset=/\.(css|js|html|json|png|jpe?g|svg|webp|webmanifest)$/i.test(url.pathname);
+  if(!isAsset&&req.mode!=='navigate') return;
+  // Verification de version par l'app : reseau frais obligatoire (sinon la mise a jour auto ne verrait jamais la nouveaute)
+  if(url.search.includes('update-check=')) return;
+  const versioned=/[?&]v=\d+/.test(url.search);
+  e.respondWith((async()=>{
+    const cache=await caches.open(ZELY_CACHE);
+    if(req.mode==='navigate'||/\.html$/i.test(url.pathname)){
+      const cached=await caches.match('/index.html');
+      const net=fetch(req,{cache:'reload'}).then(async r=>{
+        if(r&&r.ok){ try{ await cache.put('/index.html',r.clone()); }catch(err){} }
+        return r;
+      }).catch(()=>null);
+      if(cached) return cached; // immediat ; la copie fraiche arrive en arriere-plan pour le prochain demarrage
+      const fresh=await net;
+      if(fresh) return fresh;
+      return Response.error();
+    }
+    if(versioned){
+      const hit=await caches.match(req);
+      if(hit) return hit;
+      const r=await fetch(req);
+      if(r&&r.ok){ try{ await cache.put(req,r.clone()); }catch(err){} }
+      return r;
+    }
+    try{
+      const r=await fetch(req,{cache:'reload'});
+      if(r&&r.ok){ try{ await cache.put(req,r.clone()); }catch(err){} }
+      return r;
+    }catch(err){
+      const hit=await caches.match(req);
+      return hit||Response.error();
+    }
+  })());
 });
 
 // Abonnement expire : on demande a l'app de se reabonner (repris de Fideliz)
