@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=363',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=364',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -1836,11 +1836,11 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
   const addr=$('#pmAddress').value.trim();
   const newName=$('#pmName').value.trim();
-  if(!newName){ $('#pmAddrStatus').textContent='Le nom du lieu est requis.'; return; }
-  if(!addr){ $('#pmAddrStatus').textContent='Écrivez une adresse avant d’enregistrer.'; return; }
+  if(!newName){ const msg='Le nom du lieu est requis.'; $('#pmAddrStatus').textContent=msg; try{ toast('⚠️ Nom du lieu requis','Écrivez un nom avant d’enregistrer.'); }catch(e){} return; }
+  if(!addr){ const msg='Écrivez une adresse avant d’enregistrer.'; $('#pmAddrStatus').textContent=msg; try{ toast('⚠️ Adresse requise','Écrivez une adresse avant d’enregistrer.'); }catch(e){} return; }
   const newRadius=parseInt(($('#pmRadius')?.value||''),10);
-  if(isNaN(newRadius)||newRadius<PLACE_RADIUS_MIN||newRadius>PLACE_RADIUS_MAX){ $('#pmAddrStatus').textContent='Rayon de détection invalide : entrez une valeur de 10 m à 500 m.'; const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
-  const btn=$('#btnSavePlaceAddr'); const old=btn.textContent;
+  if(isNaN(newRadius)||newRadius<PLACE_RADIUS_MIN||newRadius>PLACE_RADIUS_MAX){ const msg='Rayon de détection invalide : entrez une valeur de 10 m à 500 m.'; $('#pmAddrStatus').textContent=msg; try{ toast('⚠️ Rayon invalide','Entrez une valeur entre 10 m et 500 m.'); }catch(e){} const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
+  const btn=$('#btnSavePlaceAddr'); const oldHtml=btn.innerHTML;
   const manualPin=!!state.placeManualPin;
   btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
   try{
@@ -1858,7 +1858,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
     savePlaces(); drawPlaces(); renderPlaces();
     closeModal('placeMembersModal');
     toast('✎ Lieu modifié', `${p.name} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · ${p.memberIds.length} membre(s) concerné(s)`);
-  } finally { btn.disabled=false; btn.textContent=old; }
+  } finally { btn.disabled=false; btn.innerHTML=oldHtml; }
 };
 const _btnDeletePlace=$('#btnDeletePlace');
 if(_btnDeletePlace) _btnDeletePlace.onclick=()=>{

@@ -60,12 +60,13 @@ function pushAlert(circleId, type, title, body, extra){
   return a;
 }
 /* Audience des notifications : le Parent (proprietaire du cercle) recoit tout
-   (membres + lui-meme) ; un membre ne recoit que les alertes le concernant
-   (accountId === lui-meme), jamais celles des autres membres. */
+   (membres + lui-meme, y compris ses propres arrivees/departs de lieu) ; un membre
+   ne recoit que les alertes le concernant (accountId === lui-meme), jamais les
+   siennes ni celles des autres membres. */
 function circleOwnerId(circleId){ const c=DB.circles&&DB.circles[circleId]; return c?c.ownerId:null; }
 function alertAudience(circleId, subjectId, actorId){
   const owner=circleOwnerId(circleId);
-  return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||x.id===subjectId)&&!(actorId&&x.id===actorId));
+  return (DB.accounts||[]).filter(x=>x.circleId===circleId&&(x.id===owner||(x.id===subjectId&&!(actorId&&x.id===actorId))));
 }
 function pushSend(sub,payload){
   // Priorite haute + duree de vie courte (3 min max) : un push en retard n'est jamais livre des heures apres.

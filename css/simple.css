@@ -1084,3 +1084,36 @@ html body #placeMembersModal .pm-delete{
 html body #placeMembersModal .pm-delete svg{width:22px!important; height:22px!important; flex:0 0 auto!important; display:block!important}
 html body #placeMembersModal .pm-delete:hover{background:#FDECEC!important; border-color:#C81E1E!important}
 html body.big-text #placeMembersModal .pm-delete{min-height:58px!important; font-size:19px!important}
+
+/* ================= v364 : Modifier le lieu - bouton Enregistrer toujours visible (pied fixe, contenu defilant) ================= */
+html body #placeMembersModal .pm-card2{display:flex!important; flex-direction:column!important; overflow:hidden!important; max-height:calc(100dvh - 20px)!important}
+html body #placeMembersModal .pm-head{flex:0 0 auto!important}
+html body #placeMembersModal .pm-body{flex:1 1 auto!important; min-height:0!important; overflow-y:auto!important; -webkit-overflow-scrolling:touch!important; overscroll-behavior:contain!important}
+html body #placeMembersModal .pm-actions{
+  flex:0 0 auto!important; display:flex!important; flex-direction:row!important; align-items:stretch!important; gap:10px!important;
+  margin:0!important; padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px))!important;
+  background:#FFFFFF!important; border-top:1px solid #E6ECFF!important; box-shadow:0 -6px 18px rgba(20,32,74,.06)!important; z-index:6!important;
+}
+html body #placeMembersModal .pm-actions .pm-save, html body #placeMembersModal .pm-actions .pm-cancel{
+  display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important;
+  min-height:52px!important; height:auto!important; padding:10px 14px!important; border-radius:14px!important;
+  font-size:16px!important; line-height:1.2!important; white-space:normal!important; cursor:pointer!important; touch-action:manipulation!important;
+}
+html body #placeMembersModal .pm-actions .pm-save{
+  flex:1.5!important; background:#2448D8!important; color:#FFFFFF!important; border:2px solid #2448D8!important; font-weight:800!important;
+  box-shadow:0 6px 16px rgba(36,72,216,.24)!important;
+}
+html body #placeMembersModal .pm-actions .pm-save:hover{background:#1C39B0!important; border-color:#1C39B0!important}
+html body #placeMembersModal .pm-actions .pm-save:active{transform:scale(.98)!important}
+html body #placeMembersModal .pm-actions .pm-save:disabled{opacity:.7!important}
+html body #placeMembersModal .pm-actions .pm-save svg{width:22px!important; height:22px!important; flex:0 0 auto!important; display:block!important}
+html body #placeMembersModal .pm-actions .pm-cancel{
+  flex:1!important; background:#F4F7FF!important; color:#14204A!important; border:2px solid #DCE5FF!important; font-weight:700!important; box-shadow:none!important;
+}
+html body #placeMembersModal .pm-actions .pm-cancel svg{width:20px!important; height:20px!important; flex:0 0 auto!important; display:block!important}
+@media (max-width:420px){
+  html body #placeMembersModal .pm-actions{flex-direction:column-reverse!important; padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))!important}
+  html body #placeMembersModal .pm-actions .pm-save, html body #placeMembersModal .pm-actions .pm-cancel{flex:none!important; width:100%!important}
+  html body #placeMembersModal .pm-actions .pm-cancel{min-height:46px!important}
+}
+html body.big-text #placeMembersModal .pm-actions .pm-save, html body.big-text #placeMembersModal .pm-actions .pm-cancel{min-height:58px!important; font-size:19px!important}

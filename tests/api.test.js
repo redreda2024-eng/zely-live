@@ -143,6 +143,29 @@ test('positions GPS + geofencing serveur (geoState)', async () => {
   assert.equal(m.position.battery, 54);
 });
 
+test('lieu du proprietaire : rayon 50 m et alertes entree/sortie pour lui-meme', async () => {
+  const places = await api('POST', '/api/places', { places: [{ id: 'p50', name: 'Maison', icon: '⌂', lat: 33.93463, lng: -6.92327, radius: 50, enabled: true, arrive: true, leave: true, memberIds: ['vous'] }] }, S.tokParent);
+  assert.equal(places.status, 200);
+  const seedOut = await api('POST', '/api/positions', { lat: 33.95460, lng: -6.92325, accuracy: 5, speed: 0, battery: 80 }, S.tokParent);
+  assert.equal(seedOut.status, 200);
+  const in1 = await api('POST', '/api/positions', { lat: 33.93460, lng: -6.92325, accuracy: 5, speed: 0, battery: 80 }, S.tokParent);
+  assert.equal(in1.status, 200);
+  const out1 = await api('POST', '/api/positions', { lat: 33.95460, lng: -6.92325, accuracy: 5, speed: 0, battery: 80 }, S.tokParent);
+  assert.equal(out1.status, 200);
+  await wait(300);
+  const db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  const saved = (db.places[S.parent.circleId] || []).find(p => p.id === 'p50');
+  assert.equal(saved.radius, 50, 'le rayon de 50 m est conserve cote serveur');
+  assert.equal(db.geoState[S.parent.id + ':p50'], false);
+  const mine = (db.placeLog || []).filter(x => x.accountId === S.parent.id && x.placeId === 'p50');
+  assert.deepEqual(mine.map(x => x.event), ['arrive', 'leave'], 'le proprietaire a son propre journal entree/sortie');
+  const alerts = (db.alerts || []).filter(a => a.accountId === S.parent.id && a.placeId === 'p50');
+  assert.ok(alerts.some(a => a.type === 'place' && /arrivé/.test(a.title)));
+  assert.ok(alerts.some(a => a.type === 'leave' && /quitté/.test(a.title)));
+  const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.ok(src.includes('x.id===owner||(x.id===subjectId&&!(actorId&&x.id===actorId))'), 'le proprietaire reste destinataire meme quand il est l\'acteur');
+});
+
 test('fichier de donnees non expose en statique', async () => {
   const r = await fetch(BASE + '/zely-data.json');
   assert.equal(r.status, 404);
@@ -283,6 +306,36 @@ test('proxy de tuiles : seules les coordonnees valides sont acceptees', async ()
 test('programme de partage invalide refuse', async () => {
   const r2 = await api('POST', '/api/auth/signup', { phone: '+212 600 000 777', password: 'x123456', prenom: 'Sans', nom: 'Age' });
   assert.equal(r2.status, 400);
+});
+
+test('trackers cartes BLE : creation parent, ingestion par jeton, visibilite cercle', async () => {
+  const denied = await api('POST', '/api/trackers', { name: 'Sac' }, S.tokMembre);
+  assert.equal(denied.status, 403, 'un membre ne peut pas creer de tracker');
+  const created = await api('POST', '/api/trackers', { name: 'Sac du parent', icon: '🎒', provider: 'google-findhub', externalId: 'google-device-123' }, S.tokParent);
+  assert.equal(created.status, 201);
+  assert.match(created.body.token, /^zt_[a-f0-9]{36}$/);
+  assert.ok(!('tokenHash' in created.body.tracker), 'le hash du jeton ne doit jamais etre expose');
+  const badTok = await api('POST', '/api/trackers/ingest', { lat: 33.58, lng: -7.60 }, 'zt_invalide');
+  assert.equal(badTok.status, 401);
+  const noTok = await api('POST', '/api/trackers/ingest', { lat: 33.58, lng: -7.60 });
+  assert.equal(noTok.status, 401);
+  const badCoord = await api('POST', '/api/trackers/ingest', { lat: 999, lng: -7.60 }, created.body.token);
+  assert.equal(badCoord.status, 400);
+  const ing = await api('POST', '/api/trackers/ingest', { lat: 33.581, lng: -7.601, accuracy: 40, battery: 73 }, created.body.token);
+  assert.equal(ing.status, 200);
+  assert.ok(!('tokenHash' in ing.body.tracker));
+  const famP = await api('GET', '/api/family', null, S.tokParent);
+  const tr = (famP.body.trackers || []).find(t => t.id === created.body.tracker.id);
+  assert.ok(tr && Math.abs(tr.position.lat - 33.581) < 1e-9 && tr.position.battery === 73, 'position ingeree visible par le cercle');
+  assert.ok(!('tokenHash' in tr));
+  const famM = await api('GET', '/api/family', null, S.tokMembre);
+  assert.ok((famM.body.trackers || []).some(t => t.id === created.body.tracker.id), 'visible aussi par les membres du cercle');
+  const famAutre = await api('GET', '/api/family', null, S.tokAutre);
+  assert.ok(!(famAutre.body.trackers || []).some(t => t.id === created.body.tracker.id), 'invisible pour une autre famille');
+  const del = await api('DELETE', '/api/trackers/' + created.body.tracker.id, null, S.tokParent);
+  assert.equal(del.status, 200);
+  const afterDel = await api('POST', '/api/trackers/ingest', { lat: 33.58, lng: -7.60 }, created.body.token);
+  assert.equal(afterDel.status, 401, 'jeton revoque apres suppression');
 });
 
 // Dernier test : remplace la base du serveur de test (ne pas déplacer plus haut)
