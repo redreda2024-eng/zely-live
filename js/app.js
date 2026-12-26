@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=369',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=370',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -2358,14 +2358,13 @@ $('#quickMsg').onclick=e=>{
   if(m && m.id!=='vous') openChatWith(m.id); else openChatWith('all');
   $('#chatInput').focus();
 };
-$('#quickPos').onclick=async()=>{
+$('#quickPos').onclick=e=>{ // v370 : « Itinéraire » remplace « Position fraîche » sur la fiche rapide
+  if(e) e.stopPropagation();
   const m=MEMBERS.find(x=>x.id===state.selected);
-  if(!m||m.id==='vous'){ locateRealNow(false); return; }
-  if(!m.serverId){ toast('📍 Position fraîche','Membre hors serveur : aucun moyen de le joindre.'); return; }
-  try{
-    await apiFetch('/api/members/'+m.serverId+'/request-position','POST',{});
-    toast('⌖ Position demandée à '+m.fn,'Dès qu’il ouvre Zely Live, sa position actuelle sera envoyée. En attendant, la carte montre sa dernière position ('+posAgeText(m)+').');
-  }catch(e){ toast('Demande impossible', e.message||'Seul le Parent peut demander une position.'); }
+  if(!m){ toast('📍 Personne introuvable','Touchez d’abord une personne sur la carte.'); return; }
+  if(m.id==='vous'){ toast('📍 Votre position','C’est votre position actuelle : touchez une autre personne pour voir l’itinéraire.'); return; }
+  hideQuickMember();
+  showRouteTo(m); // affiche le trajet sur la carte et demarre la navigation (virage par virage + voix)
 };
 /* ---------------- Itinéraire + navigation simple (virage par virage, voix du téléphone) ---------------- */
 let navState=null, navVoice=null, navVoicesBound=false;
