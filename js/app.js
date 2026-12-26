@@ -11,22 +11,65 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const ACCEL = 12; // simulation accélérée : 1 s réelle = 12 s simulées
 
-/* Vérifie toutes les 2 minutes si le serveur publie une version plus récente. */
-(async function watchAppVersion(){
-  if(!APP_VERSION) return;
+/* Mise à jour automatique : à CHAQUE démarrage, puis toutes les 2 min et au retour dans l'app.
+   - On recharge seulement si le serveur publie une version PLUS RÉCENTE (jamais de retour arrière).
+   - Une seule tentative par version et par session : pas de boucle si un cache ressert l'ancien fichier.
+   - On n'interrompt pas un trajet en cours : la mise à jour s'applique dès qu'il s'arrête. */
+let _zelyUpdBusy=false, _zelyUpdAt=0, _zelyUpdPending=false;
+function zelyVersionFromHtml(html){ const m=String(html||'').match(/js\/app\.js\?v=(\d+)/); return m?+m[1]:0; }
+function zelyNavActive(){ try{ return typeof navState!=='undefined' && !!navState; }catch(e){ return false; } }
+function zelyReloadForUpdate(nv){
   try{
-    const r = await fetch('/index.html?update-check=' + Date.now(), { cache:'no-store' });
-    if(r.ok){
-      const html = await r.text();
-      const m = html.match(/js\/app\.js\?v=(\d+)/);
-      if(m && m[1] !== APP_VERSION){
-        const last = +(sessionStorage.getItem('zely_reload_v') || 0);
-        if(last !== +m[1]){ sessionStorage.setItem('zely_reload_v', m[1]); location.reload(); return; }
-      }
-    }
+    if(sessionStorage.getItem('zely_reload_v')===String(nv)) return false; // déjà tenté pour cette version
+    sessionStorage.setItem('zely_reload_v',String(nv));
   }catch(e){}
-  setTimeout(watchAppVersion, 2*60*1000);
-})();
+  try{ toast('🔄 Mise à jour','Nouvelle version, chargement…'); }catch(e){}
+  try{
+    const url=new URL(location.href);
+    url.searchParams.set('_u',String(nv)); // navigation fraîche : index.html + fichiers ?v=… neufs
+    setTimeout(()=>{ location.replace(url.href); },650);
+    return true;
+  }catch(e){ try{ location.reload(); }catch(e2){} return true; }
+}
+async function zelyCheckUpdate(){
+  if(!APP_VERSION || _zelyUpdBusy) return false;
+  if(Date.now()-_zelyUpdAt<15000) return false; // pas de rafale d'appels réseau
+  _zelyUpdBusy=true; _zelyUpdAt=Date.now();
+  try{
+    const r=await fetch('/index.html?update-check='+Date.now(),{cache:'no-store'});
+    if(!r.ok) return false;
+    const nv=zelyVersionFromHtml(await r.text());
+    if(!nv || nv<=+APP_VERSION) return false;
+    if(zelyNavActive()){ _zelyUpdPending=true; return false; }
+    _zelyUpdPending=false;
+    return zelyReloadForUpdate(nv);
+  }catch(e){ return false; }
+  finally{ _zelyUpdBusy=false; }
+}
+window.zelyCheckUpdate=zelyCheckUpdate;
+/* Service Worker enregistré et mis à jour à CHAQUE démarrage, même sans notifications activées. */
+async function zelyUpdateServiceWorker(){
+  if(!('serviceWorker' in navigator)) return null;
+  try{
+    const reg=await navigator.serviceWorker.register('/sw.js?v=362',{updateViaCache:'none'});
+    try{ await reg.update(); }catch(e){}
+    try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
+    return reg;
+  }catch(e){ return null; }
+}
+window.zelyUpdateServiceWorker=zelyUpdateServiceWorker;
+/* URL nettoyée après un rechargement de mise à jour (retire le paramètre technique _u). */
+try{ const _u=new URL(location.href); if(_u.searchParams.has('_u')){ _u.searchParams.delete('_u'); history.replaceState(null,'',_u.pathname+_u.search+_u.hash); } }catch(e){}
+/* 1) Vérification immédiate au démarrage (avant même la connexion). */
+zelyCheckUpdate();
+zelyUpdateServiceWorker();
+/* 2) Toutes les 2 minutes, au retour dans l'application et au retour du réseau. */
+setInterval(zelyCheckUpdate, 2*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) zelyCheckUpdate(); });
+window.addEventListener('pageshow',e=>{ if(e&&e.persisted) zelyCheckUpdate(); });
+window.addEventListener('online',()=>{ zelyCheckUpdate(); });
+/* 3) Mise à jour laissée en attente pendant un trajet : appliquée dès que le trajet s'arrête. */
+setInterval(()=>{ if(_zelyUpdPending && !zelyNavActive()) zelyCheckUpdate(); }, 5000);
 
 /* ---------------- Données ---------------- */
 const POIS = {
@@ -774,7 +817,7 @@ function renderRail(){
   rail.innerHTML='';
   MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).forEach(m=>{
     const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
-    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=`${avatarInner(m)}<span class="rb-batt">${battTxt(m)}</span>`;
+    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=avatarInner(m); // v362 : plus de pastille batterie sur la photo (le niveau reste dans Famille)
     b.onclick=()=>quickSelectMember(m.id); rail.appendChild(b);
   });
   // Bouton « Ma position » : cercle bleu dans la même colonne que les photos de la famille
@@ -3405,25 +3448,13 @@ function urlBase64ToUint8Array(base64String){
   for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
   return out;
 }
-let _updChecking=false,_updLast=0;
-async function checkAppUpdate(){
-  if(_updChecking||Date.now()-_updLast<30000) return; _updChecking=true; _updLast=Date.now();
-  try{
-    const cur=(document.querySelector('script[src*="app.js"]')?.src||'').match(/v=(\d+)/)?.[1]||'0';
-    const html=await (await fetch('/index.html?t='+Date.now(),{cache:'no-store'})).text();
-    const nv=html.match(/app\.js\?v=(\d+)/)?.[1];
-    if(nv&&+nv>+cur){ try{ toast('🔄 Nouvelle version','Mise à jour en cours…'); }catch(e){} setTimeout(()=>location.reload(),600); }
-  }catch(e){}
-  _updChecking=false;
-}
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkAppUpdate(); });
+async function checkAppUpdate(){ return zelyCheckUpdate(); }
 async function subscribePush(){
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=361',{updateViaCache:'none'});
-    try{ await reg.update(); }catch(e){}
-    try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
+    const reg=await zelyUpdateServiceWorker();
+    if(!reg) return {ok:false,error:'Mise à jour du service indisponible.'};
     if(Notification.permission!=='granted') return {ok:false,error:'permission'};
     const {key}=await apiFetch('/api/push/key');
     if(!key) return {ok:false,error:'Clé push serveur absente.'};
