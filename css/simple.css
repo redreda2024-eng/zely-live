@@ -1221,3 +1221,34 @@ html body :is(.me-close,.sheet-close,#btnCloseWindow,.icon-btn){min-width:48px!i
 html body :is(.me-close,.sheet-close,#btnCloseWindow) svg{width:26px!important; height:26px!important}
 html body #quickMember button.q-close{width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important; font-size:28px!important}
 html body #settingsModal .zset-close{top:18px!important; right:18px!important}
+
+/* ================= v378 : interrupteurs bien visibles + fleche ouvrir la page bien visible, sans chevauchement ================= */
+html body #settingsModal .zrow{gap:10px!important}
+html body #settingsModal .zrow .zrow-main{flex:1 1 auto!important; min-width:0!important}
+html body #settingsModal .zrow .zswitch{
+  position:relative!important; width:60px!important; height:36px!important; flex:0 0 60px!important;
+  margin-left:auto!important; margin-right:0!important; display:block!important; cursor:pointer!important;
+}
+html body #settingsModal .zrow .zswitch .track{
+  position:absolute!important; inset:0!important; width:60px!important; height:36px!important; border-radius:999px!important;
+  background:#B9C8FF!important; border:1.5px solid #8FA8F2!important; box-shadow:inset 0 1px 3px rgba(20,32,74,.18)!important;
+  transition:background .15s!important;
+}
+html body #settingsModal .zrow .zswitch .track::after{
+  content:''!important; position:absolute!important; top:4px!important; left:4px!important;
+  width:28px!important; height:28px!important; border-radius:50%!important; background:#FFFFFF!important;
+  border:1px solid #DCE5FF!important; box-shadow:0 2px 6px rgba(20,32,74,.25)!important; transition:left .15s!important;
+}
+html body #settingsModal .zrow .zswitch input:checked + .track{background:#2448D8!important; border-color:#2448D8!important}
+html body #settingsModal .zrow .zswitch input:checked + .track::after{left:28px!important}
+html body #settingsModal .zrow .zchev-btn{
+  flex:0 0 48px!important; width:48px!important; height:48px!important; min-width:48px!important; min-height:48px!important;
+  display:flex!important; align-items:center!important; justify-content:center!important;
+  background:#EEF2FF!important; border:1.5px solid #C9D5FF!important; border-radius:50%!important;
+  color:#14204A!important; margin-left:2px!important; padding:0!important; cursor:pointer!important; touch-action:manipulation!important;
+}
+html body #settingsModal .zrow .zchev-btn svg{width:26px!important; height:26px!important; display:block!important}
+html body #settingsModal .zrow .zchev-btn:hover{background:#E2E9FF!important; border-color:#2448D8!important}
+html body #settingsModal .zrow .zchev-btn:active{transform:scale(.94)!important}
+
+html body #settingsModal .zrow .zchev-btn{margin-left:10px!important}
