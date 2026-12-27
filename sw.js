@@ -1,9 +1,9 @@
-/* Zely Live — Service Worker v276 (v411) : demarrage rapide.
+/* Zely Live — Service Worker v277 (v412) : demarrage rapide.
    - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
    - Page (index) : cache servi immediatement + revalidation en arriere-plan (stale-while-revalidate).
    - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
    - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
-const ZELY_CACHE='zely-cache-v411';
+const ZELY_CACHE='zely-cache-v412';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
