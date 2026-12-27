@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=383',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=385',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -205,12 +205,11 @@ function messageBeep(){
 /* rotation douce (leaflet-rotate) : boussole maison, pas de gestes de rotation accidentels */
 const map = L.map('map',{zoomControl:false,zoomSnap:0.1,rotate:true,rotateControl:false,shiftKeyRotate:false,pitchDrag:false,touchRotate:false,touchPitch:false,compassBearing:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
 L.control.zoom({position:'bottomright'}).addTo(map);
-/* Tuiles cartographiques : OpenStreetMap d'origine, servies par notre propre serveur
-   (/tiles/…) avec cache disque — même carte qu'au début, et plus jamais de blocage
-   « Access blocked ». Replis automatiques OSM direct puis Esri si notre proxy échoue. */
+/* Tuiles cartographiques : OSM servi par notre propre serveur (/tiles-claire/…) avec cache disque,
+   éclaircies par CSS (v385) pour une carte claire et lumineuse. Repli Esri si le proxy échoue. */
 let tileErrCount=0;
 const tileLayers=[
-  {url:'/tiles/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:19,minZoom:1}},
+  {url:'/tiles-claire/{z}/{x}/{y}.png',opts:{attribution:'© OpenStreetMap contributors',maxZoom:19,minZoom:1}},
   {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',opts:{attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors',maxZoom:19}}
 ];
 let curTileLayer=null;

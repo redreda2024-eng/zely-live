@@ -1068,7 +1068,7 @@ function sharePageHtml(id){
    le blocage « Access blocked » que certains navigateurs/FAI subissent, tout en restant
    sobre pour les serveurs d'OpenStreetMap : cache local 30 jours, User-Agent identifiant
    l'application, cache borné et purge automatique, requêtes limitées en parallèle. */
-const TILE_CACHE=path.join(__dirname,'tile-cache');
+const TILE_CACHE=path.join(__dirname,'tile-cache-claire'); // v385 : cache separe (nouvelle route /tiles-claire/, aucun melange avec CARTO)
 const TILE_MAX_AGE=30*24*3600*1000;
 const TILE_CACHE_MAX=200*1024*1024;
 const TILE_UA='ZelyLive/1.0 (application familiale de localisation)';
@@ -1160,8 +1160,8 @@ setInterval(()=>{ try{ pruneTileCache(); }catch(e){} },6*3600*1000).unref?.();
 function handler(req,res){
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/')){ handleApi(req,res,url); return; }
-  if(url.pathname.startsWith('/tiles/')){
-    const m=url.pathname.match(/^\/tiles\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.png$/);
+  if(url.pathname.startsWith('/tiles/')||url.pathname.startsWith('/tiles-claire/')){
+    const m=url.pathname.match(/^\/tiles(?:-claire)?\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.png$/);
     if(!m){ res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}); return res.end('Tuile invalide'); }
     const z=+m[1], x=+m[2], y=+m[3];
     if(z>19||x>=(1<<z)||y>=(1<<z)){ res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}); return res.end('Tuile invalide'); }

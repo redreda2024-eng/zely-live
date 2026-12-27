@@ -1,9 +1,9 @@
-/* Zely Live — Service Worker v248 (v383) : demarrage rapide.
+/* Zely Live — Service Worker v250 (v385) : demarrage rapide.
    - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
    - Page (index) : cache servi immediatement + revalidation en arriere-plan (stale-while-revalidate).
    - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
    - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
-const ZELY_CACHE='zely-cache-v383';
+const ZELY_CACHE='zely-cache-v385';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
@@ -16,7 +16,7 @@ self.addEventListener('fetch',e=>{
   let url;
   try{ url=new URL(req.url); }catch(err){ return; }
   if(url.origin!==self.location.origin) return;
-  if(url.pathname.startsWith('/tiles/')||url.pathname.startsWith('/api/')) return;
+  if(url.pathname.startsWith('/tiles/')||url.pathname.startsWith('/tiles-claire/')||url.pathname.startsWith('/api/')) return;
   const isAsset=/\.(css|js|html|json|png|jpe?g|svg|webp|webmanifest)$/i.test(url.pathname);
   if(!isAsset&&req.mode!=='navigate') return;
   // Verification de version par l'app : reseau frais obligatoire (sinon la mise a jour auto ne verrait jamais la nouveaute)
