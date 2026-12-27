@@ -1259,3 +1259,12 @@ html body #settingsModal .zrow .zswitch .track{width:64px!important; height:36px
 html body #settingsModal .zrow .zswitch .track::after{transform:none!important; left:4px!important; width:28px!important; height:28px!important}
 html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!important; transform:none!important}
 
+/* v382 : le X des Reglages ne doit plus etre remonte par l'ancien centrage vertical */
+html body #settingsModal .zset-close{transform:none!important}
+/* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
+  background:#FFFFFF url('/close-blue.png?v=383') center center / cover no-repeat!important;
+  border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
+  color:transparent!important; font-size:0!important;
+}
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]) svg{display:none!important}
