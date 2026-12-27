@@ -1134,3 +1134,56 @@ html body #quickMember button.q-close, html body #memberSheet .sheet-close{
 html body #quickMember button.q-close:hover, html body #memberSheet .sheet-close:hover{background:#1C39B0!important; border-color:#1C39B0!important}
 html body #quickMember button.q-close:active, html body #memberSheet .sheet-close:active{transform:scale(.94)!important}
 html body #quickMember .q-head, html body #memberSheet .sheet-head{padding-right:58px!important}
+
+/* ================= v372 : Ma famille â€” design minimaliste Majorelle sur carte adoucie ================= */
+html body #app #panel .view[data-view="membres"]{background:rgba(255,255,255,.55)!important; backdrop-filter:blur(3px)!important; -webkit-backdrop-filter:blur(3px)!important}
+html body #app #panel .view[data-view="membres"] .view-head{align-items:flex-start!important; gap:12px!important}
+html body #app #panel .view[data-view="membres"] .view-head h2{font-size:27px!important; font-weight:800!important; color:#14204A!important; letter-spacing:-.01em!important; line-height:1.15!important; margin:2px 0 0!important}
+html body #app #panel .view[data-view="membres"] .hint{font-size:16px!important; line-height:1.5!important; color:#53638A!important; margin:4px 0 14px!important; max-width:52ch!important}
+html body #app #panel .view[data-view="membres"] .hint strong{color:#2448D8!important; font-weight:700!important}
+html body #app #panel .view[data-view="membres"] .section-title{
+  display:inline-flex!important; align-items:center!important; gap:8px!important;
+  background:#EEF2FF!important; border:1px solid #DCE5FF!important; border-radius:999px!important;
+  padding:7px 8px 7px 14px!important; margin:10px 0 12px!important;
+  font-size:16px!important; font-weight:700!important; color:#2448D8!important; text-transform:none!important; letter-spacing:0!important;
+}
+html body #app #panel .view[data-view="membres"] .section-title .count{
+  min-width:26px!important; height:26px!important; padding:0 8px!important; border-radius:999px!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important;
+  background:#2448D8!important; color:#fff!important; font-size:15px!important; font-weight:800!important; line-height:1!important;
+}
+html body #membersViewList .member-card.family-card{
+  background:#FFFFFF!important; border:1px solid #E3EAFB!important; border-radius:18px!important;
+  box-shadow:0 1px 3px rgba(20,32,74,.05)!important; padding:18px!important; gap:14px!important;
+}
+html body #membersViewList .member-card.family-card:hover{border-color:#B9C8FF!important; box-shadow:0 4px 14px rgba(36,72,216,.10)!important}
+html body #membersViewList .m-avatar{width:56px!important; height:56px!important; flex:0 0 56px!important; border-radius:50%!important; box-shadow:0 0 0 2px #EEF2FF!important}
+html body #membersViewList .m-name{font-size:20px!important; font-weight:800!important; color:#14204A!important; line-height:1.2!important}
+html body #membersViewList .m-rel{
+  display:inline-flex!important; align-items:center!important; vertical-align:middle!important; margin-left:6px!important;
+  background:#EEF2FF!important; color:#2448D8!important; border:1px solid #C9D5FF!important;
+  font-size:13px!important; font-weight:700!important; border-radius:999px!important; padding:2px 10px!important;
+}
+html body #membersViewList .family-card .m-place{font-size:16.5px!important; font-weight:600!important; color:#14204A!important; line-height:1.35!important; margin-top:3px!important}
+html body #membersViewList .family-card .m-sub{font-size:15px!important; color:#7A88AD!important; margin-top:2px!important}
+html body #membersViewList .family-meta .m-battery{font-size:15.5px!important; font-weight:700!important; color:#2448D8!important}
+html body #membersViewList .family-meta .m-battery.low{color:#C81E1E!important}
+html body #membersViewList .fam-btn{min-height:52px!important; border-radius:14px!important; font-size:17px!important; font-weight:700!important}
+html body #membersViewList .fam-btn.fam-call{background:#2448D8!important; color:#fff!important; border:2px solid #2448D8!important; box-shadow:0 4px 12px rgba(36,72,216,.22)!important}
+html body #membersViewList .fam-btn.fam-call:hover{background:#1C39B0!important; border-color:#1C39B0!important}
+html body #membersViewList .fam-btn.fam-call:active{transform:scale(.98)!important}
+html body #membersViewList .fam-btn.fam-msg{background:#EEF2FF!important; color:#2448D8!important; border:2px solid #C9D5FF!important; box-shadow:none!important}
+html body #membersViewList .fam-btn.fam-msg:hover{background:#E2E9FF!important; border-color:#2448D8!important}
+html body #bottomNav button.active, html body #mapNav button.active{color:#2448D8!important; font-weight:800!important}
+html body #bottomNav button.active svg, html body #mapNav button.active svg{color:#2448D8!important}
+html body.big-text #app #panel .view[data-view="membres"] .view-head h2{font-size:31px!important}
+html body.big-text #membersViewList .m-name{font-size:23px!important}
+html body.big-text #membersViewList .fam-btn{min-height:58px!important; font-size:19px!important}
+
+/* v372 correctifs avatar rond + badge nom */
+html body #membersViewList .member-card .m-avatar{width:56px!important; height:56px!important; flex:0 0 56px!important; aspect-ratio:1/1!important}
+html body #membersViewList .m-name{display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:6px!important}
+html body #membersViewList .m-rel{margin-left:0!important; white-space:nowrap!important}
+html body #membersViewList .family-meta{max-width:44%!important}
+html body #membersViewList .family-meta{max-width:52%!important}
+html body #membersViewList .family-meta .m-battery{font-size:15px!important}
