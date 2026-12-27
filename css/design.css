@@ -249,3 +249,15 @@ html body #app #panel#panel#panel .chat-list-head .clh-ic{display:none!important
 html body #settingsModal .zset-head{padding-left:78px!important}
 html body #settingsModal .zback{width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important; border-radius:50%!important; padding:0!important; display:grid!important; place-items:center!important; background:#008069!important; border:2px solid #008069!important; color:#FFFFFF!important; font-size:0!important; box-shadow:0 4px 12px rgba(0,128,105,.25)!important; cursor:pointer!important; touch-action:manipulation!important}
 html body #settingsModal .zback::before{content:'←'!important; font-size:34px!important; font-weight:900!important; color:#FFFFFF!important; line-height:1!important}
+/* v401 : rangée de raccourcis Bulle/Partage/Trajets retirée de l'accueil (demande proprietaire) */
+html body #app #panel#panel#panel .view[data-view="accueil"] .quick-actions{display:none!important}
+/* ================= v402 : visages de la famille en colonne a droite de la carte (comme avant) ================= */
+html body #app #avatarRail#avatarRail{display:flex!important; flex-direction:column!important; position:fixed!important; right:12px!important; left:auto!important; top:118px!important; width:auto!important; height:auto!important; gap:10px!important; align-items:center!important; z-index:1250!important; overflow:visible!important; pointer-events:auto!important}
+html body #app #avatarRail#avatarRail > *{display:flex!important}
+html body #app:has(#panel .view.active:not([data-view="accueil"])) #avatarRail{display:none!important}
+html body #app #btnLocateMe{position:static!important}
+html body #app #btnLocateMe::after{content:none!important}
+/* v403 : colonne des visages a droite â€” selecteurs renforces pour gagner contre la couche masquante */
+html body #app #avatarRail#avatarRail#avatarRail > .rail-btn{display:flex!important}
+html body #app #avatarRail #btnLocateMe.rail-locate{position:static!important}
+
