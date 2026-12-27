@@ -314,3 +314,9 @@ html body .close-blue-img{display:none!important}
   html body #moreSheet .modal-card.more-card{width:100%!important; max-width:100%!important; max-height:82dvh!important; border-radius:28px 28px 0 0!important; margin:0!important}
 }
 
+/* ================= v411 : fenetre Plus vraiment collee au menu (aucun espace, pleine hauteur) ================= */
+@media (min-width:900px){
+  html body #moreSheet{padding:0 0 0 88px!important}
+  html body #moreSheet .modal-card.more-card{height:100%!important; max-height:100%!important; margin:0!important}
+}
+
