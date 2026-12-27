@@ -337,3 +337,40 @@ html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{
 /* ================= v417 : fermeture reelle de la fenetre Plus (display:none quand masquee) ================= */
 html body #moreSheet#moreSheet.hidden,html body #moreSheet#moreSheet#moreSheet.hidden{display:none!important}
 html body .modal.modal.hidden{display:none!important}
+
+/* ================= v418 : page Famille simplifiee (liste type messagerie) + croix de fermeture ================= */
+html body #app #panel .brandbar #btnFamilleClose{display:none!important}
+html body #app.map-full #panel:has(.view.active[data-view="membres"]) .brandbar #btnHeaderSettings,
+html body #app.map-full #panel:has(.view.active[data-view="membres"]) .brandbar #btnHeaderBell{display:none!important}
+html body #app #panel:has(.view.active[data-view="membres"]) #btnFamilleClose{
+  display:grid!important;place-items:center!important;margin-left:auto!important;
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;padding:0!important;
+  border-radius:50%!important;background:#FFFFFF!important;color:#008069!important;border:0!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.16)!important;
+}
+html body #btnFamilleClose svg{width:26px!important;height:26px!important;display:block!important}
+html body #app #panel .view[data-view="membres"]{padding:0!important;background:#FFFFFF!important}
+html body #app #panel .view[data-view="membres"] .fam-head{display:flex!important;align-items:center!important;gap:8px!important;padding:16px 16px 12px!important;margin:0!important}
+html body #app #panel .view[data-view="membres"] .fam-head h2{font-size:25px!important;font-weight:800!important;color:#14204A!important;margin:0!important;line-height:1.15!important;white-space:nowrap!important}
+html body .view[data-view="membres"] .fam-dot{width:11px!important;height:11px!important;border-radius:50%!important;background:#2448D8!important;box-shadow:0 0 0 4px rgba(36,72,216,.16)!important;flex:0 0 auto!important}
+html body .view[data-view="membres"] .fam-count{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:26px!important;height:26px!important;padding:0 6px!important;border-radius:99px!important;background:#25D366!important;color:#FFFFFF!important;font-size:14px!important;font-weight:800!important;line-height:1!important;box-sizing:border-box!important}
+html body .view[data-view="membres"] .fam-add{margin-left:auto!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:24px!important;line-height:1!important;background:#008069!important;background-image:none!important;color:#FFFFFF!important;border:0!important;box-shadow:none!important}
+html body .view[data-view="membres"] .fam-legacy{display:none!important}
+html body #membersViewList{display:flex!important;flex-direction:column!important;padding:4px 0 16px!important;margin:0!important;border:0!important;background:transparent!important}
+html body #membersViewList .fam-row{position:relative!important;display:flex!important;align-items:center!important;gap:12px!important;padding:12px 16px 12px 18px!important;min-height:84px!important;box-sizing:border-box!important;background:#FFFFFF!important;border:0!important;border-bottom:1px solid #EEF1F4!important;border-radius:0!important;box-shadow:none!important;cursor:pointer!important}
+html body #membersViewList .fam-row.selected{background:#F4F8FF!important}
+html body #membersViewList .fam-row.selected::before{content:''!important;position:absolute!important;left:0!important;top:8px!important;bottom:8px!important;width:4px!important;border-radius:0 4px 4px 0!important;background:#2448D8!important}
+html body #membersViewList .fam-av{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex:0 0 56px!important;border-radius:50%!important;overflow:hidden!important;display:grid!important;place-items:center!important;font-size:18px!important;font-weight:800!important;background:var(--c,#2448D8)!important;color:#FFFFFF!important;border:2px solid #E6ECF5!important;box-sizing:border-box!important}
+html body #membersViewList .fam-av img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;display:block!important}
+html body #membersViewList .fam-av .dot{display:none!important}
+html body #membersViewList .fam-main{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:3px!important}
+html body #membersViewList .fam-name{font-size:18px!important;font-weight:800!important;color:#14204A!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #membersViewList .fam-sub{font-size:14px!important;font-weight:500!important;color:#667781!important;line-height:1.3!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #membersViewList .fam-side{flex:0 0 auto!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:8px!important;max-width:48%!important}
+html body #membersViewList .fam-dist{font-size:14px!important;font-weight:700!important;color:#2E8B7A!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important}
+html body #membersViewList .fam-batt{display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:4px!important}
+html body #membersViewList .fam-batt-txt{font-size:14px!important;font-weight:700!important;color:#2E8B7A!important;line-height:1!important}
+html body #membersViewList .fam-row.low-batt .fam-batt-txt{color:#C81E1E!important}
+html body #membersViewList .fam-bar{display:block!important;width:76px!important;height:7px!important;border-radius:99px!important;background:#E7ECEF!important;overflow:hidden!important}
+html body #membersViewList .fam-bar i{display:block!important;height:100%!important;border-radius:99px!important;background:#25D366!important}
+html body #membersViewList .fam-row.low-batt .fam-bar i{background:#C81E1E!important}

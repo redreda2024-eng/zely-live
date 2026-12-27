@@ -548,7 +548,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=417" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=418" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1835,6 +1835,7 @@ $$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') c
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else m.classList.add('hidden'); } }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnHeaderSettings').onclick=()=>{ goBackToPreviousMenu(); }; // v398 : bouton du haut = retour au menu precedent (pas quitter vers la carte)
+$('#btnFamilleClose').onclick=()=>{ switchView('accueil',{clean:true}); }; // v418 : croix de fermeture de la page Famille
 $('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 async function loadBatteryShortcut(){
   const box=$('#batteryShortcutBox'); if(!box) return;
@@ -4588,8 +4589,9 @@ function renderMembersView(){
   const q=(($('#searchInput')||{}).value||'').toLowerCase().trim();
   const parent=isParentLike();
   const addBtn=$('#btnAddMemberFromView'); if(addBtn) addBtn.classList.toggle('hidden',!parent);
+  const youPos=MEMBERS[0]&&MEMBERS[0].pos;
   // Ne pas reconstruire la liste (et faire bouger l'affichage) si rien n'a change.
-  const sig=JSON.stringify([q,parent,MEMBERS.filter(inCircle).map(m=>[
+  const sig=JSON.stringify([q,parent,state.selected,MEMBERS.filter(inCircle).map(m=>[
     m.id,m.name,m.fn,m.rel,m.hiddenFromMe,m.offline,m.paused,m.speed>=40,m.posUnknown,
     m.pos?Math.round(m.pos.lat*1e5)+':'+Math.round(m.pos.lng*1e5):null,
     m.addr||'',m.realAddr||'',m.battery,m.batterySource,typeof m.photo==='string'?m.photo.length:0,
@@ -4603,38 +4605,32 @@ function renderMembersView(){
     if(q && !m.name.toLowerCase().includes(q)) return;
     visible++;
     const isYou = m.id==='vous';
-    const isDriving = !m.paused && m.speed>=40;
-    const _near=(m.pos&&!m.posUnknown)?nearestPlaceName(m.pos.lat,m.pos.lng):null;
-    const lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?shortArea(m.realAddr):shortArea(addrOf(m)))));
     const _batt=m.hiddenFromMe?null:m.battery;
     const battLow=_batt!=null&&_batt<=20;
-    const battLabel=m.hiddenFromMe?'Batterie masquée':(_batt==null?'Batterie inconnue':(battLow?('Batterie faible · '+_batt+' %'):('Batterie '+_batt+' %')));
-    const heure=m.updatedAt?fmtTime(new Date(m.updatedAt)):null;
-    const heureLabel=m.hiddenFromMe?'':(heure?('Mis à jour à '+heure):'Jamais mis à jour');
-    const canCall=!isYou&&!m.hiddenFromMe&&!!String(m.phone||'').replace(/[^\d+]/g,'');
-    const row=document.createElement('div'); row.className='member-card family-card'+(state.selected===m.id?' selected':'')+(battLow?' low-batt':''); row.dataset.memberId=m.id;
+    const battLabel=m.hiddenFromMe?'n.d.':battTxt(m);
+    const battPct=(m.hiddenFromMe||_batt==null)?0:Math.max(0,Math.min(100,+_batt));
+    const distTxt=m.hiddenFromMe?'position masquée':(isYou?'0 m de vous':((m.posUnknown||!m.pos||!youPos)?'position inconnue':fmtDist(haversine(m.pos,youPos))+' de vous'));
+    const subTxt=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':statusText(m));
+    const row=document.createElement('div');
+    row.className='fam-row'+(state.selected===m.id?' selected':'')+(battLow?' low-batt':'');
+    row.dataset.memberId=m.id;
     row.innerHTML=`
-      <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${m.offline?'off':(m.paused?'still':(m.speed>=40?'driving':''))}"></span></div>
-      <div class="m-main">
-        <div class="m-name">${escHtml(m.fn||m.name)}${isYou?'':` <span class="m-rel">${escHtml(m.rel||'')}</span>`}${m.hiddenFromMe?' <span class="m-hidden-badge">Masqué</span>':''}</div>
-        <div class="m-place">${escHtml(lieu)}</div>
-        <div class="m-sub">${escHtml(heureLabel)}</div>
+      <div class="fam-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</div>
+      <div class="fam-main">
+        <div class="fam-name">${escHtml(m.fn||m.name)}</div>
+        <div class="fam-sub">${escHtml(subTxt)}</div>
       </div>
-      <div class="m-meta family-meta">
-        <span class="m-battery${battLow?' low':''}">${escHtml(battLabel)}</span>
-        ${(parent||isYou)?`<button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>`:''}
-      </div>
-      <div class="family-actions">
-        ${isYou?'':`<button type="button" class="fam-btn fam-call${canCall?'':' off'}" data-act="call">📞 Appeler</button>`}
-        <button type="button" class="fam-btn fam-msg" data-act="msg">✉️ Écrire</button>
+      <div class="fam-side">
+        <div class="fam-dist">${escHtml(distTxt)}</div>
+        <div class="fam-batt"><span class="fam-batt-txt">${escHtml(battLabel)}</span><span class="fam-bar"><i style="width:${battPct}%"></i></span></div>
       </div>`;
-    row.onclick=e=>{ if(e.target.closest('[data-act]')) return; if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
-    const editBtn=row.querySelector('[data-act=edit]');
-    if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openMemberEditForMember(m); };
-    const callBtn=row.querySelector('[data-act=call]');
-    if(callBtn) callBtn.onclick=e=>{ e.stopPropagation(); callMemberPhone(m); };
-    const msgBtn=row.querySelector('[data-act=msg]');
-    if(msgBtn) msgBtn.onclick=e=>{ e.stopPropagation(); switchView('messages'); if(m.id!=='vous') openChatWith(m.id); else openChatWith('all'); };
+    row.onclick=e=>{ if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
+    if(parent||isYou){
+      let _lp=null;
+      const start=()=>{ _lp=setTimeout(()=>{ _lp=null; openMemberEditForMember(m); },650); };
+      const cancel=()=>{ if(_lp){ clearTimeout(_lp); _lp=null; } };
+      row.addEventListener('pointerdown',start); row.addEventListener('pointerup',cancel); row.addEventListener('pointercancel',cancel); row.addEventListener('pointerleave',cancel);
+    }
     wrap.appendChild(row);
   });
   $('#membersViewCount').textContent=visible;
