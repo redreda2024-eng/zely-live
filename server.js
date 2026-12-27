@@ -644,6 +644,15 @@ async function handleApi(req,res,url){
       DB.subs[me.id]=list.slice(-5); saveDB();
       return json(res,200,{ok:true});
     }
+    if(req.method==='POST' && route==='/api/push/unsubscribe'){
+      const b=await readBody(req);
+      const endpoint=String((b&&b.endpoint)||'');
+      if(!endpoint) return json(res,400,{error:'Endpoint manquant.'});
+      DB.subs=DB.subs||{};
+      const before=(DB.subs[me.id]||[]).length;
+      DB.subs[me.id]=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==endpoint); saveDB();
+      return json(res,200,{ok:true,removed:before-DB.subs[me.id].length});
+    }
     if(req.method==='POST' && route==='/api/shares'){
       const b=await readBody(req);
       const minutes=Math.max(5,Math.min(10080,+b.minutes||240));

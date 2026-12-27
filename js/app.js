@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=373',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=374',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -3017,6 +3017,7 @@ async function maybeGeoAddress(lat,lng){
   if(state.selected==='vous') updateSheet();
 }
 function applyRealFix(pos){
+  if(geoUserOff()) return; // v374 : localisation coupée par l'utilisateur
   const rawLat=pos.coords.latitude, rawLng=pos.coords.longitude;
   // Minimum reel : 1 m (la precision GPS physique ne descend jamais sous ~1 m)
   const acc=Math.max(1,Math.round(pos.coords.accuracy||1));
@@ -3069,7 +3070,18 @@ function applyRealFix(pos){
 function updateGpsChip(){
   const c=$('#gpsChip'); if(c) c.classList.add('hidden');
 }
+/* v374 : interrupteurs marche/arrêt directs dans Réglages (Localisation + Notifications), respectés partout */
+function geoUserOff(){ try{ return localStorage.getItem('zely_geo_off')==='1'; }catch(e){ return false; } }
+function pushUserOff(){ try{ return localStorage.getItem('zely_push_off')==='1'; }catch(e){ return false; } }
+function stopRealGeoWatch(){
+  try{ if(geoWatchId!=null) navigator.geolocation.clearWatch(geoWatchId); }catch(e){}
+  geoWatchId=null; geoState.active=false;
+  const you=MEMBERS[0];
+  if(you){ you.real=false; you.offline=true; you.paused=true; you.speed=0; you.mode='Localisation désactivée'; }
+  try{ syncMarkers(); renderMembers(); renderRail(); }catch(e){}
+}
 function startRealGeo(){
+  if(geoUserOff()) return; // localisation désactivée par l'utilisateur : aucun redémarrage automatique
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
   if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
   if(geoWatchId!=null){ locateRealNow(true); return; }
@@ -3084,6 +3096,7 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 function locateRealNow(silent){
+  if(geoUserOff()) return;
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
   if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
   if(!silent) toast('⌖ Localisation…','Demande de votre position réelle au GPS.');
@@ -3511,6 +3524,7 @@ function urlBase64ToUint8Array(base64String){
 }
 async function checkAppUpdate(){ return zelyCheckUpdate(); }
 async function subscribePush(){
+  if(pushUserOff()) return {ok:false,error:'off'}; // v374 : notifications coupées par l'utilisateur
   if(!authToken) return {ok:false,error:'Non connecté.'};
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) return {ok:false,error:'Push non pris en charge par ce navigateur.'};
   try{
@@ -3526,10 +3540,21 @@ async function subscribePush(){
     return {ok:true,sub};
   }catch(e){ return {ok:false,error:(e&&e.message)||String(e)}; }
 }
+async function unsubscribePush(){ // v374 : arrêt réel des notifications (local + serveur)
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+    if(sub){
+      try{ await apiFetch('/api/push/unsubscribe','POST',{endpoint:sub.endpoint}); }catch(e){}
+      try{ await sub.unsubscribe(); }catch(e){}
+    }
+  }catch(e){}
+  window._pushSubscribed=false;
+}
 // Comme Fideliz : re-abonner au retour au premier plan (l'abonnement peut expirer / changer)
 let _lastPushResub=0;
 function resubPushIfNeeded(){
-  if(!authToken||!('Notification' in window)||Notification.permission!=='granted') return;
+  if(pushUserOff()||!authToken||!('Notification' in window)||Notification.permission!=='granted') return;
   if(Date.now()-_lastPushResub<60000) return;
   _lastPushResub=Date.now();
   subscribePush();
@@ -5346,8 +5371,8 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   const refresh=()=>{
     const s=state.settings||{};
     const master=$('#zMasterAlerts'); if(master) master.checked=!!(s.arriveAlerts||s.battery||s.leaveAlerts||s.perimeterAlerts||s.phoneOffAlerts||s.driving);
-    const notif=$('#zNotifToggle'); if(notif) notif.checked=('Notification' in window)&&Notification.permission==='granted';
-    const geo=$('#zGeoToggle'); if(geo) geo.checked=!!(geoState.active||MEMBERS[0].real);
+    const notif=$('#zNotifToggle'); if(notif) notif.checked=('Notification' in window)&&Notification.permission==='granted'&&!pushUserOff();
+    const geo=$('#zGeoToggle'); if(geo) geo.checked=!geoUserOff()&&!!(geoState.active||MEMBERS[0].real);
     const names=$('#zFamilyNames'); if(names){ let list=MEMBERS.filter(m=>inCircle(m)&&m.id!=='vous').map(m=>m.fn||m.name).filter(Boolean); if(!list.length) list=MEMBERS.filter(m=>inCircle(m)).map(m=>m.fn||m.name).filter(Boolean); names.textContent=list.length?list.slice(0,2).join(', '):'Ma famille'; }
     const ai=($('#accountInfo')&&$('#accountInfo').textContent)||'Non connecté'; const ai2=$('#accountInfo2'); if(ai2) ai2.textContent=ai;
     const bsub=$('#zBatterySub'); if(bsub){ let b=null; try{ if(typeof devBattery!=='undefined'&&devBattery!=null) b=devBattery; }catch(e){} if(b==null) b=MEMBERS[0].battery; bsub.textContent=(b!=null?b+'%':'Batterie inconnue')+' · Partagée à '+fmtTime(new Date()); }
@@ -5369,12 +5394,30 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   };
   const notif=$('#zNotifToggle');
   if(notif) notif.onchange=async()=>{
-    if(notif.checked){ try{ await enablePushFromGesture(); }catch(e){} setTimeout(refresh,700); }
-    else { notif.checked=true; toast('Notifications du téléphone','Pour les désactiver, utilisez les réglages du navigateur (cadenas dans la barre d’adresse).'); }
+    if(notif.checked){
+      try{ localStorage.removeItem('zely_push_off'); }catch(e){}
+      try{ await enablePushFromGesture(); }catch(e){}
+      setTimeout(refresh,700);
+      if(('Notification' in window)&&Notification.permission!=='granted'){ notif.checked=false; }
+      else toast('Notifications activées','Vous recevrez les alertes sur ce téléphone.');
+    } else {
+      try{ localStorage.setItem('zely_push_off','1'); }catch(e){}
+      try{ await unsubscribePush(); }catch(e){}
+      toast('Notifications désactivées','Vous ne recevrez plus les alertes sur ce téléphone. Réactivez les notifications dans les réglages du navigateur si besoin.');
+    }
   };
   const geo=$('#zGeoToggle');
   if(geo) geo.onchange=()=>{
-    if(geo.checked){ try{ locateRealNow(false); }catch(e){} } else { geo.checked=true; toast('Localisation','La position reste activée pour votre famille.'); }
+    if(geo.checked){
+      try{ localStorage.removeItem('zely_geo_off'); }catch(e){}
+      try{ MEMBERS[0].offline=false; }catch(e){}
+      try{ locateRealNow(false); startRealGeo(); }catch(e){}
+      toast('Localisation activée','Votre position GPS est partagée avec votre famille.');
+    } else {
+      try{ localStorage.setItem('zely_geo_off','1'); }catch(e){}
+      try{ stopRealGeoWatch(); }catch(e){}
+      toast('Localisation désactivée','Votre position n’est plus partagée depuis ce téléphone.');
+    }
   };
   const l2=$('#btnLogout2'); if(l2) l2.onclick=()=>{ try{ logout(); }catch(e){} };
   const nh=$('#zNavHome'); if(nh) nh.onclick=()=>{ closeModal('settingsModal'); switchView('accueil'); };

@@ -1208,3 +1208,10 @@ html body #app #panel .hist-day,html body #app #panel .hist-days button{border-r
 html body #app #panel .hist-day.active,html body #app #panel .hist-days button.active{background:#2448D8!important; border-color:#2448D8!important}
 html body.big-text #app #panel .view[data-view="lieux"] .view-head h2,html body.big-text #app #panel .view[data-view="alertes"] .view-head h2,html body.big-text #app #panel .view[data-view="messages"] .view-head h2{font-size:31px!important}
 
+
+/* ================= v374 : Reglages simplifie â€” interrupteurs directs + Se deconnecter seul ================= */
+html body #settingsModal .zcard-account .zlogout{width:100%!important; min-height:52px!important; display:flex!important; align-items:center!important; justify-content:center!important; gap:10px!important; font-size:17px!important; font-weight:700!important}
+html body #settingsModal .zrow .zrow-main{display:block!important; text-align:left!important}
+html body #settingsModal .zrow .zswitch{min-height:48px!important; display:flex!important; align-items:center!important; flex:0 0 auto!important; margin-left:auto!important}
+html body #settingsModal .zcard-account{padding:14px!important}
+

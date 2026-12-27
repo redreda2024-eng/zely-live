@@ -451,6 +451,22 @@ test('messages : clientId persiste (anti-doublon envoi/reception)', async () => 
   assert.equal(saved.clientId, 'c-test-1234');
 });
 
+test('push : desabonnement depuis Reglages (v374)', async () => {
+  const sub = await api('POST', '/api/push/subscribe', { endpoint: 'https://push.example.test/telephone-test', keys: { p256dh: 'x', auth: 'y' } }, S.tokParent);
+  assert.equal(sub.status, 200);
+  await wait(400);
+  const db1 = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  assert.ok((db1.subs[S.parent.id] || []).some(su => su.endpoint === 'https://push.example.test/telephone-test'), 'abonnement present');
+  const un = await api('POST', '/api/push/unsubscribe', { endpoint: 'https://push.example.test/telephone-test' }, S.tokParent);
+  assert.equal(un.status, 200);
+  assert.equal(un.body.removed, 1);
+  await wait(400);
+  const db2 = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  assert.ok(!(db2.subs[S.parent.id] || []).some(su => su.endpoint === 'https://push.example.test/telephone-test'), 'abonnement retire cote serveur');
+  const bad = await api('POST', '/api/push/unsubscribe', {}, S.tokParent);
+  assert.equal(bad.status, 400);
+});
+
 test('import admin : jeton requis puis base importee', async () => {
   const noTok = await api('POST', '/api/admin/import', { accounts: [{}] });
   assert.equal(noTok.status, 401);
