@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=403',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=408',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -523,7 +523,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=403" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=408" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1736,6 +1736,7 @@ function goBackToPreviousMenu(){
   switchView('accueil',{skipHistory:true});
 }
 function switchView(name, opts){
+  document.body.classList.toggle('map-clean', !!(opts&&opts.clean&&name==='accueil')); // v404 : bouton Carte = panneau masque, carte plein ecran (visages a droite conserves)
   const _cur=currentViewName();
   if(!opts||!opts.skipHistory){
     if(_cur&&name&&_cur!==name){ _viewHistory.push(_cur); if(_viewHistory.length>12) _viewHistory.shift(); }
@@ -1756,8 +1757,8 @@ function switchView(name, opts){
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
 }
-$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
-$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
+$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined)); // v404 : Carte masque le panneau-liste
+$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined));
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 const _btnMapPlus=$('#btnMapPlus'); if(_btnMapPlus) _btnMapPlus.onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };

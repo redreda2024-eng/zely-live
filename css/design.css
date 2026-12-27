@@ -261,3 +261,46 @@ html body #app #btnLocateMe::after{content:none!important}
 html body #app #avatarRail#avatarRail#avatarRail > .rail-btn{display:flex!important}
 html body #app #avatarRail #btnLocateMe.rail-locate{position:static!important}
 
+/* ================= v404 : bouton Carte = carte plein ecran (panneau-liste masque, visages a droite conserves) ================= */
+html body.map-clean #app #panel#panel#panel #views{display:none!important}
+@media (max-width:899px){
+  html body.map-clean #app.map-full #panel#panel#panel{height:auto!important}
+  html body.map-clean #app.map-full #mapwrap{bottom:84px!important}
+}
+@media (min-width:900px){
+  html body.map-clean #app.map-full #panel#panel#panel{width:88px!important}
+  html body.map-clean #app.map-full #mapwrap{left:88px!important}
+}
+
+/* ================= v405 : boutons d'action en vert + bouton fermer parfaitement rond ================= */
+html body #quickMember #quickCall,html body #quickMember #quickMsg,html body #memberSheet #sheetCall,html body #memberSheet #sheetMsg,html body #membersViewList .fam-btn.fam-call{
+  background:#008069!important; background-image:none!important; border:2px solid #008069!important; color:#FFFFFF!important;
+}
+html body #membersViewList .fam-btn.fam-msg{background:#E7FCE3!important; color:#008069!important; border-color:#008069!important}
+html body #placeMembersModal .pm-save{background:#008069!important; background-image:none!important; border-color:#008069!important}
+html body #quickMember #quickDetails,html body #quickMember #quickPos,html body #memberSheet #sheetDir,html body #memberSheet #sheetHist,html body #memberSheet #sheetDevice{color:#008069!important; border-color:#008069!important}
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
+  width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important; flex:0 0 52px!important;
+  aspect-ratio:1/1!important; border-radius:50%!important; padding:0!important; overflow:hidden!important;
+  background:#FFFFFF!important; border:0!important; box-shadow:0 4px 14px rgba(0,128,105,.28)!important;
+}
+html body .close-blue-img{width:100%!important; height:100%!important; object-fit:cover!important; border-radius:50%!important; display:block!important}
+
+/* ================= v406 : vert renforce (memes selecteurs que l'ancien CSS) + image fermer plein cercle ================= */
+html body #quickMember .q-actions #quickCall,html body #quickMember .q-actions #quickMsg,html body #memberSheet .sheet-actions #sheetCall,html body #memberSheet .sheet-actions #sheetMsg{
+  background:#008069!important; background-image:none!important; border:2px solid #008069!important; color:#FFFFFF!important;
+}
+html body #quickMember button.q-close{padding:0!important}
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){position:relative!important; padding:0!important}
+html body .close-blue-img{position:absolute!important; inset:0!important; width:100%!important; height:100%!important; max-width:none!important; object-fit:cover!important; border-radius:50%!important; display:block!important; pointer-events:none!important}
+
+/* ================= v407 : bouton fermer = cercle CSS propre (blanc, anneau vert, X vert epais) ================= */
+html body #quickMember button.q-close,html body #memberSheet .sheet-close,html body #settingsModal .zset-close,html body .modal .me-close,html body .modal .sheet-close,html body .modal button.icon-btn[data-close],html body #btnCloseWindow{
+  background:#FFFFFF!important; background-image:none!important; border:3px solid #008069!important;
+  box-shadow:0 4px 14px rgba(0,128,105,.25)!important; color:#008069!important;
+}
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close])::before{
+  content:'\00D7'!important; font-size:32px!important; font-weight:900!important; color:#008069!important; line-height:1!important; transform:translateY(1px)!important;
+}
+html body .close-blue-img{display:none!important}
+
