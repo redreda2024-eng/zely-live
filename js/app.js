@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=390',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=391',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -483,6 +483,7 @@ if('serviceWorker' in navigator){
     if(!d||d.type!=='sw-push') return;
     if(d.ts && (Date.now()-Number(d.ts))>5*60*1000) return; // push ancien recu en retard : ignore
     if(d.ts && Number(d.ts)<APP_BOOT_AT) return; // v387 definitif : tout push envoye AVANT l'ouverture de cette page est ignore (pas de rejeu a chaque ouverture)
+    if(document.querySelector('#panel .view[data-view="accueil"].active')){ try{ loadMessagesServer(lastMsgT||0,lastMsgUpd||0); }catch(e){} return; } // v391 : carte affichee = pas de banniere/toast/son de push (badge seulement)
     window._lastPushAt=Date.now();
     try{ refreshPushDiagStatus(); }catch(e){}
     const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
@@ -500,6 +501,7 @@ if('serviceWorker' in navigator){
 const _recentSysNotifs={};
 function showSysNotif(title, body, tag, url){
   try{
+    if(document.visibilityState==='visible') return; // v391 : app affichee (carte visible) = aucune notification systeme/push
     if(!('Notification' in window) || Notification.permission!=='granted') return;
     const key=String(tag||(title+'|'+body));
     const now=Date.now();
@@ -3543,7 +3545,8 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
         if(_msgBaselineDone){
           const sig=(String(lastIncoming.name||'')+'|'+String(lastIncoming.text||'')).toLowerCase();
           const alreadyPushed=window._lastPushBanner && window._lastPushBanner.sig===sig && (Date.now()-window._lastPushBanner.t)<8000;
-          if(!alreadyPushed){
+          const mapShown=!!document.querySelector('#panel .view[data-view="accueil"].active'); // v391 : carte affichee = badge seulement, pas de push/banniere/son
+          if(!alreadyPushed && !mapShown){
             const chatKey=(lastIncoming.to&&lastIncoming.to!=='all')?('m_'+lastIncoming.accountId):'all';
             messageBeep();
             showMsgBanner(lastIncoming.name, lastIncoming.text, chatKey);

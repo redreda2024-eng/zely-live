@@ -1263,10 +1263,13 @@ html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!
 html body #settingsModal .zset-close{transform:none!important}
 /* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
-  background:#FFFFFF url('/close-blue.png?v=390') center center / cover no-repeat!important;
+  background:#FFFFFF url('/close-blue.png?v=391') center center / cover no-repeat!important;
   border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
   color:transparent!important; font-size:0!important;
 }
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]) svg{display:none!important}
 /* ================= v385 : carte plus claire (tuiles eclaircies, routes nettes) ================= */
 html body .leaflet-tile-pane{filter:brightness(1.06) saturate(.85) contrast(1.10)!important}
+/* ================= v391 : interrupteurs centres dans leurs lignes + aucun push carte affichee ================= */
+html body #settingsModal .zrow{align-items:center!important}
+html body #settingsModal .zrow .zswitch{align-self:center!important; margin-left:auto!important; margin-right:14px!important}
