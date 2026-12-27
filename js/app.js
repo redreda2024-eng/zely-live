@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=385',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=386',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -2510,9 +2510,26 @@ async function navFetchRoute(from, to){
 }
 function navDrawRoute(coords){
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
-  const casing=L.polyline(coords,{color:'#FFFFFF',weight:9,opacity:.92,interactive:false});
-  const core=L.polyline(coords,{color:'#2448D8',weight:6,opacity:.96});
-  routeLine=L.layerGroup([casing,core]).addTo(map);
+  const ns=navState;
+  const cum=(ns&&ns.cum&&ns.cum.length===coords.length)?ns.cum:navComputeCum(coords);
+  if(ns) ns.cum=cum;
+  const trav=ns?Math.max(0,ns.traveled||0):0;
+  let cut=coords.length-1;
+  for(let i=1;i<coords.length;i++){ if(cum[i]>=trav){ cut=i; break; } }
+  const done=coords.slice(0,cut+1); // deja parcouru : efface (gris tres clair fin)
+  const rest=coords.slice(Math.max(0,cut-1)); // a venir : bleu vif
+  const layers=[];
+  if(done.length>1) layers.push(L.polyline(done,{color:'#DCE5FF',weight:5,opacity:.75,interactive:false}));
+  layers.push(L.polyline(rest,{color:'#FFFFFF',weight:9,opacity:.92,interactive:false}));
+  layers.push(L.polyline(rest,{color:'#2448D8',weight:6,opacity:.96}));
+  routeLine=L.layerGroup(layers).addTo(map);
+  if(ns) ns._eraseAt=trav;
+}
+/* v386 : au fil de l'avancement, le trajet deja parcouru s'efface (redessin au plus tous les 20 m) */
+function navEraseTraveled(pr){
+  const ns=navState; if(!ns||!ns.coords||!pr) return;
+  if(ns._eraseAt!=null && pr.traveled-ns._eraseAt<20) return;
+  navDrawRoute(ns.coords);
 }
 async function navAcquireWake(){
   try{
@@ -2558,6 +2575,22 @@ function navFitOverview(){
     map.setView(target,zoom,{animate:false});
   }catch(e){}
 }
+/* v386 : pendant la navigation, la carte reste ZOOMÉE sur la position (jamais dézoomée sur tout le trajet).
+   Le centre est la borne entre la position et un point ~150 m devant sur l'itinéraire, zoom 17 minimum. */
+const NAV_FOLLOW_ZOOM=17;
+function navFollow(pos){
+  const ns=navState; if(!ns||!pos) return;
+  try{
+    let ahead=pos;
+    if(ns.coords&&ns.cum&&ns.coords.length>1){
+      const target=(ns.traveled||0)+150;
+      for(let i=1;i<ns.coords.length;i++){ ahead=ns.coords[i]; if(ns.cum[i]>=target) break; }
+    }
+    const center={lat:(pos.lat+ahead.lat)/2, lng:(pos.lng+ahead.lng)/2};
+    const zoom=Math.max(NAV_FOLLOW_ZOOM, map.getZoom()||0);
+    map.setView(center, zoom, {animate:false});
+  }catch(e){}
+}
 function navPointInSafe(pad, latlng){
   try{
     const sz=map.getSize(), q=map.latLngToContainerPoint(latlng);
@@ -2567,7 +2600,7 @@ function navPointInSafe(pad, latlng){
 function navEnsureVisible(pos){
   const ns=navState; if(!ns||!ns.active||!ns.dest) return;
   const pads=navSafePads(ns);
-  if(!navPointInSafe(pads,ns.dest) || (pos&&!navPointInSafe(pads,pos))) navFitOverview();
+  if(pos&&!navPointInSafe(pads,pos)) navFollow(pos); // v386 : on recadre zoomé sur la position, pas sur tout le trajet
 }
 function navBearingDeg(a,b){
   const lat1=a.lat*Math.PI/180, lat2=b.lat*Math.PI/180, dl=(b.lng-a.lng)*Math.PI/180;
@@ -2633,6 +2666,7 @@ function navApplyRoute(res, speakIntro, rerouted){
   // Le dernier pas OSRM (arrive) est de distance nulle : on aligne la fin sur le total
   if(ns.stepEnd.length) ns.stepEnd[ns.stepEnd.length-1]=ns.total;
   ns.lastSpokeIdx=-1; ns.spokeNowIdx=-1; ns.showStep=0; ns.arrived=false; ns.offCount=0;
+  ns.traveled=0;
   navDrawRoute(ns.coords);
   if(rerouted) navShowPanel(NAV_PANEL_AUTO_MS);
   ns._forceBearing=true;
@@ -2640,7 +2674,7 @@ function navApplyRoute(res, speakIntro, rerouted){
   ns.traveled=0;
   navUpdateInstruction(false);
   ns._safeTop=0;
-  navFitOverview();
+  navFollow(ns.lastPos); // v386 : demarre directement en vue zoomée de navigation
   if(rerouted) navSpeak('Recalcul de l’itinéraire. '+(ns.instruction?ns.instruction+'.':''), true);
   else if(speakIntro){
     const first=ns.steps[1]||ns.steps[0];
@@ -2656,6 +2690,7 @@ function navOnPosition(p){
   const pr=navProject(pos);
   if(!pr) return;
   ns.traveled=pr.traveled;
+  navEraseTraveled(pr); // v386 : efface le troncon deja parcouru
   navApplyRotation(pos,false);
   navEnsureVisible(pos);
   if(pr.offDist>65){ ns.offCount=(ns.offCount||0)+1; } else { ns.offCount=0; }
@@ -2692,7 +2727,7 @@ async function startRouteTo(to, destName, nearLabel){
     // Pas de calcul routier : ligne directe, pas de guidage virage par virage
     routeLine=L.polyline([[from.lat,from.lng],[to.lat,to.lng]],{color:'#2448D8',weight:4,dashArray:'8 8'}).addTo(map);
     navApplyRotation(from,false);
-    navFitOverview();
+    navFollow(from); // v386 : vue zoomée aussi en ligne directe
     navShowPanel(NAV_PANEL_AUTO_MS);
     $('#navInstruction').textContent='Chemin routier indisponible';
     $('#navDistance').textContent='Ligne directe · '+fmtDist(d0);
@@ -2785,7 +2820,7 @@ function compassSetLocked(on){
       navState._bearingApplied=0;
       navState._forceBearing=true;
       navApplyRotation(navState.lastPos,false);
-      try{ navFitOverview(); }catch(e){}
+      try{ navFollow(navState.lastPos); }catch(e){} // v386 : garder le zoom navigation
     }
     navUpdateCompass();
   }
@@ -3105,7 +3140,7 @@ function locateRealNow(silent){
     // position (ou demande explicite non silencieuse). Sinon, le fix GPS met juste a jour le marqueur.
     const followSelf=!silent||!state.focusId||state.focusId==='vous';
     if(!silent) state.focusId='vous';
-    if(followSelf) map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8});
+    if(followSelf && !(typeof navState!=='undefined'&&navState&&navState.active)) map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8}); // v386 : pendant une navigation, la caméra zoomée navFollow commande la carte
   }, geoError, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
 }
 map.on('click',()=>{ if(state.pickingPlace) return; });
