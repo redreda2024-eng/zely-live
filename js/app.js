@@ -50,11 +50,24 @@ async function zelyCheckUpdate(){
   finally{ _zelyUpdBusy=false; }
 }
 window.zelyCheckUpdate=zelyCheckUpdate;
+/* v416 : fermeture des fenetres garantie (capture, avant tout autre code) : croix, toucher a cote, touche Echap */
+(function(){
+  function hideModalEl(el){ if(!el) return; try{ if(el.id==='sosModal'&&typeof cancelSos==='function'){ cancelSos(); return; } el.classList.add('hidden'); }catch(e){} }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var c=t.closest('[data-close]');
+    if(c){ var id=c.getAttribute('data-close'); var m=id?document.getElementById(id):c.closest('.modal'); hideModalEl(m); return; }
+    if(t.classList&&t.classList.contains('modal')) hideModalEl(t);
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){ try{ document.querySelectorAll('.modal:not(.hidden)').forEach(function(m){ hideModalEl(m); }); }catch(err){} }
+  },true);
+})();
 /* Service Worker enregistré et mis à jour à CHAQUE démarrage, même sans notifications activées. */
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=415',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}); // v416 : URL fixe, jamais figee en cache
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -535,7 +548,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=415" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=416" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}

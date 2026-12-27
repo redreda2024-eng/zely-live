@@ -1183,7 +1183,7 @@ function handler(req,res){
     // v371 demarrage rapide : ETag (304 si inchange), gzip pour les textes, cache long UNIQUEMENT pour les fichiers versionnes (?v=NNN)
     const etag='"'+crypto.createHash('md5').update(data).digest('hex')+'"';
     const versioned=/[?&]v=\d+/.test(url.search||'')&&/\.(js|css|png|jpe?g|svg|webp|webmanifest)$/i.test(resolved);
-    const cc=versioned?'public, max-age=31536000, immutable':'no-cache';
+    const cc=(p==='/sw.js')?'no-cache':(versioned?'public, max-age=31536000, immutable':'no-cache'); // v416 : sw.js toujours revalide
     if(req.headers['if-none-match']===etag){ res.writeHead(304,{'ETag':etag,'Cache-Control':cc}); return res.end(); }
     const compressible=/\.(html|css|js|json|svg|webmanifest|xml|txt)$/i.test(resolved);
     const acceptsGzip=/\bgzip\b/.test(String(req.headers['accept-encoding']||''));
