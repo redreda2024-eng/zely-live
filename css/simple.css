@@ -1263,7 +1263,7 @@ html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!
 html body #settingsModal .zset-close{transform:none!important}
 /* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
-  background:#FFFFFF url('/close-blue.png?v=395') center center / cover no-repeat!important;
+  background:#FFFFFF url('/close-blue.png?v=397') center center / cover no-repeat!important;
   border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
   color:transparent!important; font-size:0!important;
 }
@@ -1279,7 +1279,7 @@ html body:has(.modal:not(.hidden)) #mapCompass,html body:has(.modal:not(.hidden)
 /* ================= v393 : icone fermer en proprietes separees (le raccourci background etait rejete) ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
   background-color:#FFFFFF!important;
-  background-image:url('/close-blue.png?v=395')!important;
+  background-image:url('/close-blue.png?v=397')!important;
   background-position:center center!important;
   background-size:cover!important;
   background-repeat:no-repeat!important;
@@ -1308,3 +1308,9 @@ html body #settingsModal .zback{
 }
 html body #settingsModal .zback::before{content:'←'!important; font-size:26px!important; font-weight:800!important; color:#FFFFFF!important; line-height:1!important}
 html body #settingsModal .zback:active{transform:scale(.94)!important}
+/* ================= v396 : fleches retour epaissies de 30 % ================= */
+html body #settingsModal .zset-back{font-size:34px!important; font-weight:900!important}
+html body #settingsModal .zback::before{font-size:34px!important; font-weight:900!important}
+html body #app #panel .brandbar #btnHeaderSettings svg{width:28px!important; height:28px!important}
+html body #settingsModal .zset-back svg{width:30px!important; height:30px!important; display:block!important}
+html body #settingsModal .zback::before{font-size:38px!important}
