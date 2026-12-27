@@ -1263,7 +1263,7 @@ html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!
 html body #settingsModal .zset-close{transform:none!important}
 /* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
-  background:#FFFFFF url('/close-blue.png?v=394') center center / cover no-repeat!important;
+  background:#FFFFFF url('/close-blue.png?v=395') center center / cover no-repeat!important;
   border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
   color:transparent!important; font-size:0!important;
 }
@@ -1279,7 +1279,7 @@ html body:has(.modal:not(.hidden)) #mapCompass,html body:has(.modal:not(.hidden)
 /* ================= v393 : icone fermer en proprietes separees (le raccourci background etait rejete) ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
   background-color:#FFFFFF!important;
-  background-image:url('/close-blue.png?v=394')!important;
+  background-image:url('/close-blue.png?v=395')!important;
   background-position:center center!important;
   background-size:cover!important;
   background-repeat:no-repeat!important;
@@ -1288,3 +1288,23 @@ html body #settingsModal .zset-close{font-size:0!important}
 /* ================= v394 : image icone fermer plein cadre dans les boutons circulaires ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){padding:0!important; overflow:hidden!important; background:#FFFFFF!important}
 html body .close-blue-img{width:100%!important; height:100%!important; max-width:none!important; object-fit:cover!important; border-radius:50%!important; display:block!important; pointer-events:none!important}
+/* ================= v395 : pas de barre de navigation dans Reglages + fleches retour visibles ================= */
+html body #settingsModal .zset-nav{display:none!important}
+html body #settingsModal .zset-back{
+  position:absolute!important; top:18px!important; left:18px!important; z-index:3!important;
+  width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important;
+  display:grid!important; place-items:center!important; border-radius:50%!important;
+  background:#FFFFFF!important; color:#2448D8!important; border:2px solid #DCE5FF!important;
+  font-size:26px!important; font-weight:800!important; line-height:1!important;
+  box-shadow:0 4px 12px rgba(20,32,74,.18)!important; cursor:pointer!important; touch-action:manipulation!important; padding:0!important;
+}
+html body #settingsModal .zset-back:active{transform:scale(.94)!important}
+@media (max-width:430px){ html body #settingsModal .zset-brand img{max-width:150px!important; height:52px!important} }
+html body #settingsModal .zback{
+  width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important;
+  border-radius:50%!important; padding:0!important; display:grid!important; place-items:center!important;
+  background:#2448D8!important; border:2px solid #2448D8!important; color:#FFFFFF!important;
+  font-size:0!important; align-self:flex-start!important; box-shadow:0 4px 12px rgba(36,72,216,.25)!important; cursor:pointer!important; touch-action:manipulation!important;
+}
+html body #settingsModal .zback::before{content:'←'!important; font-size:26px!important; font-weight:800!important; color:#FFFFFF!important; line-height:1!important}
+html body #settingsModal .zback:active{transform:scale(.94)!important}

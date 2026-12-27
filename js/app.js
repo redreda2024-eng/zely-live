@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=394',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=395',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -523,7 +523,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=394" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=395" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5492,6 +5492,7 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   const na=$('#zNavAgenda'); if(na) na.onclick=()=>{ closeModal('settingsModal'); switchView('agenda'); };
   const nm=$('#zNavMembres'); if(nm) nm.onclick=()=>{ closeModal('settingsModal'); switchView('membres'); };
   const nr=$('#zNavReglages'); if(nr) nr.onclick=()=>showPage('home');
+  const zb=$('#zBackBtn'); if(zb) zb.onclick=()=>{ closeModal('settingsModal'); openModal('moreSheet'); }; // v395 : retour au menu precedent (Plus)
   try{ const mo=new MutationObserver(()=>{ if(!modal.classList.contains('hidden')){ refresh(); showPage('home'); } }); mo.observe(modal,{attributes:true,attributeFilter:['class']}); }catch(e){}
   refresh();
 })();
