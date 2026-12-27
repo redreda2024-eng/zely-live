@@ -1215,3 +1215,9 @@ html body #settingsModal .zrow .zrow-main{display:block!important; text-align:le
 html body #settingsModal .zrow .zswitch{min-height:48px!important; display:flex!important; align-items:center!important; flex:0 0 auto!important; margin-left:auto!important}
 html body #settingsModal .zcard-account{padding:14px!important}
 
+/* ================= v376 : X agrandi dans son cercle (fenetres) ================= */
+html body #settingsModal .zset-close{width:56px!important; height:56px!important; min-width:56px!important; min-height:56px!important; font-size:30px!important; line-height:1!important; top:12px!important; right:12px!important}
+html body :is(.me-close,.sheet-close,#btnCloseWindow,.icon-btn){min-width:48px!important; min-height:48px!important}
+html body :is(.me-close,.sheet-close,#btnCloseWindow) svg{width:26px!important; height:26px!important}
+html body #quickMember button.q-close{width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important; font-size:28px!important}
+html body #settingsModal .zset-close{top:18px!important; right:18px!important}
