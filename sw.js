@@ -1,9 +1,9 @@
-/* Zely Live — Service Worker v251 (v386) : demarrage rapide.
+/* Zely Live — Service Worker v254 (v389) : demarrage rapide.
    - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
    - Page (index) : cache servi immediatement + revalidation en arriere-plan (stale-while-revalidate).
    - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
    - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
-const ZELY_CACHE='zely-cache-v386';
+const ZELY_CACHE='zely-cache-v389';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
@@ -102,6 +102,13 @@ self.addEventListener('notificationclick',e=>{
   e.waitUntil((async()=>{
     // Push perime (recu en retard a l'ouverture de l'app) : on l'ignore completement.
     if(data.ts && (Date.now()-Number(data.ts))>5*60*1000) return;
+    // v387 : anti-rejeu — le meme tag dans la meme minute n'est traite qu'une seule fois
+    const _rtag=String(data.tag||((data.title||'')+'|'+(data.body||'')));
+    const _now=Date.now();
+    if(globalThis._zelyRecentTags && globalThis._zelyRecentTags.has(_rtag) && (_now-globalThis._zelyRecentTags.get(_rtag))<60000) return;
+    if(!globalThis._zelyRecentTags) globalThis._zelyRecentTags=new Map();
+    globalThis._zelyRecentTags.set(_rtag,_now);
+    if(globalThis._zelyRecentTags.size>120) globalThis._zelyRecentTags.clear();
     let cls=[];
     try{ cls=await self.clients.matchAll({type:'window',includeUncontrolled:true}); }catch(_){}
     // Une seule notification : si l'application est ouverte et visible, on affiche seulement la bannière dans l'app

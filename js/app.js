@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=386',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=389',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -482,6 +482,7 @@ if('serviceWorker' in navigator){
     if(d&&d.type==='PUSH_RESUBSCRIBE'){ try{ subscribePush(); }catch(_){} return; }
     if(!d||d.type!=='sw-push') return;
     if(d.ts && (Date.now()-Number(d.ts))>5*60*1000) return; // push ancien recu en retard : ignore
+    if(d.ts && Number(d.ts)<APP_BOOT_AT) return; // v387 definitif : tout push envoye AVANT l'ouverture de cette page est ignore (pas de rejeu a chaque ouverture)
     window._lastPushAt=Date.now();
     try{ refreshPushDiagStatus(); }catch(e){}
     const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
@@ -504,6 +505,14 @@ function showSysNotif(title, body, tag, url){
     const now=Date.now();
     if(_recentSysNotifs[key] && now-_recentSysNotifs[key]<20000) return;
     _recentSysNotifs[key]=now;
+    // v387 definitif : anti-doublon PERSISTANT (survit aux redemarrages, 10 min par cle)
+    try{
+      const seen=JSON.parse(localStorage.getItem('zely_sysnotif_seen')||'{}');
+      if(seen[key] && now-seen[key]<600000) return;
+      seen[key]=now;
+      const ks=Object.keys(seen); if(ks.length>200) ks.slice(0,ks.length-200).forEach(k=>delete seen[k]);
+      localStorage.setItem('zely_sysnotif_seen',JSON.stringify(seen));
+    }catch(e){}
     const absIcon=new URL('/zely-icon-192.png',location.origin).href;
     const n=new Notification(title,{ body:body||'', tag:tag||('zely-'+Math.abs(key.split('').reduce((x,c)=>((x<<5)-x+c.charCodeAt(0))|0,0))), icon:absIcon, badge:absIcon, silent:false, vibrate:[200,100,200], data:{url:url||'/?view=alertes'} });
     n.onclick=()=>{ window.focus(); if(url&&url.includes('view=messages')){ switchView('messages'); } else if(typeof switchView==='function') switchView('alertes'); n.close(); };
@@ -2578,15 +2587,24 @@ function navFitOverview(){
 /* v386 : pendant la navigation, la carte reste ZOOMÉE sur la position (jamais dézoomée sur tout le trajet).
    Le centre est la borne entre la position et un point ~150 m devant sur l'itinéraire, zoom 17 minimum. */
 const NAV_FOLLOW_ZOOM=17;
+function navCancelFlight(){
+  try{ map.stop(); }catch(e){}
+  try{ if(map._flyToFrame) cancelAnimationFrame(map._flyToFrame); map._flyToFrame=null; }catch(e){}
+  try{ map._moving=false; map._animatingZoom=false; }catch(e){} // arrete aussi la boucle interne du flyTo
+}
 function navFollow(pos){
-  const ns=navState; if(!ns||!pos) return;
+  const ns=navState; if(!ns||!pos||!Number.isFinite(pos.lat)||!Number.isFinite(pos.lng)) return;
   try{
-    let ahead=pos;
+    let aheadLat=pos.lat, aheadLng=pos.lng;
     if(ns.coords&&ns.cum&&ns.coords.length>1){
       const target=(ns.traveled||0)+150;
-      for(let i=1;i<ns.coords.length;i++){ ahead=ns.coords[i]; if(ns.cum[i]>=target) break; }
+      for(let i=1;i<ns.coords.length;i++){
+        aheadLat=ns.coords[i][0]; aheadLng=ns.coords[i][1];
+        if(ns.cum[i]>=target) break;
+      }
     }
-    const center={lat:(pos.lat+ahead.lat)/2, lng:(pos.lng+ahead.lng)/2};
+    if(!Number.isFinite(aheadLat)||!Number.isFinite(aheadLng)) return;
+    const center={lat:(pos.lat+aheadLat)/2, lng:(pos.lng+aheadLng)/2};
     const zoom=Math.max(NAV_FOLLOW_ZOOM, map.getZoom()||0);
     map.setView(center, zoom, {animate:false});
   }catch(e){}
@@ -2674,7 +2692,9 @@ function navApplyRoute(res, speakIntro, rerouted){
   ns.traveled=0;
   navUpdateInstruction(false);
   ns._safeTop=0;
-  navFollow(ns.lastPos); // v386 : demarre directement en vue zoomée de navigation
+  navCancelFlight(); // v387 : aucun vol residuel ne doit finir sur la destination
+  navFollow(ns.lastPos); // demarre directement en vue zoomée sur NOTRE position
+  [350,900,1600].forEach(ms=>setTimeout(()=>{ if(navState===ns&&ns.active) navFollow(ns.lastPos); },ms)); // v388 : recentre apres la fin du vol residuel eventuel
   if(rerouted) navSpeak('Recalcul de l’itinéraire. '+(ns.instruction?ns.instruction+'.':''), true);
   else if(speakIntro){
     const first=ns.steps[1]||ns.steps[0];
@@ -2709,6 +2729,9 @@ async function startRouteTo(to, destName, nearLabel){
   const from={lat:you.pos.lat,lng:you.pos.lng};
   const d0=haversine(from,to);
   if(d0<25){ toast('📍 '+nearLabel+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
+  // v387 definitif : annuler tout vol de carte en cours (ex zoom sur la destination) et centrer sur NOUS
+  navCancelFlight();
+  try{ map.setView(from,17,{animate:false}); }catch(e){}
   navBindVoices();
   const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'north', _bearingApplied:null, _forceBearing:true };
   navState=ns;

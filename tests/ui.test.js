@@ -193,7 +193,7 @@ test('pas d anciennes notifications a chaque ouverture (v360)', () => {
   assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
   // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
   assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
-  assert.ok(sw.includes('v251 (v386)'));
+  assert.ok(sw.includes('v254 (v389)'));
 });
 
 test('appel telephone : lien tel: fiable', () => {
@@ -287,8 +287,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=386'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=389'));
+  assert.ok(html.includes('js/app.js?v=389'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -300,7 +300,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v251 (v386)'));
+  assert.ok(sw.includes('v254 (v389)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
@@ -351,7 +351,7 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // pas de rechargement pendant un trajet en cours
   assert.ok(js.includes('if(zelyNavActive()){ _zelyUpdPending=true; return false; }'));
   // Service Worker enregistre et mis a jour a chaque demarrage, meme sans notifications
-  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=386',{updateViaCache:'none'})"));
+  assert.ok(js.includes("navigator.serviceWorker.register('/sw.js?v=389',{updateViaCache:'none'})"));
   assert.ok(js.includes('reg.update()'));
   assert.ok(js.includes("postMessage({type:'skipWaiting'})"));
   // plus de pastille batterie sur la photo (le niveau reste dans la liste Famille)
@@ -360,8 +360,8 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   // v363 : plus de batterie non plus sur l'etiquette sous la photo du marqueur de la carte
   assert.ok(!js.includes("initial+' · '+m.battery"));
   assert.ok(js.includes(': initial; // v363'));
-  assert.ok(html.includes('js/app.js?v=386'));
-  assert.ok(sw.includes('v251 (v386)'));
+  assert.ok(html.includes('js/app.js?v=389'));
+  assert.ok(sw.includes('v254 (v389)'));
 });
 
 test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (v364)', () => {
@@ -389,8 +389,8 @@ test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (
   // le libelle du bouton (icone + texte) est restaure apres enregistrement
   assert.ok(js.includes('const oldHtml=btn.innerHTML'));
   assert.ok(js.includes('btn.innerHTML=oldHtml'));
-  assert.ok(html.includes('js/app.js?v=386'));
-  assert.ok(sw.includes('v251 (v386)'));
+  assert.ok(html.includes('js/app.js?v=389'));
+  assert.ok(sw.includes('v254 (v389)'));
 });
 
 test('cercle personne : 30 m par defaut, reglable par l utilisateur dans les Reglages (v366)', () => {
@@ -405,7 +405,7 @@ test('cercle personne : 30 m par defaut, reglable par l utilisateur dans les Reg
   assert.ok(js.includes('function initPersonCircleSetting()'));
   assert.ok(js.includes('localStorage.setItem(LS_PERSON_CIRCLE,String(v))'));
   assert.ok(!js.includes('PERSON_CIRCLE_RADIUS_M=10'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('plus de cercle en doublon pour soi : un seul cercle personne + le cercle du lieu (v367)', () => {
@@ -418,7 +418,7 @@ test('plus de cercle en doublon pour soi : un seul cercle personne + le cercle d
   // il reste : cercle du lieu (drawPlaces) et cercle personne (accCircles dans syncMarkers)
   assert.ok(js.includes('accCircles[m.id]=L.circle'));
   assert.ok(js.includes("const c=L.circle([p.lat,p.lng],{radius:rad"));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('nettoyage definitif : tout cercle non suivi est retire a chaque dessin (v368)', () => {
@@ -451,7 +451,7 @@ test('bouton fermer (x) de la fiche : grand, bleu visible, clic bloque vers la c
   assert.ok(css.includes('width:48px!important; height:48px!important'));
   assert.ok(css.includes('background:#2448D8!important; color:#FFFFFF!important'));
   assert.ok(css.includes('font-size:26px!important'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('fiche rapide : « Position fraîche » remplacee par « Itinéraire » qui demarre la navigation (v370)', () => {
@@ -461,7 +461,7 @@ test('fiche rapide : « Position fraîche » remplacee par « Itinéraire » qui
   assert.ok(!html.includes('>Position fraîche</button>'));
   assert.ok(js.includes("$('#quickPos').onclick=e=>{ // v370"));
   assert.ok(js.replace(/\r\n/g, '\n').includes('hideQuickMember();\n  showRouteTo(m);'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('demarrage rapide : Leaflet local, cache versionne, SW stale-while-revalidate, chargements differes (v371)', () => {
@@ -470,9 +470,9 @@ test('demarrage rapide : Leaflet local, cache versionne, SW stale-while-revalida
   const sw = read('sw.js');
   const srv = read('server.js');
   assert.ok(!html.includes('unpkg.com'), 'plus aucun appel exterieur bloquant pour Leaflet');
-  assert.ok(html.includes('js/leaflet.js?v=386'));
-  assert.ok(html.includes('css/leaflet.css?v=386'));
-  assert.ok(sw.includes('zely-cache-v386'));
+  assert.ok(html.includes('js/leaflet.js?v=389'));
+  assert.ok(html.includes('css/leaflet.css?v=389'));
+  assert.ok(sw.includes('zely-cache-v389'));
   assert.ok(sw.includes('update-check='));
   assert.ok(sw.includes('const cached=await caches.match'));
   assert.ok(srv.includes('zlib.gzip(data'));
@@ -480,8 +480,8 @@ test('demarrage rapide : Leaflet local, cache versionne, SW stale-while-revalida
   assert.ok(srv.includes("req.headers['if-none-match']===etag"));
   assert.ok(js.includes('loadFamily(); loadPlacesServer(); // v371'));
   assert.ok(js.includes('setTimeout(()=>{ try{ loadInvitesServer(); }'));
-  assert.ok(html.includes('js/app.js?v=386'));
-  assert.ok(sw.includes('v251 (v386)'));
+  assert.ok(html.includes('js/app.js?v=389'));
+  assert.ok(sw.includes('v254 (v389)'));
 });
 
 test('Ma famille : design minimaliste Majorelle (v372), textes et actions inchanges', () => {
@@ -500,7 +500,7 @@ test('Ma famille : design minimaliste Majorelle (v372), textes et actions inchan
   assert.ok(css.includes('#membersViewList .fam-btn.fam-call{background:#2448D8!important; color:#fff!important'));
   assert.ok(css.includes('#membersViewList .fam-btn.fam-msg{background:#EEF2FF!important; color:#2448D8!important'));
   assert.ok(css.includes('backdrop-filter:blur(3px)!important'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('langage visuel etendu a Lieux, Alertes, Messages et Trajets (v373)', () => {
@@ -512,7 +512,7 @@ test('langage visuel etendu a Lieux, Alertes, Messages et Trajets (v373)', () =>
   assert.ok(css.includes('html body .alert-item{border:1px solid #E3EAFB!important; border-radius:18px!important'));
   assert.ok(css.includes('.view[data-view="messages"] .conv-row{border:1px solid #E3EAFB!important'));
   assert.ok(css.includes('.hist-day.active,html body #app #panel .hist-days button.active{background:#2448D8!important'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('Reglages : Se deconnecter seul, Localisation et Notifications en interrupteurs directs (v374)', () => {
@@ -536,7 +536,7 @@ test('Reglages : Se deconnecter seul, Localisation et Notifications en interrupt
   assert.ok(js.includes('async function unsubscribePush()'));
   assert.ok(js.includes("apiFetch('/api/push/unsubscribe','POST',{endpoint:sub.endpoint})"));
   assert.ok(js.includes("notif.checked=('Notification' in window)&&Notification.permission==='granted'&&!pushUserOff()"));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('Reglages accueil epure : Ma famille, Batterie et Avance retires, le reste garde (v375)', () => {
@@ -550,7 +550,7 @@ test('Reglages accueil epure : Ma famille, Batterie et Avance retires, le reste 
   for (const kept of ['Alertes et notifications', 'id="zNotifToggle"', 'id="zGeoToggle"', 'id="btnLogout"', 'Confidentialité']) {
     assert.ok(home.includes(kept), kept + ' present dans setPageHome');
   }
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('bouton fermer X agrandi dans son cercle (v376)', () => {
@@ -561,7 +561,7 @@ test('bouton fermer X agrandi dans son cercle (v376)', () => {
   assert.ok(css.includes('html body :is(.me-close,.sheet-close,#btnCloseWindow,.icon-btn){min-width:48px!important; min-height:48px!important}'));
   assert.ok(css.includes('html body :is(.me-close,.sheet-close,#btnCloseWindow) svg{width:26px!important; height:26px!important}'));
   assert.ok(css.includes('html body #settingsModal .zset-close{transform:none!important}'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('interrupteurs bien visibles, curseur dans sa piste, plus de fleches (v378-v380)', () => {
@@ -579,17 +579,17 @@ test('interrupteurs bien visibles, curseur dans sa piste, plus de fleches (v378-
   assert.ok(!home.includes('zchev-btn'));
   assert.ok(!home.includes('data-setpage="phone"'));
   assert.ok(!home.includes('data-setpage="geo"'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('tous les boutons fermer utilisent l icone circulaire bleue (v383)', () => {
   const css = read('css/simple.css');
   const html = read('index.html');
   assert.ok(fs.existsSync(require('path').join(__dirname, '..', 'close-blue.png')), 'close-blue.png present a la racine');
-  assert.ok(css.includes("background:#FFFFFF url('/close-blue.png?v=386') center center / cover no-repeat!important"));
+  assert.ok(css.includes("background:#FFFFFF url('/close-blue.png?v=389') center center / cover no-repeat!important"));
   assert.ok(css.includes('button.icon-btn[data-close]'));
   assert.ok(css.includes('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
 
 test('carte claire : tuiles OSM eclaircies via /tiles-claire/, cache separe, aucun filigrane (v385)', () => {
@@ -612,7 +612,7 @@ test('navigation : affichage toujours zoome sur la position, jamais tout le traj
   assert.ok(js.includes('const NAV_FOLLOW_ZOOM=17;'));
   assert.ok(js.includes('function navFollow(pos){'));
   assert.ok(js.includes('map.setView(center, zoom, {animate:false})'));
-  assert.ok(js.includes('navFollow(ns.lastPos); // v386'));
+  assert.ok(js.includes('navFollow(ns.lastPos);'));
   // trajet deja parcouru efface au fil de l'avancement (v386)
   assert.ok(js.includes('function navEraseTraveled(pr){'));
   assert.ok(js.includes("color:'#DCE5FF',weight:5,opacity:.75"));
@@ -623,5 +623,27 @@ test('navigation : affichage toujours zoome sur la position, jamais tout le traj
   assert.ok(js.includes('navFollow(from); // v386'));
   assert.ok(js.includes('if(pos&&!navPointInSafe(pads,pos)) navFollow(pos);'));
   assert.ok(!js.includes('navFitOverview();') || js.includes('function navFitOverview'));
-  assert.ok(html.includes('js/app.js?v=386'));
+  assert.ok(html.includes('js/app.js?v=389'));
+});
+
+test('navigation depuis MA position + zero ancienne notification a l ouverture (v387 definitif)', () => {
+  const js = read('js/app.js');
+  const sw = read('sw.js');
+  const html = read('index.html');
+  // depart : on annule le vol vers la destination et on centre sur nous des l'entree
+  assert.ok(js.includes('function navCancelFlight(){'));
+  assert.ok(js.includes('cancelAnimationFrame(map._flyToFrame)'));
+  assert.ok(js.includes('map._moving=false; map._animatingZoom=false;'));
+  assert.ok(js.includes('[350,900,1600].forEach'));
+  assert.ok(js.includes('map.setView(from,17,{animate:false})'));
+  assert.ok(js.includes('let aheadLat=pos.lat, aheadLng=pos.lng;'));
+  assert.ok(js.includes('aheadLat=ns.coords[i][0]; aheadLng=ns.coords[i][1];'));
+  // push recus a l'ouverture : tout push envoye avant le demarrage de la page est ignore
+  assert.ok(js.includes('if(d.ts && Number(d.ts)<APP_BOOT_AT) return;'));
+  // anti-doublon persistant entre redemarrages (10 min)
+  assert.ok(js.includes("localStorage.getItem('zely_sysnotif_seen')"));
+  assert.ok(js.includes('now-seen[key]<600000'));
+  // anti-rejeu cote Service Worker par tag (60 s)
+  assert.ok(sw.includes('_zelyRecentTags'));
+  assert.ok(html.includes('js/app.js?v=389'));
 });
