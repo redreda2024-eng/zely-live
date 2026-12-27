@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=392',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=394',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -520,6 +520,14 @@ function showSysNotif(title, body, tag, url){
     n.onclick=()=>{ window.focus(); if(url&&url.includes('view=messages')){ switchView('messages'); } else if(typeof switchView==='function') switchView('alertes'); n.close(); };
   }catch(e){}
 }
+/* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
+function initCloseIcons(){
+  document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=394" alt="" width="48" height="48">';
+  });
+}
+try{ initCloseIcons(); }catch(e){}
+document.addEventListener('DOMContentLoaded',()=>{ try{ initCloseIcons(); }catch(e){} });
 async function enablePushFromGesture(){
   const btn=$('#btnSysNotif'), oldTxt=btn?btn.innerHTML:'';
   const setBtn=t=>{ if(btn){ btn.disabled=true; btn.textContent=t; } };

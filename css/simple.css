@@ -1263,7 +1263,7 @@ html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!
 html body #settingsModal .zset-close{transform:none!important}
 /* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
-  background:#FFFFFF url('/close-blue.png?v=392') center center / cover no-repeat!important;
+  background:#FFFFFF url('/close-blue.png?v=394') center center / cover no-repeat!important;
   border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
   color:transparent!important; font-size:0!important;
 }
@@ -1276,3 +1276,15 @@ html body #settingsModal .zrow .zswitch{align-self:center!important; margin-left
 /* ================= v392 : fenetres au-dessus de la boussole, boussole masquee fenetre ouverte ================= */
 html body .modal{z-index:1600!important}
 html body:has(.modal:not(.hidden)) #mapCompass,html body:has(.modal:not(.hidden)) #mapRotate,html body:has(.modal:not(.hidden)) .leaflet-control-zoom{display:none!important}
+/* ================= v393 : icone fermer en proprietes separees (le raccourci background etait rejete) ================= */
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
+  background-color:#FFFFFF!important;
+  background-image:url('/close-blue.png?v=394')!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+}
+html body #settingsModal .zset-close{font-size:0!important}
+/* ================= v394 : image icone fermer plein cadre dans les boutons circulaires ================= */
+html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){padding:0!important; overflow:hidden!important; background:#FFFFFF!important}
+html body .close-blue-img{width:100%!important; height:100%!important; max-width:none!important; object-fit:cover!important; border-radius:50%!important; display:block!important; pointer-events:none!important}
