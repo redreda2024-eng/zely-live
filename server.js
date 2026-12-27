@@ -937,14 +937,22 @@ async function handleApi(req,res,url){
           address:typeof p.address==='string'?p.address.slice(0,300):null,
           memberIds:Array.isArray(p.memberIds)?p.memberIds.filter(x=>typeof x==='string').slice(0,50):[] };
       }).filter(Boolean);
-      // Anti-doublon serveur : deux lieux de meme nom nettoye (ex. « Maison » et « maison ») -> un seul garde.
-      // On garde celui avec le plus de membres rattaches (sinon l'icone maison, sinon le premier).
+      // Anti-doublon serveur (v422) : meme nom OU meme endroit (<= 60 m) = un seul lieu garde.
+      // On garde celui avec l'icone maison, le plus de membres, le plus grand rayon ; on fusionne les membres.
       const normName=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
-      const scorePlace=p=>((Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p.icon==='⌂'?1000:0)+(p.enabled!==false?1:0);
+      const scorePlace=p=>((Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+((p.icon==='\u2302'||p.icon==='\uD83C\uDFE0')?1000:0)+(p.enabled!==false?1:0)+(Number.isFinite(+p.radius)?Math.min(100,+p.radius)/1000:0);
       const bestByName=new Map();
       clean.forEach(p=>{ const k=normName(p.name); if(!k) return; const b=bestByName.get(k); if(!b||scorePlace(p)>scorePlace(b)) bestByName.set(k,p); });
-      const deduped=clean.filter(p=>{ const k=normName(p.name); return !k||bestByName.get(k)===p; });
-      DB.places[me.circleId]=deduped; saveDB();
+      const byName=clean.filter(p=>{ const k=normName(p.name); return !k||bestByName.get(k)===p; });
+      const clusters=[];
+      byName.forEach(p=>{
+        const near=clusters.find(cl=>haversineSrv(cl.keep,p)<=60);
+        if(!near){ clusters.push({keep:p,members:new Set(Array.isArray(p.memberIds)?p.memberIds:[])}); return; }
+        (Array.isArray(p.memberIds)?p.memberIds:[]).forEach(id=>near.members.add(id));
+        if(scorePlace(p)>scorePlace(near.keep)){ (Array.isArray(near.keep.memberIds)?near.keep.memberIds:[]).forEach(id=>near.members.add(id)); near.keep=p; }
+      });
+      const deduped=clusters.map(cl=>{ const p=cl.keep; if(Array.isArray(p.memberIds)&&cl.members.size){ p.memberIds=[...new Set([...p.memberIds,...cl.members])]; } return p; });
+DB.places[me.circleId]=deduped; saveDB();
       return json(res,200,{ok:true,places:deduped});
     }
     /* Agenda familial : evenements par cercle, visibles par tous ou par membres choisis. */

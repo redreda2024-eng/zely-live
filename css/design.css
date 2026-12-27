@@ -408,3 +408,14 @@ html body #placeList .place-card .place-edit{height:32px!important;min-height:0!
 html body #placeList .place-card .place-nav-btn{color:#FFFFFF!important}
 html body #placeList .place-card .place-nav-btn svg{color:#FFFFFF!important;fill:#FFFFFF!important;display:block!important;width:18px!important;height:18px!important}
 html body #placeList .place-card .place-nav-btn svg path{fill:#FFFFFF!important}
+
+/* ================= v422 : Lieux - boutons reduits de 15% (interrupteur 36x20, Naviguer 30 px) et mise en page soignee ================= */
+html body #placeList .place-card{padding:9px 12px!important;gap:6px!important}
+html body #placeList .place-card .place-card-head{gap:7px!important}
+html body #placeList .place-card .place-edit{width:28px!important;height:28px!important;min-width:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important;font-size:13px!important}
+html body #placeList .place-card .switch{width:36px!important;height:20px!important;min-width:36px!important;flex:0 0 36px!important}
+html body #placeList .place-card .switch .track::after{width:14px!important;height:14px!important;left:3px!important;top:3px!important}
+html body #placeList .place-card .switch input:checked + .track::after{transform:translateX(16px)!important}
+html body #placeList .place-card .place-nav-btn{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;flex:0 0 30px!important;border-radius:50%!important}
+html body #placeList .place-card .place-nav-btn svg{width:15px!important;height:15px!important}
+html body #placeList .place-card h4{font-size:16px!important;padding-right:2px!important}

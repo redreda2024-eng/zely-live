@@ -182,6 +182,22 @@ test('lieux : deux « Maison » envoyees ensemble -> le serveur n\'en garde qu\'
   assert.equal(list.body.places.filter(p => /maison/i.test(p.name)).length, 1);
 });
 
+test('lieux : deux noms differents au meme endroit (<= 60 m) -> un seul lieu, membres fusionnes (v422)', async () => {
+  const r = await api('POST', '/api/places', { places: [
+    { id: 'p_maison', name: 'Maison', icon: '⌂', lat: 33.569219864195475, lng: -7.63663085629389, radius: 100, enabled: true, arrive: true, leave: true, memberIds: ['vous', 'm_a'] },
+    { id: 'p_lwalida', name: 'lwalida', icon: '◎', lat: 33.569019394216, lng: -7.636538837197548, radius: 20, enabled: true, arrive: true, leave: true, memberIds: ['m_b', 'm_c'] },
+    { id: 'p_mimi', name: 'mimi', icon: '◎', lat: 33.9308083, lng: -6.9483328, radius: 20, enabled: true, arrive: true, leave: true, memberIds: ['vous'] }
+  ] }, S.tokParent);
+  assert.equal(r.status, 200);
+  const ids = r.body.places.map(p => p.id);
+  assert.ok(ids.includes('p_maison'), 'le lieu maison est garde');
+  assert.ok(!ids.includes('p_lwalida'), 'le doublon au meme endroit est supprime');
+  assert.ok(ids.includes('p_mimi'), 'un lieu ailleurs nest pas touche');
+  const home = r.body.places.find(p => p.id === 'p_maison');
+  assert.ok(home.memberIds.includes('m_a') && home.memberIds.includes('m_b') && home.memberIds.includes('m_c'), 'membres fusionnes');
+  assert.equal(home.radius, 100);
+});
+
 test('fichier de donnees non expose en statique', async () => {
   const r = await fetch(BASE + '/zely-data.json');
   assert.equal(r.status, 404);

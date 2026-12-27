@@ -553,7 +553,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=421" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=422" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -734,12 +734,35 @@ function placeRadiusMeters(p){
 function normalizePlaceName(n){ return String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''); }
 // Supprime les doublons de lieux portant le meme nom (ex. « Maison » et « maison »)
 function dedupePlaces(){
-  const score=p=>(p&&p.icon==='⌂'?1000:0)+((p&&Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p&&p.enabled!==false?1:0);
+  const score=p=>(p&&p.icon==='⌂'?1000:0)+((p&&Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p&&p.enabled!==false?1:0)+(p&&Number.isFinite(+p.radius)?Math.min(100,+p.radius)/1000:0);
   const best=new Map();
   places.forEach(p=>{ const k=normalizePlaceName(p&&p.name); if(!k) return; const b=best.get(k); if(!b||score(p)>score(b)||(score(p)===score(b)&&String(p.id)>String(b.id))) best.set(k,p); });
   const out=[]; const used=new Set();
   places.forEach(p=>{ const k=normalizePlaceName(p&&p.name); if(!k){ out.push(p); return; } if(best.get(k)===p&&!used.has(k)){ used.add(k); out.push(p); } });
-  const changed=out.length!==places.length; if(changed) places=out; return changed;
+  let changed=out.length!==places.length;
+  // v422 : un seul lieu par endroit — deux lieux a moins de 60 m (ex. « Maison » et « lwalida ») fusionnent en un seul.
+  const clusters=[];
+  out.forEach(p=>{
+    const ok=p&&Number.isFinite(+p.lat)&&Number.isFinite(+p.lng);
+    if(!ok){ clusters.push({keep:p,members:new Set((p&&Array.isArray(p.memberIds))?p.memberIds:[])}); return; }
+    const near=clusters.find(cl=>cl.keep&&Number.isFinite(+cl.keep.lat)&&Number.isFinite(+cl.keep.lng)&&haversine({lat:+p.lat,lng:+p.lng},{lat:+cl.keep.lat,lng:+cl.keep.lng})<=60);
+    if(!near){ clusters.push({keep:p,members:new Set(Array.isArray(p.memberIds)?p.memberIds:[])}); return; }
+    changed=true;
+    (Array.isArray(p.memberIds)?p.memberIds:[]).forEach(id=>near.members.add(id));
+    if(score(p)>score(near.keep)){
+      if(near.keep&&Array.isArray(near.keep.memberIds)) near.keep.memberIds.forEach(id=>near.members.add(id));
+      near.keep=p;
+    }
+  });
+  if(clusters.length!==out.length){
+    places=clusters.map(cl=>{
+      const p=cl.keep;
+      if(p&&Array.isArray(p.memberIds)&&cl.members.size) p.memberIds=[...new Set([...p.memberIds,...cl.members])];
+      return p;
+    });
+    changed=true;
+  }
+  return changed;
 }
 function shrinkPlaceRadii(){
   let changed=false;
