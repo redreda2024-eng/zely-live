@@ -320,3 +320,16 @@ html body .close-blue-img{display:none!important}
   html body #moreSheet .modal-card.more-card{height:100%!important; max-height:100%!important; margin:0!important}
 }
 
+
+/* ================= v413 : fenetre Plus collee au rail sans bord bleu ni coins arrondis a gauche + croix verte ================= */
+html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{
+  background:#FFFFFF!important; background-image:none!important; border:3px solid #008069!important; color:#008069!important;
+  box-shadow:0 4px 14px rgba(0,128,105,.25)!important; border-radius:50%!important;
+  width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important; padding:0!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; position:relative!important; overflow:hidden!important;
+}
+@media (min-width:900px){
+  html body #moreSheet#moreSheet#moreSheet .modal-card.more-card{
+    border:0!important; border-radius:0 28px 28px 0!important; box-shadow:0 0 40px rgba(20,32,74,.18)!important;
+  }
+}
