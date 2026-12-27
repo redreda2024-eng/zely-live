@@ -333,3 +333,7 @@ html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{
     border:0!important; border-radius:0 28px 28px 0!important; box-shadow:0 0 40px rgba(20,32,74,.18)!important;
   }
 }
+
+/* ================= v417 : fermeture reelle de la fenetre Plus (display:none quand masquee) ================= */
+html body #moreSheet#moreSheet.hidden,html body #moreSheet#moreSheet#moreSheet.hidden{display:none!important}
+html body .modal.modal.hidden{display:none!important}
