@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=397',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=398',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -523,7 +523,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=397" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=398" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1726,7 +1726,21 @@ function updateChatHint(){ /* remplacé par l'en-tête de conversation */ }
 })();
 
 /* ---------------- Barre latérale / navigation ---------------- */
-function switchView(name){
+/* v398 : memoire des ecrans precedents pour la fleche retour (revenir au menu precedent, pas quitter) */
+let _viewHistory=[], _viewFromPlus=false;
+function currentViewName(){ const v=document.querySelector('#panel .view.active'); return (v&&v.dataset.view)||'accueil'; }
+function goBackToPreviousMenu(){
+  const cur=currentViewName();
+  if(_viewFromPlus){ _viewFromPlus=false; switchView('accueil',{skipHistory:true}); openModal('moreSheet'); return; }
+  while(_viewHistory.length){ const prev=_viewHistory.pop(); if(prev&&prev!==cur){ switchView(prev,{skipHistory:true}); return; } }
+  switchView('accueil',{skipHistory:true});
+}
+function switchView(name, opts){
+  const _cur=currentViewName();
+  if(!opts||!opts.skipHistory){
+    if(_cur&&name&&_cur!==name){ _viewHistory.push(_cur); if(_viewHistory.length>12) _viewHistory.shift(); }
+    _viewFromPlus=!!(opts&&opts.fromPlus);
+  }
   if(name && !['accueil','menu','alertes'].includes(name)) state.lastView=name;
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
@@ -1761,7 +1775,7 @@ const _btnTopMore=$('#btnTopMore');
 if(_btnTopMore) _btnTopMore.onclick=e=>{ if(e) e.stopPropagation(); openModal('moreSheet'); };
 const _btnNavPlus=$('#btnNavPlus');
 if(_btnNavPlus) _btnNavPlus.onclick=e=>{ if(e) e.stopPropagation(); openModal('moreSheet'); };
-$$('#moreSheet [data-more-nav]').forEach(b=>b.onclick=()=>{ closeModal('moreSheet'); switchView(b.dataset.moreNav); });
+$$('#moreSheet [data-more-nav]').forEach(b=>b.onclick=()=>{ closeModal('moreSheet'); switchView(b.dataset.moreNav,{fromPlus:true}); }); // v398 : la fleche retour rouvrira ce menu Plus
 const _moreSettings=$('#moreSettings');
 if(_moreSettings) _moreSettings.onclick=()=>{ closeModal('moreSheet'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 const _moreClose=$('#moreSheet [data-close]');
@@ -1794,7 +1808,7 @@ function closeModal(id){ $('#'+id).classList.add('hidden'); }
 $$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else closeModal(b.dataset.close); });
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else m.classList.add('hidden'); } }));
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
-$('#btnHeaderSettings').onclick=()=>{ switchView('accueil'); }; // v396 : bouton du haut = retour au menu precedent (carte), plus l'engrenage
+$('#btnHeaderSettings').onclick=()=>{ goBackToPreviousMenu(); }; // v398 : bouton du haut = retour au menu precedent (pas quitter vers la carte)
 $('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 async function loadBatteryShortcut(){
   const box=$('#batteryShortcutBox'); if(!box) return;
