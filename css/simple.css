@@ -1187,3 +1187,24 @@ html body #membersViewList .m-rel{margin-left:0!important; white-space:nowrap!im
 html body #membersViewList .family-meta{max-width:44%!important}
 html body #membersViewList .family-meta{max-width:52%!important}
 html body #membersViewList .family-meta .m-battery{font-size:15px!important}
+
+/* ================= v373 : meme langage minimaliste Majorelle partout (Lieux, Alertes, Messages, Trajets) ================= */
+html body #app #panel .view[data-view="lieux"],html body #app #panel .view[data-view="alertes"],html body #app #panel .view[data-view="messages"],html body #app #panel .view[data-view="historique"]{background:rgba(255,255,255,.55)!important; backdrop-filter:blur(3px)!important; -webkit-backdrop-filter:blur(3px)!important}
+html body #app #panel .view[data-view="lieux"] .view-head h2,html body #app #panel .view[data-view="alertes"] .view-head h2,html body #app #panel .view[data-view="messages"] .view-head h2,html body #app #panel .view[data-view="historique"] .view-head h2{font-size:27px!important; font-weight:800!important; color:#14204A!important; letter-spacing:-.01em!important}
+html body #app #panel .view[data-view="lieux"] .hint,html body #app #panel .view[data-view="alertes"] .hint,html body #app #panel .view[data-view="historique"] .hint{font-size:16px!important; line-height:1.5!important; color:#53638A!important}
+html body #app #panel .view[data-view="lieux"] .section-title,html body #app #panel .view[data-view="alertes"] .section-title,html body #app #panel .view[data-view="historique"] .section-title{
+  display:inline-flex!important; align-items:center!important; gap:8px!important;
+  background:#EEF2FF!important; border:1px solid #DCE5FF!important; border-radius:999px!important;
+  padding:7px 14px!important; margin:10px 0 12px!important;
+  font-size:16px!important; font-weight:700!important; color:#2448D8!important; text-transform:none!important; letter-spacing:0!important;
+}
+html body .place-card{border:1px solid #E3EAFB!important; border-radius:18px!important; box-shadow:0 1px 3px rgba(20,32,74,.05)!important; padding:18px!important}
+html body .place-card:hover{border-color:#B9C8FF!important; box-shadow:0 4px 14px rgba(36,72,216,.10)!important}
+html body .place-card h4{font-size:19px!important; font-weight:800!important}
+html body .alert-item{border:1px solid #E3EAFB!important; border-radius:18px!important; box-shadow:0 1px 3px rgba(20,32,74,.05)!important; padding:16px 18px!important}
+html body .alert-item .alert-ic{border-radius:12px!important; background:#EEF2FF!important; color:#2448D8!important}
+html body #app #panel .view[data-view="messages"] .conv-row{border:1px solid #E3EAFB!important; border-radius:18px!important; box-shadow:0 1px 3px rgba(20,32,74,.05)!important; padding:14px 16px!important}
+html body #app #panel .hist-day,html body #app #panel .hist-days button{border-radius:14px!important; border:1.5px solid #DCE5FF!important}
+html body #app #panel .hist-day.active,html body #app #panel .hist-days button.active{background:#2448D8!important; border-color:#2448D8!important}
+html body.big-text #app #panel .view[data-view="lieux"] .view-head h2,html body.big-text #app #panel .view[data-view="alertes"] .view-head h2,html body.big-text #app #panel .view[data-view="messages"] .view-head h2{font-size:31px!important}
+
