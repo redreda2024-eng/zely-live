@@ -1,9 +1,9 @@
-/* Zely Live — Service Worker v245 (v380) : demarrage rapide.
+/* Zely Live — Service Worker v246 (v381) : demarrage rapide.
    - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
    - Page (index) : cache servi immediatement + revalidation en arriere-plan (stale-while-revalidate).
    - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
    - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
-const ZELY_CACHE='zely-cache-v380';
+const ZELY_CACHE='zely-cache-v381';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
@@ -30,6 +30,7 @@ self.addEventListener('fetch',e=>{
         if(r&&r.ok){ try{ await cache.put('/index.html',r.clone()); }catch(err){} }
         return r;
       }).catch(()=>null);
+      if(url.search.includes('_u=')){ const freshNow=await net; if(freshNow) return freshNow; } // v381 : rechargement de mise a jour force le reseau frais immediatement
       if(cached) return cached; // immediat ; la copie fraiche arrive en arriere-plan pour le prochain demarrage
       const fresh=await net;
       if(fresh) return fresh;
