@@ -1252,3 +1252,10 @@ html body #settingsModal .zrow .zchev-btn:hover{background:#E2E9FF!important; bo
 html body #settingsModal .zrow .zchev-btn:active{transform:scale(.94)!important}
 
 html body #settingsModal .zrow .zchev-btn{margin-left:10px!important}
+
+/* ================= v380 : curseur on/off DANS sa piste bleue (transform annule) + plus de fleches ================= */
+html body #settingsModal .zrow .zswitch{width:64px!important; height:36px!important; flex:0 0 64px!important; margin-right:4px!important}
+html body #settingsModal .zrow .zswitch .track{width:64px!important; height:36px!important}
+html body #settingsModal .zrow .zswitch .track::after{transform:none!important; left:4px!important; width:28px!important; height:28px!important}
+html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!important; transform:none!important}
+
