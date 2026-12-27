@@ -54,7 +54,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=414',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=415',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -67,10 +67,11 @@ try{ const _u=new URL(location.href); if(_u.searchParams.has('_u')){ _u.searchPa
 zelyCheckUpdate();
 zelyUpdateServiceWorker();
 /* 2) Toutes les 2 minutes, au retour dans l'application et au retour du réseau. */
-setInterval(zelyCheckUpdate, 2*60*1000);
+setInterval(zelyCheckUpdate, 60*1000); // v415 : verification chaque minute
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) zelyCheckUpdate(); });
 window.addEventListener('pageshow',e=>{ if(e&&e.persisted) zelyCheckUpdate(); });
 window.addEventListener('online',()=>{ zelyCheckUpdate(); });
+window.addEventListener('focus',()=>{ zelyCheckUpdate(); }); // v415
 /* 3) Mise à jour laissée en attente pendant un trajet : appliquée dès que le trajet s'arrête. */
 setInterval(()=>{ if(_zelyUpdPending && !zelyNavActive()) zelyCheckUpdate(); }, 5000);
 
@@ -534,7 +535,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=414" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=415" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}

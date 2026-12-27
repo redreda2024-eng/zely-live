@@ -1,9 +1,9 @@
-/* Zely Live — Service Worker v279 (v414) : demarrage rapide.
+/* Zely Live — Service Worker v280 (v415) : demarrage rapide.
    - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
-   - Page (index) : cache servi immediatement + revalidation en arriere-plan (stale-while-revalidate).
+   - Page (index) : reseau prioritaire (mise a jour immediate), cache en secours si reseau lent ou absent.
    - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
    - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
-const ZELY_CACHE='zely-cache-v414';
+const ZELY_CACHE='zely-cache-v415';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
@@ -31,7 +31,10 @@ self.addEventListener('fetch',e=>{
         return r;
       }).catch(()=>null);
       if(url.search.includes('_u=')){ const freshNow=await net; if(freshNow) return freshNow; } // v381 : rechargement de mise a jour force le reseau frais immediatement
-      if(cached) return cached; // immediat ; la copie fraiche arrive en arriere-plan pour le prochain demarrage
+      // v415 : le reseau est prioritaire pour la page (nouvelle version des l'ouverture) ; le cache ne sert qu'en secours si le reseau tarde (>1,2 s) ou echoue
+      const freshNow=await Promise.race([net,new Promise(res=>setTimeout(()=>res(null),1200))]);
+      if(freshNow) return freshNow;
+      if(cached){ net.catch(()=>{}); return cached; }
       const fresh=await net;
       if(fresh) return fresh;
       return Response.error();
