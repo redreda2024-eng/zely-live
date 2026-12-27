@@ -229,6 +229,11 @@ function messageBeep(){
 /* ---------------- Carte ---------------- */
 /* rotation douce (leaflet-rotate) : boussole maison, pas de gestes de rotation accidentels */
 const map = L.map('map',{zoomControl:false,zoomSnap:0.1,rotate:true,rotateControl:false,shiftKeyRotate:false,pitchDrag:false,touchRotate:false,touchPitch:false,compassBearing:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
+/* v420 : la carte reste sur la position choisie par l'utilisateur jusqu'a un nouvel ordre (bouton Ma position, membre, lieu, navigation) */
+const ZELY_MAP_VIEW_KEY='zely_map_view';
+function zelyHasSavedMapView(){ try{ const v=JSON.parse(localStorage.getItem(ZELY_MAP_VIEW_KEY)||'null'); return !!(v&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)&&Number.isFinite(v.z)); }catch(e){ return false; } }
+try{ const _sv=JSON.parse(localStorage.getItem(ZELY_MAP_VIEW_KEY)||'null'); if(_sv&&Number.isFinite(_sv.lat)&&Number.isFinite(_sv.lng)&&Number.isFinite(_sv.z)) map.setView([_sv.lat,_sv.lng], _sv.z, {animate:false}); }catch(e){}
+map.on('moveend',()=>{ try{ const c=map.getCenter(); localStorage.setItem(ZELY_MAP_VIEW_KEY, JSON.stringify({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),z:+map.getZoom().toFixed(2)})); }catch(e){} });
 L.control.zoom({position:'bottomright'}).addTo(map);
 /* Tuiles cartographiques : OSM servi par notre propre serveur (/tiles-claire/…) avec cache disque,
    éclaircies par CSS (v385) pour une carte claire et lumineuse. Repli Esri si le proxy échoue. */
@@ -548,7 +553,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=418" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=421" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -941,7 +946,7 @@ function renderPlaces(){
       <div class="place-card-head" style="display:flex;align-items:center;gap:10px">
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
         <span class="place-sep"></span>
-        <h4 style="flex:1;margin:0">${p.name}</h4>
+        <h4 style="flex:1;margin:0" title="${escHtml(p.name)}">${p.name}</h4>
         ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
         <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
       </div>
@@ -1773,7 +1778,7 @@ function switchView(name, opts){
   $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
   const mp=$('#mapPlusMenu'); if(mp&&name==='accueil') mp.classList.remove('open');
   const bp=$('#btnMapPlus'); if(bp) bp.classList.toggle('active', name!=='accueil');
-  if(name==='accueil'){ const you=MEMBERS[0]; const foc=state.focusId||state.selected; if(you&&you.real&&(!foc||foc==='vous')) setTimeout(()=>map.flyTo([you.pos.lat,you.pos.lng],15),120); }
+  // v420 : ne plus recentrer automatiquement sur soi en revenant a la carte (on garde la position choisie)
   if(name==='historique'){ state.histMode=true; fillHistMembers(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); setTimeout(()=>map.invalidateSize(),80); }
   else if(state.histMode && name!=='historique' && !state._keepHist){ exitHist(); }
   if(name==='agenda'){ renderAgenda(); loadAgendaEvents(); }
@@ -2998,6 +3003,7 @@ $('#qaHistory').onclick=()=>switchView('historique');
 
 /* Carte boutons */
 function fitFamily(){
+  if(zelyHasSavedMapView()) return; // v420 : ne pas ecraser la position choisie par l'utilisateur
   const pts=MEMBERS.filter(inCircle).filter(m=>!m.posUnknown&&m.pos).map(m=>[m.pos.lat,m.pos.lng]);
   if(pts.length) map.fitBounds(L.latLngBounds(pts),{padding:[60,60],animate:false});
 }
@@ -3210,11 +3216,9 @@ function locateRealNow(silent){
   if(!silent) toast('⌖ Localisation…','Demande de votre position réelle au GPS.');
   navigator.geolocation.getCurrentPosition(p=>{
     applyRealFix(p);
-    // Rester sur la vue choisie : centrage sur soi uniquement si l'utilisateur regarde sa propre
-    // position (ou demande explicite non silencieuse). Sinon, le fix GPS met juste a jour le marqueur.
-    const followSelf=!silent||!state.focusId||state.focusId==='vous';
+    // v420 : un fix GPS silencieux met a jour le marqueur SANS deplacer la carte ; seul le bouton "Ma position" (non silencieux) recentre.
     if(!silent) state.focusId='vous';
-    if(followSelf && !(typeof navState!=='undefined'&&navState&&navState.active)) map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8}); // v386 : pendant une navigation, la caméra zoomée navFollow commande la carte
+    if(!silent && !(typeof navState!=='undefined'&&navState&&navState.active)) map.flyTo([p.coords.latitude,p.coords.longitude],16,{duration:.8}); // v386 : pendant une navigation, la caméra zoomée navFollow commande la carte
   }, geoError, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
 }
 map.on('click',()=>{ if(state.pickingPlace) return; });
@@ -3480,8 +3484,7 @@ async function loadFamily(){
     if(state.selected) updateSheet();
     if(!_familyCentered){
       _familyCentered=true;
-      if(you.real||you._addrCentered) map.setView([you.pos.lat,you.pos.lng],15);
-      else fitFamily();
+      if(!zelyHasSavedMapView()){ if(you.real||you._addrCentered) map.setView([you.pos.lat,you.pos.lng],15); else fitFamily(); }
     }
   }catch(e){
     if(e&&e.status===401&&!window.__zelyAuthOut){ window.__zelyAuthOut=true; try{ toast('Session expirée','Reconnectez-vous pour recharger la famille.'); }catch(_){} logout(); }
