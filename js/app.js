@@ -51,7 +51,7 @@ window.zelyCheckUpdate=zelyCheckUpdate;
 async function zelyUpdateServiceWorker(){
   if(!('serviceWorker' in navigator)) return null;
   try{
-    const reg=await navigator.serviceWorker.register('/sw.js?v=408',{updateViaCache:'none'});
+    const reg=await navigator.serviceWorker.register('/sw.js?v=410',{updateViaCache:'none'});
     try{ await reg.update(); }catch(e){}
     try{ const nw=reg.installing||reg.waiting; if(nw) nw.postMessage({type:'skipWaiting'}); }catch(e){}
     return reg;
@@ -166,7 +166,15 @@ function shortArea(s){
   const junk=/^\d{4,6}$|^(?:maroc|france|belgique|espagne|suisse|canada|algérie|tunisie)$/i;
   const picked=[];
   for(let k=i;k<parts.length&&picked.length<2;k++){ if(!junk.test(parts[k])) picked.push(parts[k]); }
-  return picked.length?picked.join(', '):parts[0];
+  if(picked.length){
+    // v410 : quartier + ville seulement — un premier element compose (ex. « Vieux Marocain-Cité Andalouse ») est reduit a sa premiere partie
+    if(picked[0].includes('-')){
+      const head=picked[0].split('-')[0].trim();
+      if(head.length>=4) picked[0]=head;
+    }
+    return picked.join(', ');
+  }
+  return parts[0];
 }
 let audioCtxShared=null;
 function unlockAudio(){
@@ -523,7 +531,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=408" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=410" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1731,7 +1739,7 @@ let _viewHistory=[], _viewFromPlus=false;
 function currentViewName(){ const v=document.querySelector('#panel .view.active'); return (v&&v.dataset.view)||'accueil'; }
 function goBackToPreviousMenu(){
   const cur=currentViewName();
-  if(_viewFromPlus){ _viewFromPlus=false; switchView('accueil',{skipHistory:true}); openModal('moreSheet'); return; }
+  if(_viewFromPlus){ _viewFromPlus=false; switchView('accueil',{skipHistory:true,clean:true}); openModal('moreSheet'); return; } // v409 : retour au menu Plus sur carte plein ecran par defaut
   while(_viewHistory.length){ const prev=_viewHistory.pop(); if(prev&&prev!==cur){ switchView(prev,{skipHistory:true}); return; } }
   switchView('accueil',{skipHistory:true});
 }

@@ -304,3 +304,13 @@ html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-
 }
 html body .close-blue-img{display:none!important}
 
+/* ================= v409 : demarrage en mode Carte plein ecran + fenetre Plus collee au menu ================= */
+@media (min-width:900px){
+  html body #moreSheet{display:flex!important; align-items:stretch!important; justify-content:flex-start!important; padding:0 0 0 88px!important}
+  html body #moreSheet .modal-card.more-card{width:min(352px,calc(100vw - 88px))!important; max-width:none!important; height:100%!important; max-height:100%!important; border-radius:0 28px 28px 0!important; margin:0!important}
+}
+@media (max-width:899px){
+  html body #moreSheet{display:flex!important; flex-direction:column!important; justify-content:flex-end!important; align-items:stretch!important; padding:0!important}
+  html body #moreSheet .modal-card.more-card{width:100%!important; max-width:100%!important; max-height:82dvh!important; border-radius:28px 28px 0 0!important; margin:0!important}
+}
+
