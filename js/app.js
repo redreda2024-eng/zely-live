@@ -553,7 +553,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=422" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=424" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5171,7 +5171,19 @@ function agEventCreatorName(ev){
   if(!ev) return '';
   if(ev.createdByName) return ev.createdByName;
   const m=MEMBERS.find(x=>x.serverId&&x.serverId===ev.createdBy);
-  return m?(m.name||m.fn||'Membre'):'Membre';
+  if(m) return m.name||m.fn||'Membre';
+  if(ev.createdBy && (ev.createdBy===state.myAccountId || (MEMBERS[0]&&MEMBERS[0].serverId===ev.createdBy))) return MEMBERS[0].name||MEMBERS[0].fn||'Vous';
+  return 'Membre';
+}
+// v423 : infos du createur (nom, avatar, couleur) pour la mise en valeur
+function agCreatorInfo(ev){
+  const name=agEventCreatorName(ev)||'Membre';
+  let m=null;
+  if(ev&&ev.createdBy){
+    m=MEMBERS.find(x=>x.serverId&&x.serverId===ev.createdBy)||null;
+    if(!m && (ev.createdBy===state.myAccountId || (MEMBERS[0]&&MEMBERS[0].serverId===ev.createdBy))) m=MEMBERS[0];
+  }
+  return { name, photo:(m&&m.photo)||null, color:(m&&m.color)||'#0E7C66', initial:String(name).trim().charAt(0).toUpperCase()||'M' };
 }
 function agCanEditEvent(ev){
   if(!authToken) return true;
@@ -5306,7 +5318,7 @@ function openAgendaEventModal(dateKey, ev){
   if(cEl){ cEl.classList.add('hidden'); cEl.textContent=''; }
   const chEl=$('#agEventCreatorHead');
   if(chEl){
-    if(ev){ chEl.textContent='Événement créé par '+agEventCreatorName(ev); chEl.classList.remove('hidden'); }
+    if(ev){ const ci=agCreatorInfo(ev); chEl.innerHTML='<span class="ag-creator-av" style="--c:'+escHtml(ci.color)+'">'+(ci.photo?'<img src="'+escHtml(ci.photo)+'" alt="">':escHtml(ci.initial))+'</span><span class="ag-creator-txt">Créé par <strong>'+escHtml(ci.name)+'</strong></span>'; chEl.classList.remove('hidden'); }
     else { chEl.classList.add('hidden'); chEl.textContent=''; }
   }
   const err=$('#agEventError'); if(err){ err.textContent=''; err.style.display='none'; }

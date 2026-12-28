@@ -419,3 +419,16 @@ html body #placeList .place-card .switch input:checked + .track::after{transform
 html body #placeList .place-card .place-nav-btn{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;flex:0 0 30px!important;border-radius:50%!important}
 html body #placeList .place-card .place-nav-btn svg{width:15px!important;height:15px!important}
 html body #placeList .place-card h4{font-size:16px!important;padding-right:2px!important}
+
+/* ================= v423 : fenetre Evenement - X du haut retire, createur mis en valeur ================= */
+html body #agendaEventModal .ag-modal-head .me-close{display:none!important}
+html body #agendaEventModal .ag-modal-by{display:inline-flex!important;align-items:center!important;gap:8px!important;margin-top:6px!important;padding:4px 12px 4px 4px!important;border-radius:99px!important;background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.3)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:14px!important;font-weight:600!important;line-height:1.2!important;max-width:100%!important;white-space:normal!important;overflow:visible!important}
+html body #agendaEventModal .ag-modal-by.hidden{display:none!important}
+html body #agendaEventModal .ag-modal-by .ag-creator-av{width:28px!important;height:28px!important;min-width:28px!important;border-radius:50%!important;overflow:hidden!important;display:grid!important;place-items:center!important;background:var(--c,#2448D8)!important;color:#FFFFFF!important;font-size:13px!important;font-weight:800!important;flex:0 0 28px!important;border:2px solid #FFFFFF!important;box-sizing:border-box!important}
+html body #agendaEventModal .ag-modal-by .ag-creator-av img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;display:block!important}
+html body #agendaEventModal .ag-modal-by .ag-creator-txt{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html body #agendaEventModal .ag-modal-by strong{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-weight:800!important}
+html body .ag-modal-head .ag-modal-titles{min-width:0!important;flex:1!important}
+
+/* ================= v424 : puce createur compacte (largeur du contenu) ================= */
+html body #agendaEventModal .ag-modal-by{align-self:flex-start!important;width:fit-content!important;max-width:100%!important}

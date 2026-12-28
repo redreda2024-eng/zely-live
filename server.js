@@ -957,10 +957,10 @@ DB.places[me.circleId]=deduped; saveDB();
     }
     /* Agenda familial : evenements par cercle, visibles par tous ou par membres choisis. */
     if(req.method==='GET' && route==='/api/events'){
-      const nameOf=id=>{ const a=(DB.accounts||[]).find(x=>x.id===id); return a?([a.prenom,a.nom].filter(Boolean).join(' ')||'Membre'):'Membre'; };
+      const nameOf=id=>{ const a=(DB.accounts||[]).find(x=>x.id===id); if(a) return [a.prenom,a.nom].filter(Boolean).join(' ')||'Membre'; const m=(DB.messages||[]).find(x=>x.accountId===id&&x.name); return m?m.name:'Membre'; }; // v423 : createur retrouve via ses messages si compte supprime
       const list=(DB.events||[]).filter(e=>e.circleId===me.circleId &&
         (e.visibleTo==='all' || e.createdBy===me.id || (Array.isArray(e.visibleTo)&&e.visibleTo.includes(me.id))))
-        .map(e=>({...e, createdByName:nameOf(e.createdBy)}));
+        .map(e=>({...e, createdByName:(e.createdByName||nameOf(e.createdBy))}));
       list.sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
       return json(res,200,{events:list});
     }
