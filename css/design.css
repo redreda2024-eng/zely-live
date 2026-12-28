@@ -279,7 +279,7 @@ html body #quickMember #quickCall,html body #quickMember #quickMsg,html body #me
 html body #membersViewList .fam-btn.fam-msg{background:#E7FCE3!important; color:#008069!important; border-color:#008069!important}
 html body #placeMembersModal .pm-save{background:#008069!important; background-image:none!important; border-color:#008069!important}
 html body #quickMember #quickDetails,html body #quickMember #quickPos,html body #memberSheet #sheetDir,html body #memberSheet #sheetHist,html body #memberSheet #sheetDevice{color:#008069!important; border-color:#008069!important}
-html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x){
   width:52px!important; height:52px!important; min-width:52px!important; min-height:52px!important; flex:0 0 52px!important;
   aspect-ratio:1/1!important; border-radius:50%!important; padding:0!important; overflow:hidden!important;
   background:#FFFFFF!important; border:0!important; box-shadow:0 4px 14px rgba(0,128,105,.28)!important;
@@ -299,7 +299,7 @@ html body #quickMember button.q-close,html body #memberSheet .sheet-close,html b
   background:#FFFFFF!important; background-image:none!important; border:3px solid #008069!important;
   box-shadow:0 4px 14px rgba(0,128,105,.25)!important; color:#008069!important;
 }
-html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close])::before{
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x)::before{
   content:'\00D7'!important; font-size:32px!important; font-weight:900!important; color:#008069!important; line-height:1!important; transform:translateY(1px)!important;
 }
 html body .close-blue-img{display:none!important}
@@ -757,3 +757,188 @@ html body #moreSheet#moreSheet#moreSheet .more-txt small{font-size:13px!importan
 html body #moreSheet#moreSheet#moreSheet .more-arrow{flex:0 0 20px!important;width:20px!important;height:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#9AA7A0!important}
 html body #moreSheet#moreSheet#moreSheet .more-arrow svg{width:18px!important;height:18px!important;display:block!important}
 html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{margin-top:2px!important;flex:0 0 52px!important}
+
+/* ================= v435 : fin des emojis, croix parfaitement centrees, fiche membre lisible, Famille sans bleu ================= */
+/* 1. Icones fines uniques (sprite SVG) */
+html body .ui-sprite{position:absolute!important;width:0!important;height:0!important;overflow:hidden!important}
+html body .ui-ic{width:1.12em!important;height:1.12em!important;display:inline-block!important;vertical-align:-.2em!important;flex:0 0 auto!important;fill:none!important;stroke:currentColor!important;overflow:visible!important}
+html body button .ui-ic,html body .primary-btn .ui-ic,html body .ghost-btn .ui-ic{margin-right:6px!important;vertical-align:-.18em!important}
+html body .field-label .ui-ic,html body .ag-field>span .ui-ic{color:#008069!important;margin-right:6px!important}
+html body .alert-ic .ui-ic{width:22px!important;height:22px!important;color:#008069!important;margin:0!important}
+/* 2. Boutons fermer : croix SVG parfaitement centree, anneau vert, jamais bleu */
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x){
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+  padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border-radius:50%!important;border:2px solid #008069!important;
+  background-color:#FFFFFF!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:19px 19px!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;line-height:1!important;
+  box-shadow:0 4px 12px rgba(17,27,33,.14)!important;overflow:hidden!important;
+}
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x)::before,
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x)::after{display:none!important;content:none!important}
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x) .close-blue-img{display:none!important}
+html body #memberSheet .sheet-close,html body #quickMember button.q-close{position:absolute!important;top:14px!important;right:14px!important;z-index:40!important}
+/* 3. Fiche membre : lisible, aeree, sans bleu */
+html body #memberSheet{
+  z-index:1700!important;
+  background:#FFFFFF!important;background-image:none!important;border:1px solid #E2EAE6!important;border-radius:24px!important;
+  box-shadow:0 22px 60px rgba(17,27,33,.20)!important;padding:20px!important;width:388px!important;max-width:calc(100% - 24px)!important;
+}
+html body #memberSheet .sheet-head{align-items:flex-start!important;gap:13px!important;padding-right:54px!important}
+html body #memberSheet .sheet-avatar{width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;flex:0 0 52px!important;border-radius:50%!important;box-shadow:0 0 0 2px #E7FCE3!important;font-size:19px!important}
+html body #memberSheet .sheet-head h3{font-size:21px!important;font-weight:800!important;color:#111B21!important;letter-spacing:-.01em!important;line-height:1.25!important;margin:0 0 3px!important;white-space:normal!important}
+html body #memberSheet .sheet-head p{font-size:14.5px!important;font-weight:500!important;color:#667781!important;line-height:1.4!important;margin:0!important;white-space:normal!important}
+html body #memberSheet .sheet-battery{
+  margin-left:auto!important;flex:0 0 auto!important;display:inline-flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;
+  background:#E7FCE3!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1px solid #CFE6DC!important;border-radius:14px!important;
+  padding:7px 10px!important;min-width:58px!important;font-size:13.5px!important;font-weight:800!important;line-height:1.15!important;white-space:nowrap!important;text-align:center!important;box-sizing:border-box!important;
+}
+html body #memberSheet .sheet-battery .ui-ic{width:15px!important;height:15px!important;display:block!important;margin:0 0 1px!important;color:#008069!important}
+html body #memberSheet .sheet-battery b{font-size:14px!important;font-weight:800!important;line-height:1.1!important;color:#008069!important}
+html body #memberSheet .sheet-battery small{font-size:10px!important;font-weight:700!important;letter-spacing:.04em!important;text-transform:uppercase!important;line-height:1.1!important;color:#3B7A68!important}
+html body #memberSheet .sheet-battery.low{background:#FDECEC!important;border-color:#F3C4C4!important;color:#C81E1E!important;-webkit-text-fill-color:#C81E1E!important}
+html body #memberSheet .sheet-battery.low b,html body #memberSheet .sheet-battery.low small,html body #memberSheet .sheet-battery.low .ui-ic{color:#C81E1E!important}
+html body #memberSheet .sheet-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin:16px 0 12px!important}
+html body #memberSheet .sheet-grid div{
+  background:#F7FAF9!important;background-image:none!important;border:1px solid #E4EBE7!important;border-radius:14px!important;
+  padding:11px 13px!important;min-height:66px!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:center!important;text-align:left!important;color:#111B21!important;
+}
+html body #memberSheet .sheet-grid span{display:block!important;font-size:12.5px!important;font-weight:600!important;color:#667781!important;line-height:1.3!important;margin:0 0 3px!important}
+html body #memberSheet .sheet-grid strong{display:block!important;font-size:17px!important;font-weight:800!important;color:#111B21!important;line-height:1.3!important;white-space:normal!important}
+html body #memberSheet .sheet-addr{
+  display:flex!important;align-items:flex-start!important;gap:8px!important;
+  background:#F7FAF9!important;border:1px solid #E4EBE7!important;border-radius:14px!important;padding:11px 13px!important;margin:0 0 14px!important;
+  font-size:14.5px!important;font-weight:600!important;color:#3B4A4A!important;line-height:1.4!important;white-space:normal!important;
+}
+html body #memberSheet .sheet-addr .ui-ic{width:18px!important;height:18px!important;margin:1px 0 0!important;color:#008069!important;flex:0 0 18px!important}
+html body #memberSheet .sheet-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+html body #memberSheet .sheet-actions button{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  min-height:52px!important;padding:8px 10px!important;border-radius:14px!important;font-size:16px!important;font-weight:700!important;line-height:1.2!important;
+  box-shadow:none!important;white-space:normal!important;text-align:center!important;
+}
+html body #memberSheet .sheet-actions button .ui-ic,html body #memberSheet .sheet-actions button svg{width:20px!important;height:20px!important;margin:0!important;flex:0 0 20px!important}
+html body #memberSheet .sheet-actions #sheetCall,html body #memberSheet .sheet-actions #sheetMsg{background:#008069!important;background-image:none!important;border:1.5px solid #008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-weight:800!important;box-shadow:0 4px 12px rgba(0,128,105,.2)!important}
+html body #memberSheet .sheet-actions #sheetDir,html body #memberSheet .sheet-actions #sheetHist{background:#FFFFFF!important;background-image:none!important;border:1.5px solid #CFE6DC!important;color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body #memberSheet .sheet-actions #sheetCall:hover,html body #memberSheet .sheet-actions #sheetMsg:hover{background:#006F5C!important;border-color:#006F5C!important}
+html body #memberSheet .sheet-actions #sheetDir:hover,html body #memberSheet .sheet-actions #sheetHist:hover{background:#F1F8F4!important;border-color:#008069!important}
+html body #memberSheet .sheet-actions #sheetDevice{
+  grid-column:1 / -1!important;width:100%!important;min-height:48px!important;background:#F7FAF9!important;background-image:none!important;
+  border:1px solid #E4EBE7!important;color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important;font-size:14px!important;font-weight:600!important;gap:8px!important;
+}
+html body #memberSheet .sheet-actions #sheetDevice:hover{background:#F1F8F4!important;border-color:#BFE3D3!important;color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body #memberSheet .sheet-actions #sheetDevice .ui-ic{color:#008069!important}
+/* Carte rapide : meme soin */
+html body #quickMember{border-radius:24px!important;border:1px solid #E2EAE6!important;box-shadow:0 22px 60px rgba(17,27,33,.20)!important}
+html body #quickMember .q-batt,html body .sheet-battery{background:#E7FCE3!important;background-image:none!important;color:#008069!important;border:1px solid #CFE6DC!important;box-shadow:none!important}
+html body #quickMember .q-batt.low,html body .sheet-battery.low{background:#FDECEC!important;color:#C81E1E!important;border-color:#F3C4C4!important}
+html body #quickMember .q-addr{display:flex!important;align-items:flex-start!important;gap:6px!important;color:#3B4A4A!important;font-size:14.5px!important;font-weight:600!important;line-height:1.4!important}
+html body #quickMember .q-addr .ui-ic{width:17px!important;height:17px!important;margin:1px 0 0!important;color:#008069!important;flex:0 0 17px!important}
+/* 4. Page Famille : plus de point bleu, accents verts, lignes plus lisibles */
+html body #app #panel .view[data-view="membres"]{background:#FFFFFF!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body #app #panel .view[data-view="membres"] .fam-head{padding:18px 16px 12px!important;gap:9px!important}
+html body #app #panel .view[data-view="membres"] .fam-head h2{color:#111B21!important;font-size:25px!important;font-weight:800!important;letter-spacing:-.02em!important}
+html body .view[data-view="membres"] .fam-dot{display:none!important}
+html body .view[data-view="membres"] .fam-count{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:28px!important;height:26px!important;padding:0 9px!important;border-radius:99px!important;
+  background:#E7FCE3!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;
+  border:1px solid #CFE6DC!important;font-size:13.5px!important;font-weight:800!important;line-height:1!important;box-shadow:none!important;
+}
+html body .view[data-view="membres"] .fam-add{
+  margin-left:auto!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;
+  background:#008069!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:0!important;font-size:25px!important;font-weight:600!important;line-height:1!important;
+  box-shadow:0 4px 12px rgba(0,128,105,.22)!important;
+}
+html body #app #panel .view[data-view="membres"] .hint{color:#667781!important;font-size:14.5px!important;line-height:1.45!important}
+html body #membersViewList{padding:2px 0 14px!important}
+html body #membersViewList .fam-row{padding:12px 16px!important;min-height:80px!important;gap:12px!important;border-bottom:1px solid #EEF2F0!important;background:#FFFFFF!important}
+html body #membersViewList .fam-row:last-child{border-bottom:0!important}
+html body #membersViewList .fam-row.selected{background:#F1F8F4!important}
+html body #membersViewList .fam-row.selected::before{background:#008069!important;width:4px!important;top:10px!important;bottom:10px!important}
+html body #membersViewList .fam-av{box-shadow:0 0 0 2px #E7FCE3!important;border:0!important;background:#F7FAF9!important}
+html body #membersViewList .fam-name{font-size:17.5px!important;font-weight:800!important;color:#111B21!important;letter-spacing:-.01em!important}
+html body #membersViewList .fam-sub{font-size:13.5px!important;font-weight:500!important;color:#667781!important;line-height:1.35!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important}
+html body #membersViewList .fam-main,html body #membersViewList .fam-row>div:nth-child(2){min-width:0!important}
+html body #membersViewList .fam-side{max-width:44%!important;gap:5px!important}
+html body #membersViewList .fam-dist{font-size:13.5px!important;font-weight:700!important;color:#008069!important}
+html body #membersViewList .fam-batt-txt{font-size:13px!important;font-weight:700!important;color:#3B4A4A!important}
+html body #membersViewList .fam-row.low-batt .fam-batt-txt{color:#C81E1E!important}
+html body #membersViewList .fam-bar{width:66px!important;height:6px!important;background:#E8EEEA!important}
+html body #membersViewList .fam-bar i{background:#25D366!important}
+html body #membersViewList .fam-row.low-batt .fam-bar i{background:#C81E1E!important}
+html body #app #panel .view[data-view="membres"] .section-title{background:#E7FCE3!important;border:1px solid #CFE6DC!important;color:#008069!important}
+/* 5. Reactions : icones fines au lieu des emojis */
+html body #msgMenu .msg-emoji{display:flex!important;justify-content:space-between!important;gap:4px!important;background:#F0F7F4!important;border:1px solid #DCE9E2!important;border-radius:16px!important;padding:8px!important;margin-bottom:10px!important}
+html body #msgMenu .msg-emoji button{width:48px!important;height:48px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;background:transparent!important;color:#3B4A4A!important;font-size:0!important;line-height:1!important;box-shadow:none!important;transform:none!important}
+html body #msgMenu .msg-emoji button .ui-ic{width:24px!important;height:24px!important;margin:0!important}
+html body #msgMenu .msg-emoji button:hover{background:#E7FCE3!important;color:#008069!important}
+html body #msgMenu .msg-emoji button.active{background:#E7FCE3!important;color:#008069!important;box-shadow:inset 0 0 0 2px #008069!important}
+html body #chatBox .react-chip{display:inline-flex!important;align-items:center!important;gap:3px!important;background:#F0F7F4!important;border:1px solid #CFE6DC!important;color:#008069!important;border-radius:99px!important;padding:2px 7px 2px 5px!important;font-size:11px!important;font-weight:700!important;box-shadow:none!important}
+html body #chatBox .react-chip.mine{background:#E7FCE3!important;border-color:#008069!important}
+html body .react-chip .ui-ic{width:14px!important;height:14px!important;margin:0!important}
+html body .alert-item .react-btn{display:inline-flex!important;align-items:center!important;gap:6px!important;background:#FFFFFF!important;background-image:none!important;border:1px solid #CFE6DC!important;color:#008069!important;border-radius:99px!important;padding:6px 11px!important;font-size:13px!important;font-weight:700!important;margin-top:6px!important;box-shadow:none!important}
+html body .alert-item .react-btn .ui-ic{width:15px!important;height:15px!important;margin:0!important}
+html body .alert-item .react-btn.on{background:#E7FCE3!important;border-color:#008069!important;color:#008069!important}
+/* 6. Petits raccords d'icones */
+html body .place-type .ui-ic{width:18px!important;height:18px!important;margin-right:6px!important;vertical-align:-3px!important}
+html body #navVoiceBtn .ui-ic{width:17px!important;height:17px!important;margin-right:5px!important}
+html body #sheetDevice .ui-ic{align-self:center!important}
+/* La fiche membre passe devant : boussole et controles de carte masques tant qu'elle est ouverte */
+html body:has(#memberSheet:not(.hidden)) #mapCompass,html body:has(#memberSheet:not(.hidden)) #mapRotate,html body:has(#memberSheet:not(.hidden)) #mapwrap .leaflet-control-zoom,html body:has(#memberSheet:not(.hidden)) #mapwrap .map-controls{display:none!important}
+/* Croix du menu Plus : meme cercle propre, X SVG parfaitement centre */
+html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+  padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border-radius:50%!important;border:2px solid #008069!important;position:relative!important;overflow:hidden!important;
+  background-color:#FFFFFF!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:19px 19px!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;line-height:1!important;
+  box-shadow:0 4px 12px rgba(17,27,33,.14)!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn::before,html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn::after{display:none!important;content:none!important}
+html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn .close-blue-img{display:none!important}
+/* Alertes : texte toujours dans la carte, jamais coupe */
+html body #alertList .alert-item{overflow:hidden!important;box-sizing:border-box!important}
+html body #alertList .alert-item>div:nth-child(2){min-width:0!important;flex:1 1 auto!important;max-width:100%!important}
+html body #alertList .alert-item strong,html body #alertList .alert-item p{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+html body #alertList .alert-item .react-btn{align-self:flex-start!important}
+/* Croix des Reglages : meme cercle propre, X SVG centre (meme sur en-tete vert) */
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close{
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+  padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border-radius:50%!important;border:2px solid #008069!important;position:relative!important;overflow:hidden!important;margin-left:auto!important;
+  background-color:#FFFFFF!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:19px 19px!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;line-height:1!important;
+  box-shadow:0 4px 12px rgba(17,27,33,.14)!important;
+}
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close::before,html body #settingsModal#settingsModal .modal-card .zset-head .zset-close::after{display:none!important;content:none!important}
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close .close-blue-img{display:none!important}
+/* Titres de listes : plus aucun point bleu decoratif, compteurs aux couleurs de la marque */
+html body #app #panel .section-title::before{display:none!important;content:none!important}
+html body #app #panel .view .section-title{color:#008069!important}
+html body #app #panel .view .section-title .count{background:#E7FCE3!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1px solid #CFE6DC!important;box-shadow:none!important}
+/* 7. Fiche membre sur telephone : jamais coupee, compacte et defilable si besoin */
+@media (max-width:900px){
+  html body #memberSheet{top:calc(env(safe-area-inset-top, 0px) + 66px)!important;bottom:auto!important;left:10px!important;right:10px!important;width:auto!important;max-width:none!important;max-height:calc(100% - env(safe-area-inset-top, 0px) - 82px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:10px 14px 12px!important}
+  html body #memberSheet .sheet-avatar{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important;font-size:17px!important}
+  html body #memberSheet .sheet-head h3{font-size:19.5px!important}
+  html body #memberSheet .sheet-head p{font-size:13.5px!important}
+  html body #memberSheet .sheet-battery{padding:5px 8px!important;min-width:54px!important}
+  html body #memberSheet .sheet-grid{gap:8px!important;margin:9px 0 7px!important}
+  html body #memberSheet .sheet-grid div{min-height:58px!important;padding:8px 11px!important}
+  html body #memberSheet .sheet-addr{padding:8px 11px!important;margin-bottom:9px!important;font-size:14px!important}
+  html body #memberSheet .sheet-actions{gap:8px!important}
+  html body #memberSheet .sheet-actions button{min-height:46px!important;font-size:15.5px!important}
+  html body #memberSheet .sheet-actions #sheetDevice{min-height:42px!important}
+}
+@media (max-width:900px) and (max-height:700px){
+  html body #memberSheet .sheet-grid div{min-height:52px!important}
+  html body #memberSheet .sheet-actions button{min-height:42px!important}
+  html body #memberSheet .sheet-actions #sheetDevice{min-height:38px!important}
+}

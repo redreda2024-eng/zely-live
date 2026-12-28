@@ -9,6 +9,11 @@ const APP_VERSION = (document.currentScript && (String(document.currentScript.sr
 document.addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('mpVersion'); if(el&&APP_VERSION) el.textContent='Zely Live v'+APP_VERSION; const bv=document.getElementById('brandVersion'); if(bv&&APP_VERSION) bv.textContent='v'+APP_VERSION; const av=document.getElementById('alwaysVersion'); if(av&&APP_VERSION) av.textContent='v'+APP_VERSION; });
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+/* v435 : icones fines uniques (sprite SVG inline) et reactions sans emoji visible */
+function uiIcon(name, cls){ return '<svg class="ui-ic'+(cls?' '+cls:'')+'" aria-hidden="true" focusable="false"><use href="#zi-'+name+'"></use></svg>'; }
+const REACTION_ICONS = { '\u2764\uFE0F':'heart', '\uD83D\uDC4D':'thumbs-up', '\uD83D\uDE02':'laugh', '\uD83D\uDE2E':'surprised', '\uD83D\uDE22':'sad', '\uD83D\uDE4F':'hands' };
+function reactionIcon(v){ v=String(v||''); const k=Object.keys(REACTION_ICONS).find(x=>v===x||v===x.replace('\uFE0F','')); return uiIcon(k?REACTION_ICONS[k]:'heart'); }
+function cleanUiText(s){ return String(s==null?'':s).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu,'').replace(/\s{2,}/g,' ').trim(); }
 const ACCEL = 12; // simulation accélérée : 1 s réelle = 12 s simulées
 
 /* Mise à jour automatique : à CHAQUE démarrage, puis toutes les 2 min et au retour dans l'app.
@@ -26,7 +31,7 @@ function zelyReloadForUpdate(nv){
     if(prev.split('@')[0]===String(nv) && (Date.now()-prevT)<60000) return false;
     sessionStorage.setItem('zely_reload_v',String(nv)+'@'+Date.now());
   }catch(e){}
-  try{ toast('🔄 Mise à jour','Nouvelle version, chargement…'); }catch(e){}
+  try{ toast('Mise à jour','Nouvelle version, chargement…'); }catch(e){}
   try{
     const url=new URL(location.href);
     url.searchParams.set('_u',String(nv)); // navigation fraîche : index.html + fichiers ?v=… neufs
@@ -90,12 +95,12 @@ setInterval(()=>{ if(_zelyUpdPending && !zelyNavActive()) zelyCheckUpdate(); }, 
 
 /* ---------------- Données ---------------- */
 const POIS = {
-  maison: { name:'Maison', icon:'⌂', lat:33.5731, lng:-7.5898, addr:'12 Rue des Lilas, Casablanca' },
-  ecole:  { name:'École',  icon:'🎓', lat:33.5656, lng:-7.5800, addr:'8 Avenue des Écoles, Casablanca' },
-  travail:{ name:'Bureau', icon:'💼', lat:33.5920, lng:-7.6200, addr:'24 Boulevard Zerktouni, Casablanca' },
-  parc:   { name:'Parc',   icon:'🌳', lat:33.5895, lng:-7.6200, addr:'Parc de la Ligue Arabe, Casablanca' },
-  gare:   { name:'Gare',   icon:'🚉', lat:33.6035, lng:-7.5916, addr:'Gare Casa-Voyageurs, Casablanca' },
-  mamie:  { name:'Chez Mamie', icon:'♡', lat:33.5880, lng:-7.6700, addr:'Boulevard de la Corniche, Aïn Diab, Casablanca' },
+  maison: { name:'Maison', icon:'home', lat:33.5731, lng:-7.5898, addr:'12 Rue des Lilas, Casablanca' },
+  ecole:  { name:'École',  icon:'school', lat:33.5656, lng:-7.5800, addr:'8 Avenue des Écoles, Casablanca' },
+  travail:{ name:'Bureau', icon:'work', lat:33.5920, lng:-7.6200, addr:'24 Boulevard Zerktouni, Casablanca' },
+  parc:   { name:'Parc',   icon:'flag', lat:33.5895, lng:-7.6200, addr:'Parc de la Ligue Arabe, Casablanca' },
+  gare:   { name:'Gare',   icon:'pin', lat:33.6035, lng:-7.5916, addr:'Gare Casa-Voyageurs, Casablanca' },
+  mamie:  { name:'Chez Mamie', icon:'heart', lat:33.5880, lng:-7.6700, addr:'Boulevard de la Corniche, Aïn Diab, Casablanca' },
 };
 function route(...keys){ return keys.map(k => POIS[k]); }
 
@@ -348,7 +353,7 @@ function pinIcon(m, opts={}){
     html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
-  html:`<div class="pin-obj" title="${o.name}">${o.icon}</div>` }); }
+  html:`<div class="pin-obj" title="${o.name}">${uiIcon('tag')}</div>` }); }
 /* Trackers cartes BLE (Find Hub / Find My) : alimentés par le pont externe (voir TRACKERS.md).
    OBJECTS est le tableau déjà rendu sur la carte (syncMarkers) et dans la liste d'objets. */
 function syncServerTrackers(list){
@@ -358,7 +363,7 @@ function syncServerTrackers(list){
     const pos=t.position?{lat:t.position.lat,lng:t.position.lng}:null;
     let o=OBJECTS.find(x=>x.id===t.id);
     if(!o){
-      o={ id:t.id, serverTracker:true, name:t.name, icon:t.icon||'🎒', kind:t.kind||'Carte tracker',
+      o={ id:t.id, serverTracker:true, name:t.name, icon:t.icon||'tag', kind:t.kind||'Carte tracker',
         provider:t.provider||'google-findhub', color:'#7c3aed', battery:t.position?t.position.battery:null,
         pos:pos||{lat:POIS.maison.lat,lng:POIS.maison.lng}, hasPos:!!pos, paused:true, itinerary:route('maison','maison'), startKey:'maison', history:[] };
       OBJECTS.push(o);
@@ -461,7 +466,7 @@ function updateSysNotifStatus(){
   const el=$('#sysNotifStatus'); if(!el) return;
   if(!('Notification' in window)){ el.textContent='Notifications système non prises en charge par ce navigateur.'; return; }
   el.textContent = Notification.permission==='granted'
-    ? 'Notifications du téléphone activées ✓ — les alertes importantes apparaîtront en haut de l’écran, même en arrière-plan.'
+    ? 'Notifications du téléphone activées — les alertes importantes apparaîtront en haut de l’écran, même en arrière-plan.'
     : Notification.permission==='denied'
       ? 'Notifications refusées — autorisez-les dans les réglages du navigateur pour recevoir les alertes hors app.'
       : 'Non activées — touchez le bouton ci-dessus pour autoriser.';
@@ -471,7 +476,7 @@ function updateSysNotifStatus(){
       try{
         const sub=await reg.pushManager.getSubscription();
         const base=el.textContent.replace(/ · Push.*$/,'');
-        el.textContent=base+' · Push : '+(sub?'abonné ✓':'non abonné ✗');
+        el.textContent=base+' · Push : '+(sub?'abonné ':'non abonné ');
       }catch(e){}
     }).catch(()=>{});
   }
@@ -481,7 +486,7 @@ function showMsgBanner(name,text,key){
   const el=$('#msgBanner'); if(!el) return;
   _msgBannerData={name:name||'Message',text:String(text||''),key:key||'all'};
   const t=$('#msgBannerTitle'), b=$('#msgBannerText');
-  if(t) t.textContent='💬 '+(name||'Message');
+  if(t) t.textContent=''+(name||'Message');
   if(b) b.textContent=String(text||'');
   el.classList.remove('hidden');
   if(_msgBannerTimer) clearTimeout(_msgBannerTimer);
@@ -525,7 +530,7 @@ if('serviceWorker' in navigator){
     window._lastPushBanner={sig:(title+'|'+(d.body||'')).toLowerCase(),t:Date.now()};
     messageBeep();
     showMsgBanner(title,d.body||'',key);
-    toast('💬 '+title, String(d.body||'').slice(0,90));
+    toast(''+title, String(d.body||'').slice(0,90));
   });
 }
 const _recentSysNotifs={};
@@ -553,7 +558,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=434" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=435" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -571,26 +576,26 @@ async function enablePushFromGesture(){
   updateSysNotifStatus(); updateNotifPrompt();
   if(p!=='granted'){
     restore();
-    const st=$('#sysNotifStatus'); if(st) st.textContent='Notifications bloquées ✗ — dans Chrome : icône cadenas à gauche de l’adresse → Autorisations → Notifications → Autoriser.';
-    toast('🔔 Notifications bloquées', p==='denied'?'Ouvrez les paramètres du site (cadenas dans la barre d’adresse) → Notifications → Autoriser.':'Autorisation non accordée. Réessayez et choisissez « Autoriser ».');
+    const st=$('#sysNotifStatus'); if(st) st.textContent='Notifications bloquées — dans Chrome : icône cadenas à gauche de l’adresse → Autorisations → Notifications → Autoriser.';
+    toast('Notifications bloquées', p==='denied'?'Ouvrez les paramètres du site (cadenas dans la barre d’adresse) → Notifications → Autoriser.':'Autorisation non accordée. Réessayez et choisissez « Autoriser ».');
     return false;
   }
   setBtn('⏳ Abonnement push…');
   const res=await subscribePush();
   if(!res||!res.ok){
     restore();
-    toast('⚠️ Abonnement push impossible', (res&&res.error&&res.error!=='permission')?res.error:'Vérifiez la connexion Internet puis réessayez.');
+    toast('Abonnement push impossible', (res&&res.error&&res.error!=='permission')?res.error:'Vérifiez la connexion Internet puis réessayez.');
     return false;
   }
   setBtn('⏳ Notification de test…');
   try{
     const reg=await navigator.serviceWorker.ready;
     await reg.showNotification('Zely Live — notifications activées',{body:'Vous recevrez ici les messages et alertes de votre famille.',icon:'/zely-icon-192.png',badge:'/zely-icon-192.png',tag:'zely-test-'+Date.now(),vibrate:[250,120,250],renotify:true,silent:false,data:{url:'/'}});
-  }catch(e){ toast('⚠️ Affichage test impossible', e.message||'Notification refusée par le système.'); }
+  }catch(e){ toast('Affichage test impossible', e.message||'Notification refusée par le système.'); }
   try{ localStorage.removeItem('zely_notif_dismiss'); }catch(e){}
   restore();
-  const st=$('#sysNotifStatus'); if(st) st.textContent='Notifications activées ✓ · Push : abonné ✓ — vous recevrez les messages et alertes.';
-  toast('🔔 Notifications activées','Vous recevrez les messages et alertes sur ce téléphone.');
+  const st=$('#sysNotifStatus'); if(st) st.textContent='Notifications activées · Push : abonné — vous recevrez les messages et alertes.';
+  toast('Notifications activées','Vous recevrez les messages et alertes sur ce téléphone.');
   return true;
 }
 function updateNotifPrompt(){
@@ -640,8 +645,8 @@ $('#btnPushTest').onclick=async()=>{
   showMsgBanner('Test bannière','Ceci est une bannière de test Zely Live');
   try{
     const r=await apiFetch('/api/push/test','POST',{});
-    toast('📨 Test push', 'Envoyé à '+r.sent+' appareil(s) · '+(r.results||[]).join(', '));
-  }catch(e){ toast('📨 Test push', e.message||'Échec de l’envoi push.'); }
+    toast('Test push', 'Envoyé à '+r.sent+' appareil(s) · '+(r.results||[]).join(', '));
+  }catch(e){ toast('Test push', e.message||'Échec de l’envoi push.'); }
 };
 // Android : demande l'autorisation au premier toucher dans l'app (geste utilisateur obligatoire)
 let _notifFirstTouch=false;
@@ -673,11 +678,11 @@ function checkPlaces(){
       if(inside && !was){
         insidePlace[key]=true;
         const label = m.id==='vous' ? 'Vous êtes arrivé' : `${m.fn} est arrivé`;
-        if(p.arrive && state.settings.arriveAlerts){ addAlert('place', `${label} à ${p.name}`, `${m.fn} · à ${fmtDist(dist)} du lieu · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`); toast(`📍 ${label} à ${p.name}`, `${p.name} · à ${fmtDist(dist)} du lieu`,'place'); beep(990); }
+        if(p.arrive && state.settings.arriveAlerts){ addAlert('place', `${label} à ${p.name}`, `${m.fn} · à ${fmtDist(dist)} du lieu · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`); toast(`${label} à ${p.name}`, `${p.name} · à ${fmtDist(dist)} du lieu`,'place'); beep(990); }
       } else if(!inside && was){
         insidePlace[key]=false;
         const label = m.id==='vous' ? 'Vous avez quitté' : `${m.fn} a quitté`;
-        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} · quitté à ${nowLabel()} · à ${fmtDist(dist)} du lieu (rayon ${fmtRadius(p.radius)})`); toast(`🚪 ${label} ${p.name}`, `${p.name} · quitté à ${nowLabel()} · à ${fmtDist(dist)} du lieu`,'place'); beep(740); }
+        if(p.leave && state.settings.leaveAlerts){ addAlert('leave', `${label} ${p.name}`, `${m.fn} · quitté à ${nowLabel()} · à ${fmtDist(dist)} du lieu (rayon ${fmtRadius(p.radius)})`); toast(`${label} ${p.name}`, `${p.name} · quitté à ${nowLabel()} · à ${fmtDist(dist)} du lieu`,'place'); beep(740); }
       }
     });
   });
@@ -691,7 +696,7 @@ function checkBattery(){
       // on la marque comme traitee sans renvoyer de notification a chaque ouverture.
       if(Date.now()-APP_BOOT_AT>30000){
         addAlert('battery', `Batterie faible : ${m.fn} (${m.battery}%)`, `Pensez à prévenir ${m.fn} avant qu’il ne s’éteigne.`);
-        toast(`🔋 Batterie faible`, `${m.fn} est à ${m.battery}%`);
+        toast(`Batterie faible`, `${m.fn} est à ${m.battery}%`);
       }
     }
     if(m.battery!=null && m.battery>25) lowBattSent[m.id]=false;
@@ -706,7 +711,7 @@ function setOffline(m, off, reason){
     const who = m.id==='vous' ? 'Votre téléphone est éteint' : `Téléphone éteint : ${m.fn}`;
     if(state.settings.phoneOffAlerts){
       addAlert('phoneoff', who, `Dernière position connue : ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}${reason?' · '+reason:''}. Aucune position reçue tant qu'il est éteint.`);
-      toast('📵 Téléphone éteint', `${m.fn} ne transmet plus sa position`, 'sos');
+      toast('Téléphone éteint', `${m.fn} ne transmet plus sa position`, 'sos');
       beep(520);
     }
   } else {
@@ -714,7 +719,7 @@ function setOffline(m, off, reason){
     if(m.battery<15) m.battery=15;
     if(state.settings.phoneOffAlerts){
       addAlert('phoneon', `${m.fn} est de nouveau joignable`, `Téléphone rallumé · ${addrFor(m.pos.lat,m.pos.lng)} · ${nowLabel()}`);
-      toast('📶 Téléphone rallumé', `${m.fn} transmet à nouveau sa position`, 'place');
+      toast('Téléphone rallumé', `${m.fn} transmet à nouveau sa position`, 'place');
       beep(1180);
     }
   }
@@ -734,7 +739,7 @@ function placeRadiusMeters(p){
 function normalizePlaceName(n){ return String(n||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''); }
 // Supprime les doublons de lieux portant le meme nom (ex. « Maison » et « maison »)
 function dedupePlaces(){
-  const score=p=>(p&&p.icon==='⌂'?1000:0)+((p&&Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p&&p.enabled!==false?1:0)+(p&&Number.isFinite(+p.radius)?Math.min(100,+p.radius)/1000:0);
+  const score=p=>(p&&(p.icon==='\u2302'||p.icon==='home'||p.icon==='\uD83C\uDFE0'?1000:0))+((p&&Array.isArray(p.memberIds)?p.memberIds.length:0)*10)+(p&&p.enabled!==false?1:0)+(p&&Number.isFinite(+p.radius)?Math.min(100,+p.radius)/1000:0);
   const best=new Map();
   places.forEach(p=>{ const k=normalizePlaceName(p&&p.name); if(!k) return; const b=best.get(k); if(!b||score(p)>score(b)||(score(p)===score(b)&&String(p.id)>String(b.id))) best.set(k,p); });
   const out=[]; const used=new Set();
@@ -821,11 +826,11 @@ function checkPerimeter(){
     if(inside===was) return;
     perimeterInside[m.id]=inside;
     if(!inside){
-      addAlert('perimeter', `🚧 ${m.fn} est sorti de la zone d’alerte`, `À ${fmtDist(d)} de ${c.name} — limite choisie : ${fmtDist(lim)} · ${nowLabel()}`);
-      toast('🚧 Alerte de départ', `${m.fn} · ${fmtDist(d)} de ${c.name}`, 'sos'); beep(620);
+      addAlert('perimeter', `${m.fn} est sorti de la zone d’alerte`, `À ${fmtDist(d)} de ${c.name} — limite choisie : ${fmtDist(lim)} · ${nowLabel()}`);
+      toast('Alerte de départ', `${m.fn} · ${fmtDist(d)} de ${c.name}`, 'sos'); beep(620);
     } else {
-      addAlert('perimeter', `📍 ${m.fn} est de retour dans la zone`, `${c.name} · ${fmtDist(d)} de ${c.name} (limite ${fmtDist(lim)}) · ${nowLabel()}`);
-      toast('📍 De retour dans la zone', `${m.fn} · ${c.name}`, 'place'); beep(990);
+      addAlert('perimeter', `${m.fn} est de retour dans la zone`, `${c.name} · ${fmtDist(d)} de ${c.name} (limite ${fmtDist(lim)}) · ${nowLabel()}`);
+      toast('De retour dans la zone', `${m.fn} · ${c.name}`, 'place'); beep(990);
     }
   });
 }
@@ -846,7 +851,7 @@ function checkDrivingEvents(m){
     if(prevSpeed-spd>=30&&spd>=10&&!(st._cdBrake&&now-st._cdBrake<60000)){
       st.brakes=(st.brakes||0)+1; st._cdBrake=now;
       addAlert('drive', `Freinage brusque de ${m.fn}`, `Vitesse avant freinage : ~${Math.round(prevSpeed)} km/h · ${nowLabel()}`);
-      toast('🛑 Freinage brusque', `${m.fn} · route détectée`);
+      toast('Freinage brusque', `${m.fn} · route détectée`);
     }
     if(spd-prevSpeed>=30&&!(st._cdAccel&&now-st._cdAccel<60000)){
       st.accel=(st.accel||0)+1; st._cdAccel=now;
@@ -877,7 +882,7 @@ function posAgeText(m){
   return 'il y a '+Math.round(age/60*10)/10+' h';
 }
 function statusText(m){
-  if(m.posUnknown) return '📍 Position inconnue — pas encore de signal';
+  if(m.posUnknown) return 'Position inconnue — pas encore de signal';
   if(m.real){
     const age=posAgeMin(m);
     const stale=age!=null&&age>15;
@@ -928,10 +933,10 @@ function renderMembers(){
     const d=document.createElement('button'); d.className='member-card';
     const batt=(o.battery==null||o.battery===undefined)?null:o.battery;
     const ageTxt=o.updatedAt?(' · il y a '+Math.max(0,Math.round((Date.now()-o.updatedAt)/60000))+' min'):'';
-    d.innerHTML=`<div class="m-avatar" style="--c:${o.color};font-size:22px">${o.icon}</div>
+    d.innerHTML=`<div class="m-avatar" style="--c:${o.color};font-size:22px">${uiIcon('tag')}</div>
       <div class="m-main"><div class="m-name">${escHtml(o.name)}</div><div class="m-status">${escHtml(o.kind)} · ${o.serverTracker?(o.hasPos?('vu '+addrFor(o.pos.lat,o.pos.lng)+ageTxt):'aucune position pour le moment'):addrFor(o.pos.lat,o.pos.lng)}</div></div>
       <div class="m-meta">${batt==null?'<span>batterie n.d.</span>':`<span class="batt-bar"><i class="${battClass(batt)}" style="width:${batt}%"></i></span><span>${batt}%</span>`}</div>`;
-    d.onclick=()=>{ if(!o.hasPos && o.serverTracker){ toast(o.icon+' '+o.name,'Aucune position reçue pour le moment.'); return; } map.flyTo([o.pos.lat,o.pos.lng],15); toast(o.icon+' '+o.name, addrFor(o.pos.lat,o.pos.lng)+(batt==null?'':' · batterie '+batt+'%')); };
+    d.onclick=()=>{ if(!o.hasPos && o.serverTracker){ toast(o.name,'Aucune position reçue pour le moment.'); return; } map.flyTo([o.pos.lat,o.pos.lng],15); toast(o.name, addrFor(o.pos.lat,o.pos.lng)+(batt==null?'':' · batterie '+batt+'%')); };
     ol.appendChild(d);
   });
   const ob=$('#objectsBlock'); if(ob) ob.classList.toggle('hidden', !OBJECTS.length && !isParentLike());
@@ -952,13 +957,15 @@ function renderRail(){
 }
 function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* Icônes minimalistes des lieux (maison / éducation / business), style « Menu de navigation minimaliste » */
-const PLACE_SVGS={
-  '⌂':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v8.8h4.9v-5.6h3v5.6h4.9V11H21z" fill="currentColor"/></svg>',
-  '🎓':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5z" fill="currentColor"/><path d="M6.5 11.6V16c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.4L12 14z" fill="currentColor"/><path d="M20 10v4.6" stroke="#0aa877" stroke-width="1.8" stroke-linecap="round"/><rect x="18.9" y="14.4" width="2.2" height="3.4" rx="1.1" fill="#0aa877"/></svg>',
-  '💼':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V6a3 3 0 0 1 3-3 3 3 0 0 1 3 3v1h3.4A2.6 2.6 0 0 1 21 9.6v2.2l-6.2 1.9a2.4 2.4 0 0 1-5.6 0L3 11.8V9.6A2.6 2.6 0 0 1 5.6 7zM10.8 7v1h2.4V7a1.2 1.2 0 0 0-2.4 0z" fill="currentColor"/><path d="M3 13.6l6.2 1.9a2.4 2.4 0 0 0 5.6 0L21 13.6v4.8A2.6 2.6 0 0 1 18.4 21H5.6A2.6 2.6 0 0 1 3 18.4z" fill="currentColor"/><rect x="10.7" y="12.2" width="2.6" height="2.8" rx="0.7" fill="#fff"/></svg>'
+const PLACE_ICON_NAMES={
+  home:'home', school:'school', work:'work', flag:'flag', pin:'pin', heart:'heart',
+  maison:'home', ecole:'school', travail:'work', parc:'flag', gare:'pin', mamie:'heart', autre:'pin',
+  '\u2302':'home', '\u25CE':'pin', '\u2661':'heart',
+  '\uD83C\uDFE0':'home', '\uD83C\uDFEB':'school', '\uD83D\uDCBC':'work', '\uD83D\uDCCD':'pin',
+  '\uD83C\uDF33':'flag', '\uD83D\uDE89':'pin'
 };
-const PLACE_PIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z" fill="currentColor"/></svg>';
-function placeIconSvg(icon){ return PLACE_SVGS[icon] || PLACE_PIN_SVG; }
+function placeIconName(icon){ return PLACE_ICON_NAMES[icon]||'pin'; }
+function placeIconSvg(icon){ return uiIcon(placeIconName(icon)); }
 function renderPlaces(){
   const wrap=$('#placeList'); wrap.innerHTML='';
   const parent=isParentLike();
@@ -970,7 +977,7 @@ function renderPlaces(){
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
         <span class="place-sep"></span>
         <h4 style="flex:1;margin:0" title="${escHtml(p.name)}">${p.name}</h4>
-        ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">✎</button>
+        ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">${uiIcon('edit')}</button>
         <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
       </div>
       <div class="place-card-actions">
@@ -1035,13 +1042,13 @@ function renderAlerts(){
   if(!visibleAlerts.length){ wrap.innerHTML='<p class="hint">Aucune alerte pour le moment. Les arrivées, départs, batteries faibles et événements de conduite apparaîtront ici.</p>'; return; }
   wrap.innerHTML='';
   visibleAlerts.slice(0,40).forEach((a,i)=>{
-    const ic = a.type==='msg'?'💬':a.type==='battery'?'🔋':a.type==='drive'?'🚗':a.type==='perimeter'?'🚧':a.type==='phoneoff'?'📵':a.type==='phoneon'?'📶':a.type==='leave'?'🚪':'📍';
+    const ic = a.type==='msg'?'chat':a.type==='battery'?'battery':a.type==='drive'?'car':a.type==='perimeter'?'warning':a.type==='phoneoff'?'phone-off':a.type==='phoneon'?'signal':a.type==='leave'?'logout':'pin';
     const d=document.createElement('div'); d.className='alert-item alert-open '+(a.type==='battery'?'battery':a.type==='drive'?'drive':a.type==='perimeter'?'perimeter':a.type==='phoneoff'?'phoneoff':a.type==='phoneon'?'phoneon':'');
     d.setAttribute('role','button'); d.setAttribute('tabindex','0');
     d.title='Ouvrir';
     const when=(a.time instanceof Date)?a.time:new Date(a.time||Date.now());
-    d.innerHTML=`<div class="alert-ic">${ic}</div><div style="flex:1"><strong>${a.title}</strong><p>${a.body}</p><time>${when.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
-      <br><button class="react-btn ${a.reacted?'on':''}">${a.reacted?'❤️ Réagi':'🤍 Réagir'}</button></div>`;
+    d.innerHTML=`<div class="alert-ic">${uiIcon(ic)}</div><div style="flex:1"><strong>${escHtml(cleanUiText(a.title))}</strong><p>${escHtml(cleanUiText(a.body))}</p><time>${when.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
+      <br><button class="react-btn ${a.reacted?'on':''}">${uiIcon('heart')}<span>${a.reacted?'Réagi':'Réagir'}</span></button></div>`;
     d.querySelector('.react-btn').onclick=e=>{ e.stopPropagation(); a.reacted=!a.reacted; renderAlerts(); };
     d.onclick=()=>openAlert(a);
     d.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAlert(a); } };
@@ -1086,7 +1093,7 @@ function selectMember(id, fly=false){
   renderMembers();
   const sheet=$('#memberSheet'); sheet.classList.remove('hidden');
   $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
-  $('#sheetName').textContent=m.name+' · '+m.rel;
+  { let nm=m.name||''; if(m.rel && m.rel!==m.name) nm+=' · '+m.rel; $('#sheetName').textContent=nm; }
   updateSheet();
   if(fly && m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),14), {duration:.8});
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
@@ -1096,9 +1103,13 @@ function updateSheet(){
   $('#sheetStatus').textContent=statusText(m);
   const battAge = m.batteryAt ? Math.max(0, Math.round((Date.now()-m.batteryAt)/60000)) : null;
   const battSrc = m.batterySource==='raccourci' ? 'raccourci' : (m.batterySource==='manuel' ? 'manuel' : (m.batterySource==='gps' ? 'GPS' : ''));
-  $('#sheetBattery').textContent = (m.battery==null||m.battery===undefined)
-    ? '🔋 n.d.'
-    : '🔋 '+m.battery+'%'+(battSrc?' · '+battSrc:'')+(battAge!=null&&battAge>=60?' · '+Math.round(battAge/60)+' h':'');
+  const battAgeTxt = (battAge!=null&&battAge>=60) ? Math.round(battAge/60)+' h' : '';
+  const battSub = [battSrc, battAgeTxt].filter(Boolean).join(' · ');
+  const bEl=$('#sheetBattery');
+  bEl.classList.toggle('low', m.battery!=null && m.battery<=20);
+  bEl.innerHTML = (m.battery==null||m.battery===undefined)
+    ? uiIcon('battery')+'<b>n.d.</b>'
+    : uiIcon('battery')+'<b>'+m.battery+'%</b>'+(battSub?'<small>'+escHtml(battSub)+'</small>':'');
   $('#sheetBattery').title = (m.battery==null||m.battery===undefined)
     ? 'Aucun niveau reçu. Sur iPhone, le niveau se saisit dans Réglages → Batterie de mon téléphone.'
     : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue')+(m.batterySource==='manuel'?' (saisie manuelle sur iPhone)':'');
@@ -1112,8 +1123,8 @@ function updateSheet(){
     $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   }
   $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : posAgeText(m);
-  $('#sheetAddr').textContent='📍 '+shortArea(addrOf(m));
-  const sd=$('#sheetDevice'); if(sd) sd.textContent=deviceLabel(m.device);
+  $('#sheetAddr').innerHTML=uiIcon('pin')+'<span>'+escHtml(shortArea(addrOf(m)))+'</span>';
+  const sd=$('#sheetDevice'); if(sd) sd.innerHTML=uiIcon(deviceIconName(m.device))+'<span>'+escHtml(deviceLabel(m.device))+'</span>';
 }
 
 /* ---------------- Fiche rapide : tap sur une photo/marqueur ---------------- */
@@ -1127,7 +1138,7 @@ function quickSelectMember(id){
   state.selected=id; state.focusId=id;
   renderMembers();
   if(m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),15), {duration:.7});
-  else toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.');
+  else toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.');
   fillQuickMember(m);
   const q=$('#quickMember'); if(!q) return;
   q.classList.remove('hidden');
@@ -1165,10 +1176,10 @@ function fillQuickMember(m){
     }
   }
   const qAddrEl=$('#quickAddr');
-  qAddrEl.innerHTML=`<span class="q-weather" id="qWeather" hidden></span>${addrLine?`<span class="q-addr-txt">📍 ${escHtml(addrLine)}</span>`:''}`;
+  qAddrEl.innerHTML=`<span class="q-weather" id="qWeather" hidden></span>${addrLine?`<span class="q-addr-txt">${uiIcon('pin')} ${escHtml(addrLine)}</span>`:''}`;
   qAddrEl.classList.toggle('hidden', !addrLine && !m.pos);
-  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.textContent=w.ic+' '+w.t+'°'; el.hidden=false; } });
-  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.textContent=w.ic+' '+w.t+'°'; el.hidden=false; } });
+  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>'; el.hidden=false; } });
+  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>'; el.hidden=false; } });
 }
 
 /* Contrôle par lieu seul : le membre n'est affiché sur la carte que dans les lieux choisis */
@@ -1205,8 +1216,8 @@ function syncMarkers(){
     if(o.serverTracker && !o.hasPos){ if(objMarkers[o.id]){ map.removeLayer(objMarkers[o.id]); delete objMarkers[o.id]; } return; }
     const ageTxt=o.updatedAt?(' · il y a '+Math.max(0,Math.round((Date.now()-o.updatedAt)/60000))+' min'):'';
     const battTxt=(o.battery==null||o.battery===undefined)?'batterie inconnue':'batterie '+o.battery+'%';
-    if(!objMarkers[o.id]) objMarkers[o.id]=L.marker([o.pos.lat,o.pos.lng],{icon:objIcon(o)}).addTo(map).bindPopup(`<b>${escHtml(o.icon)} ${escHtml(o.name)}</b><br>${escHtml(o.kind)} · ${battTxt}${ageTxt}`);
-    else { objMarkers[o.id].setLatLng([o.pos.lat,o.pos.lng]); objMarkers[o.id].setPopupContent(`<b>${escHtml(o.icon)} ${escHtml(o.name)}</b><br>${escHtml(o.kind)} · ${battTxt}${ageTxt}`); }
+    if(!objMarkers[o.id]) objMarkers[o.id]=L.marker([o.pos.lat,o.pos.lng],{icon:objIcon(o)}).addTo(map).bindPopup(`<b>${escHtml(o.name)}</b><br>${escHtml(o.kind)} · ${battTxt}${ageTxt}`);
+    else { objMarkers[o.id].setLatLng([o.pos.lat,o.pos.lng]); objMarkers[o.id].setPopupContent(`<b>${escHtml(o.name)}</b><br>${escHtml(o.kind)} · ${battTxt}${ageTxt}`); }
   });
   // bulle autour de vous
   if(state.bubble){
@@ -1277,7 +1288,7 @@ function histRunSearch(){
   if(!pts.length){
     box.classList.remove('hidden');
     box.innerHTML='<button type="button" class="hist-res-btn empty" id="hrEmptyBtn">Aucune position entre '+hr.start+' h et '+hr.end+' h</button>';
-    const eb=$('#hrEmptyBtn'); if(eb) eb.onclick=()=>toast('🔍 Recherche','Aucune position enregistrée sur cette plage horaire.');
+    const eb=$('#hrEmptyBtn'); if(eb) eb.onclick=()=>toast('Recherche','Aucune position enregistrée sur cette plage horaire.');
     return;
   }
   const isJump=(a,b)=>{ const dt=(new Date(b.t).getTime()-new Date(a.t).getTime())/1000; const d=haversine(a,b); return dt>0&&d>300&&d/dt>70; };
@@ -1291,17 +1302,17 @@ function histRunSearch(){
   (places||[]).forEach(pl=>{ if(haversine(first,pl)<=pl.radius||pts.some(p=>haversine(p,pl)<=pl.radius)) placesHit.push(pl.name); });
   box.classList.remove('hidden');
   box.innerHTML=
-    '<button type="button" class="hist-res-btn" data-res="pos">📍 '+pts.length+' positions</button>'+
-    '<button type="button" class="hist-res-btn" data-res="dist">🛣 '+fmtDist(dist)+'</button>'+
+    '<button type="button" class="hist-res-btn" data-res="pos">'+pts.length+' positions</button>'+
+    '<button type="button" class="hist-res-btn" data-res="dist">'+fmtDist(dist)+'</button>'+
     '<button type="button" class="hist-res-btn" data-res="dur">⏱ '+durTxt+'</button>'+
-    '<button type="button" class="hist-res-btn" data-res="places">📌 '+placesHit.length+' lieu'+(placesHit.length>1?'x':'')+'</button>';
+    '<button type="button" class="hist-res-btn" data-res="places">'+placesHit.length+' lieu'+(placesHit.length>1?'x':'')+'</button>';
   box.querySelectorAll('.hist-res-btn').forEach(b=>{
     b.onclick=()=>{
       const k=b.dataset.res;
-      if(k==='pos'){ toast('📍 Positions', pts.length+' positions de '+fmtTime(first.t)+' à '+fmtTime(last.t)+' · '+fmtDist(dist)); }
-      else if(k==='dist'){ toast('🛣 Distance', fmtDist(dist)+' parcourus entre '+hr.start+' h et '+hr.end+' h'); }
+      if(k==='pos'){ toast('Positions', pts.length+' positions de '+fmtTime(first.t)+' à '+fmtTime(last.t)+' · '+fmtDist(dist)); }
+      else if(k==='dist'){ toast('Distance', fmtDist(dist)+' parcourus entre '+hr.start+' h et '+hr.end+' h'); }
       else if(k==='dur'){ toast('⏱ Durée', 'De '+fmtTime(first.t)+' à '+fmtTime(last.t)+' ('+durTxt+')'); }
-      else if(k==='places'){ toast('📌 Lieux', placesHit.length?placesHit.slice(0,6).join(', '):'Aucun lieu déclaré traversé sur cette plage.'); }
+      else if(k==='places'){ toast('Lieux', placesHit.length?placesHit.slice(0,6).join(', '):'Aucun lieu déclaré traversé sur cette plage.'); }
     };
   });
 }
@@ -1350,7 +1361,7 @@ function renderHistOverlays(){
       for(let i=0;i<pts.length;i++){ const dd=haversine(pts[i],latlng); if(dd<bd){bd=dd;bi=i;} }
       const p=pts[bi];
       const tip=$('#histMapTip'); if(!tip) return;
-      let html='🕐 <b>'+fmtTime(p.t)+'</b>';
+      let html='<b>'+fmtTime(p.t)+'</b>';
       const pl=(places||[]).find(pl=>haversine(p,pl)<=pl.radius);
       if(pl){
         let a=bi,b=bi;
@@ -1360,7 +1371,7 @@ function renderHistOverlays(){
         const durMs=new Date(dep).getTime()-new Date(arr).getTime();
         const mn=Math.round(durMs/60000);
         const durTxt=mn<60?mn+' min':Math.floor(mn/60)+' h '+(mn%60?String(mn%60).padStart(2,'0')+' min':'').trim();
-        html='📍 <b>'+escHtml(pl.name)+'</b><br>Arrivée '+fmtTime(arr)+' · Départ '+fmtTime(dep)+'<br>Temps resté : '+durTxt;
+        html='<b>'+escHtml(pl.name)+'</b><br>Arrivée '+fmtTime(arr)+' · Départ '+fmtTime(dep)+'<br>Temps resté : '+durTxt;
       } else {
         const pa=pts[Math.max(0,bi-1)], pb=pts[Math.min(pts.length-1,bi+1)];
         const dt=(new Date(pb.t).getTime()-new Date(pa.t).getTime())/1000;
@@ -1471,12 +1482,12 @@ function renderHistOverlays(){
     if(!detailEl) return;
     detailEl.classList.remove('hidden');
     detailEl.innerHTML=
-      '<button type="button" class="htd-close" id="htdClose" aria-label="Fermer">✕</button>'+
+      '<button type="button" class="htd-close" id="htdClose" aria-label="Fermer"></button>'+
       '<h4 class="htd-title">'+escHtml(tr.from)+' → '+escHtml(tr.to)+'</h4>'+
-      '<div class="htd-row"><span>🕐 Départ</span><b>'+fmtTime(tr.t0)+' · '+escHtml(tr.from)+'</b></div>'+
-      '<div class="htd-row"><span>🏁 Arrivée</span><b>'+fmtTime(tr.t1)+' · '+escHtml(tr.to)+'</b></div>'+
+      '<div class="htd-row"><span>Départ</span><b>'+fmtTime(tr.t0)+' · '+escHtml(tr.from)+'</b></div>'+
+      '<div class="htd-row"><span>Arrivée</span><b>'+fmtTime(tr.t1)+' · '+escHtml(tr.to)+'</b></div>'+
       '<div class="htd-row"><span>⏱ Trajet</span><b>'+fmtDurMs(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())+' · '+fmtDist(tr.dist)+'</b></div>'+
-      '<div class="htd-row"><span>🚗 Vitesse</span><b>moy. '+fmtKmh(tr.vavg)+' · max '+fmtKmh(tr.vmax)+'</b></div>'+
+      '<div class="htd-row"><span>Vitesse</span><b>moy. '+fmtKmh(tr.vavg)+' · max '+fmtKmh(tr.vmax)+'</b></div>'+
       (stayedMs!=null?'<div class="htd-row"><span>⏳ Temps resté à '+escHtml(tr.to)+'</span><b>'+fmtDurMs(stayedMs)+'</b></div>':'');
     const xc=$('#htdClose'); if(xc) xc.onclick=()=>hideTripDetail();
     clearHoverLine();
@@ -1547,7 +1558,7 @@ function retryMessage(c){
   if(to!=='all'){ const mm=MEMBERS.find(x=>x.id===to); toServer=mm&&mm.serverId?mm.serverId:'all'; }
   postMessageToServer(c.text,toServer,c,c.reply?{reply:c.reply}:undefined);
 }
-MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['👌','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route 🚗']; });
+MEMBERS.forEach(m=>{ if(m.id!=='vous') m._replies=['D’accord','Parfait, je te tiens au courant !','Je pars dans 5 minutes.','Bien reçu, merci !','Je suis en route']; });
 function renderChat(){
   const box=$('#chatBox'); if(!box) return;
   box.innerHTML='';
@@ -1564,7 +1575,7 @@ function renderChat(){
     const myE=(c.reactors||{})[state.myAccountId||'vous'];
     const counts={}; Object.values(c.reactors||{}).forEach(e=>{ if(e) counts[e]=(counts[e]||0)+1; });
     const reacts=Object.keys(counts).length
-      ? `<span class="reacts">${Object.entries(counts).map(([e,n])=>`<span class="react-chip${myE===e?' mine':''}">${e}${n>1?' '+n:''}</span>`).join('')}</span>`:'';
+      ? `<span class="reacts">${Object.entries(counts).map(([e,n])=>`<span class="react-chip${myE===e?' mine':''}">${reactionIcon(e)}${n>1?'<b>'+n+'</b>':''}</span>`).join('')}</span>`:'';
     let statusHtml='';
     if(c.me){
       const rb=Array.isArray(c._readBy)?c._readBy:[];
@@ -1589,7 +1600,7 @@ function renderChat(){
   const viewOpen=!document.querySelector('#chatView')?.classList.contains('hidden');
   if(viewOpen){
     let changed=false; msgs.forEach(c=>{ if(markEntryRead(c)) changed=true; });
-    // Accuse de lecture serveur : l'expediteur voit "lu ✓✓" jaune
+    // Accuse de lecture serveur : l'expediteur voit "lu " jaune
     msgs.forEach(c=>{
       if(c.me||!c._sid||!authToken) return;
       if(!window._readSent) window._readSent=new Set();
@@ -1605,7 +1616,7 @@ function renderChat(){
   }
   box.scrollTop=box.scrollHeight;
 }
-function isSosText(t){ return /^\s*🚨\s*SOS/i.test(String(t||'')); }
+function isSosText(t){ return /^\s*(?:\u{1F6A8}\s*)?SOS/iu.test(String(t||'')); }
 
 /* ---------------- Options de message (style WhatsApp) ---------------- */
 let msgMenuTarget=null, pendingForward=null;
@@ -1645,7 +1656,7 @@ function deleteLocalMessage(c){
   if(i<0) return;
   if(!confirm('Supprimer ce message pour vous ? Il restera visible pour les autres membres.')) return;
   state.chat.splice(i,1); saveChat(); renderChat(); renderConvList();
-  toast('🗑️ Message supprimé','Supprimé uniquement de votre appareil.');
+  toast('Message supprimé','Supprimé uniquement de votre appareil.');
 }
 function openForward(c){
   if(!c) return;
@@ -1663,14 +1674,14 @@ function renderForwardList(){
     const b=document.createElement('button'); b.className='conv-row';
     b.innerHTML=`<span class="m-avatar" style="--c:${r.color};width:46px;height:46px;flex:0 0 auto">${r.key==='all'?groupAvatarInner():r.html}</span>
       <span class="conv-main"><span class="conv-name">${escHtml(r.name)}</span><span class="conv-preview">Transférer ici</span></span>
-      <span class="conv-meta">➡️</span>`;
+      <span class="conv-meta">${uiIcon('arrow-right')}</span>`;
     b.onclick=()=>{
       const txt=pendingForward; if(!txt) return;
       closeModal('forwardModal');
       const mm=r.key!=='all'?MEMBERS.find(x=>x.id===r.key):null;
       pushChat('Vous',txt,true,null,r.key,'vous');
       postMessageToServer(txt,mm&&mm.serverId?mm.serverId:'all',state.chat[state.chat.length-1]);
-      toast('➡️ Transféré','Message envoyé à '+r.name+'.');
+      toast('Transféré','Message envoyé à '+r.name+'.');
       pendingForward=null;
     };
     wrap.appendChild(b);
@@ -1685,12 +1696,12 @@ $('#msgMenu').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
   if(!c) return;
   if(act==='reply') startReply(c);
   else if(act==='copy'){
-    navigator.clipboard.writeText(c.text).then(()=>toast('📋 Copié','Le message est dans le presse-papiers.')).catch(()=>toast('Copie impossible','Sélectionnez le texte à la main.'));
+    navigator.clipboard.writeText(c.text).then(()=>toast('Copié','Le message est dans le presse-papiers.')).catch(()=>toast('Copie impossible','Sélectionnez le texte à la main.'));
   }
   else if(act==='forward') openForward(c);
   else if(act==='info'){
     const t=c.time instanceof Date?c.time:new Date(c.time);
-    toast('ℹ️ Détails', 'De '+escHtml(c.who)+(c.me?' (vous)':'')+' · '+t.toLocaleString('fr-FR')+(c._sid?' · reçu par le serveur':' · local'));
+    toast('Détails', 'De '+escHtml(c.who)+(c.me?' (vous)':'')+' · '+t.toLocaleString('fr-FR')+(c._sid?' · reçu par le serveur':' · local'));
   }
   else if(act==='delete') deleteLocalMessage(c);
 });
@@ -1702,7 +1713,7 @@ function renderConvList(){
   const wrap=$('#chatConvList'); if(!wrap) return;
   let grpName='Toute la famille';
   try{ if(typeof circleNames!=='undefined'&&circleNames[state.circle]) grpName=circleNames[state.circle]; }catch(e){}
-  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'👥',photo:'/family-avatar.png?v=52'}];
+  const items=[{key:'all',name:grpName,color:'#0aa877',icon:'',photo:'/family-avatar.png?v=52'}];
   MEMBERS.filter(m=>m.id!=='vous'&&inCircle(m)).forEach(m=>items.push({key:m.id,name:m.name,fn:m.fn,photo:m.photo,html:avatarInner(m),color:m.color}));
   wrap.innerHTML='';
   // Tri : conversations avec nouveaux messages non lus en premier, puis message le plus recent en haut
@@ -1722,7 +1733,7 @@ function renderConvList(){
     row.onclick=()=>openChatWith(f.key);
     wrap.appendChild(row);
   });
-  const on=$('#chatOnline'); if(on){ const n=MEMBERS.filter(m=>!m.offline).length; on.textContent='● '+n+' en ligne'; }
+  const on=$('#chatOnline'); if(on){ const n=MEMBERS.filter(m=>!m.offline).length; on.textContent=n+' en ligne'; }
 }
 function fillChatRecipients(){ renderConvList(); }
 function renderNewChatList(){
@@ -1877,7 +1888,7 @@ async function loadBatteryShortcut(){
 }
 $('#btnCopyBatteryShortcut').onclick=async()=>{
   const txt='Adresse : '+$('#batteryShortcutUrl').value+'\nJeton : '+$('#batteryShortcutToken').value;
-  try{ await navigator.clipboard.writeText(txt); toast('✅ Copié','Adresse et jeton copiés pour le Raccourci iOS.'); }
+  try{ await navigator.clipboard.writeText(txt); toast('Copié','Adresse et jeton copiés pour le Raccourci iOS.'); }
   catch(e){ toast('Copie impossible','Sélectionnez les champs et copiez manuellement.'); }
 };
 /* Bouton "Ajouter un membre" et formulaire : voir le module Auth / Invitations ci-dessous. */
@@ -1927,13 +1938,13 @@ function updateBellState(){
   const muted=!state.settings.sound;
   b.classList.toggle('muted', muted);
   b.title=muted?'Bips arrêtés — touchez pour réactiver le son':'Son activé — touchez pour arrêter les bips';
-  const ic=$('#bellIcon'); if(ic) ic.textContent=muted?'🔕':'🔔';
+  const ic=$('#bellIcon'); if(ic) ic.innerHTML=uiIcon(muted?'bell-off':'bell');
 }
 $('#btnMapBell').onclick=()=>{
   state.settings.sound=!state.settings.sound;
   saveSettings(); updateBellState();
   const chk=$('#setSound'); if(chk) chk.checked=state.settings.sound;
-  toast(state.settings.sound?'🔔 Bips activés':'🔕 Bips arrêtés', state.settings.sound?'Les alertes sonneront à nouveau.':'Plus aucun bip lors des alertes.');
+  toast(state.settings.sound?'Bips activés':'Bips arrêtés', state.settings.sound?'Les alertes sonneront à nouveau.':'Plus aucun bip lors des alertes.');
   if(state.settings.sound) beep(1180);
 };
 
@@ -1951,7 +1962,7 @@ let pmPlaceId=null;
   num.addEventListener('change',e=>sync(e.target.value,null));
 })();
 function openPlaceMembersModal(p){
-  if(authToken&&!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un lieu.'); return; }
+  if(authToken&&!isParentLike()){ toast('Réservé au Parent','Seul le parent peut modifier un lieu.'); return; }
   state.placeManualPin=false;
   pmPlaceId=p.id;
   const pmNameEl=$('#pmPlaceName'); if(pmNameEl) pmNameEl.textContent=p.name;
@@ -1983,10 +1994,10 @@ $('#btnSavePlaceAddr').onclick=async()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
   const addr=$('#pmAddress').value.trim();
   const newName=$('#pmName').value.trim();
-  if(!newName){ const msg='Le nom du lieu est requis.'; $('#pmAddrStatus').textContent=msg; try{ toast('⚠️ Nom du lieu requis','Écrivez un nom avant d’enregistrer.'); }catch(e){} return; }
-  if(!addr){ const msg='Écrivez une adresse avant d’enregistrer.'; $('#pmAddrStatus').textContent=msg; try{ toast('⚠️ Adresse requise','Écrivez une adresse avant d’enregistrer.'); }catch(e){} return; }
+  if(!newName){ const msg='Le nom du lieu est requis.'; $('#pmAddrStatus').textContent=msg; try{ toast('Nom du lieu requis','Écrivez un nom avant d’enregistrer.'); }catch(e){} return; }
+  if(!addr){ const msg='Écrivez une adresse avant d’enregistrer.'; $('#pmAddrStatus').textContent=msg; try{ toast('Adresse requise','Écrivez une adresse avant d’enregistrer.'); }catch(e){} return; }
   const newRadius=parseInt(($('#pmRadius')?.value||''),10);
-  if(isNaN(newRadius)||newRadius<PLACE_RADIUS_MIN||newRadius>PLACE_RADIUS_MAX){ const msg='Rayon de détection invalide : entrez une valeur de 10 m à 500 m.'; $('#pmAddrStatus').textContent=msg; try{ toast('⚠️ Rayon invalide','Entrez une valeur entre 10 m et 500 m.'); }catch(e){} const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
+  if(isNaN(newRadius)||newRadius<PLACE_RADIUS_MIN||newRadius>PLACE_RADIUS_MAX){ const msg='Rayon de détection invalide : entrez une valeur de 10 m à 500 m.'; $('#pmAddrStatus').textContent=msg; try{ toast('Rayon invalide','Entrez une valeur entre 10 m et 500 m.'); }catch(e){} const pr=$('#pmRadius'); if(pr){ pr.focus(); pr.select(); } return; }
   const btn=$('#btnSavePlaceAddr'); const oldHtml=btn.innerHTML;
   const manualPin=!!state.placeManualPin;
   btn.disabled=true; btn.textContent=manualPin?'Enregistrement…':'Recherche de l’adresse…';
@@ -2004,7 +2015,7 @@ $('#btnSavePlaceAddr').onclick=async()=>{
     state.placeManualPin=false;
     savePlaces(); drawPlaces(); renderPlaces();
     closeModal('placeMembersModal');
-    toast('✎ Lieu modifié', `${p.name} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · ${p.memberIds.length} membre(s) concerné(s)`);
+    toast('Lieu modifié', `${p.name} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · ${p.memberIds.length} membre(s) concerné(s)`);
   } finally { btn.disabled=false; btn.innerHTML=oldHtml; }
 };
 const _btnDeletePlace=$('#btnDeletePlace');
@@ -2015,7 +2026,7 @@ if(_btnDeletePlace) _btnDeletePlace.onclick=()=>{
   places=places.filter(x=>x.id!==p.id);
   savePlaces(); drawPlaces(); renderPlaces();
   closeModal('placeMembersModal');
-  toast('🗑 Lieu supprimé', p.name+' a été retiré de vos lieux.');
+  toast('Lieu supprimé', p.name+' a été retiré de vos lieux.');
 };
 $('#btnPickPlaceLoc').onclick=()=>{
   const p=places.find(x=>x.id===pmPlaceId); if(!p) return;
@@ -2024,7 +2035,7 @@ $('#btnPickPlaceLoc').onclick=()=>{
   if(placeMarkers[p.id]){ map.removeLayer(placeMarkers[p.id]); delete placeMarkers[p.id]; }
   showOnlyMap();
   state.pickingPlace=true;
-  toast('📍 Nouvelle localisation',`Touchez la carte pour placer « ${p.name} » ici.`);
+  toast('Nouvelle localisation',`Touchez la carte pour placer « ${p.name} » ici.`);
   map.once('click', async e=>{
     state.pickingPlace=false;
     p.lat=e.latlng.lat; p.lng=e.latlng.lng;
@@ -2034,7 +2045,7 @@ $('#btnPickPlaceLoc').onclick=()=>{
     p.address=text;
     resetPlaceAlertState(p);
     savePlaces(); drawPlaces(); renderPlaces();
-    toast('📍 Localisation mise à jour', text.slice(0,70));
+    toast('Localisation mise à jour', text.slice(0,70));
     openPlaceMembersModal(p);
     state.placeManualPin=true; // la position touchee fait foi a l'enregistrement
     const st=$('#pmAddrStatus'); if(st) st.textContent=`Position choisie sur la carte : ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} (conservée telle quelle).`;
@@ -2052,7 +2063,7 @@ function fillPlaceMemberChecks(){
 $('#btnAddPlace').onclick=()=>{ state.placePos=null; state.placeGeo=null; fillPlaceMemberChecks(); const n=$('#placeName'); if(n) n.value=''; const ad=$('#placeAddress'); if(ad) ad.value=''; const ph=$('#placePosHint'); if(ph) ph.textContent='Choisissez où se trouve ce lieu : « Je suis ici » ou « Choisir sur la carte ».'; openModal('placeModal'); };
 (function initPlaceSimple(){
   const labels={maison:'Maison',ecole:'École',travail:'Travail',autre:''};
-  const icons={maison:'⌂',ecole:'🎓',travail:'💼',autre:'◎'};
+  const icons={maison:'home',ecole:'school',travail:'work',autre:'pin'};
   let ptype='maison';
   window._getPlaceType=()=>({type:ptype,label:labels[ptype],icon:icons[ptype]});
   const btns=$$('#placeModal .place-type');
@@ -2071,12 +2082,12 @@ $('#btnAddPlace').onclick=()=>{ state.placePos=null; state.placeGeo=null; fillPl
   const here=$('#btnPlaceHere');
   if(here) here.onclick=async()=>{
     const you=MEMBERS[0];
-    if(!you||!you.pos){ toast('📍 Ma position','Activez d’abord « Ma position » sur la carte.'); return; }
+    if(!you||!you.pos){ toast('Ma position','Activez d’abord « Ma position » sur la carte.'); return; }
     state.placePos={lat:you.pos.lat,lng:you.pos.lng}; state.placeGeo=null;
     const ph=$('#placePosHint'); if(ph) ph.textContent='Position : ma position actuelle.';
     const st=$('#placeAddrStatus'); if(st) st.textContent='Position prise depuis « Ma position ».';
     try{ const text=await reverseGeocode(you.pos.lat,you.pos.lng); if(text){ const ad=$('#placeAddress'); if(ad) ad.value=text; state.placeGeo={text,lat:you.pos.lat,lng:you.pos.lng}; } }catch(e){}
-    toast('📍 Je suis ici','Ce lieu sera placé à votre position.');
+    toast('Je suis ici','Ce lieu sera placé à votre position.');
   };
 })();
 // Badge dynamique (m / km) ; le curseur et le champ enregistrent le rayon
@@ -2134,7 +2145,7 @@ $('#btnDetectPlaceAddr').onclick=()=>{
     if(pickMarker) map.removeLayer(pickMarker);
     pickMarker=L.marker([lat,lng]).addTo(map).bindPopup('<b>'+text+'</b>');
     $('#placePosHint').textContent='Position détectée : '+text;
-    st.textContent='Position détectée ✓ — adresse remplie automatiquement.';
+    st.textContent='Position détectée — adresse remplie automatiquement.';
   },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou écrivez l’adresse / placez le lieu sur la carte.'; },{enableHighAccuracy:true,timeout:10000});
 };
 function showOnlyMap(){
@@ -2147,7 +2158,7 @@ function showOnlyMap(){
 function startPickPlace(){
   if(pickMarker){ map.removeLayer(pickMarker); pickMarker=null; }
   showOnlyMap(); state.pickingPlace=true;
-  toast('📍 Localiser dans la carte','Touchez l’emplacement du lieu sur la carte.');
+  toast('Localiser dans la carte','Touchez l’emplacement du lieu sur la carte.');
   map.once('click', async e=>{
     state.placePos={lat:e.latlng.lat,lng:e.latlng.lng}; state.pickingPlace=false;
     if(pickMarker) map.removeLayer(pickMarker);
@@ -2157,7 +2168,7 @@ function startPickPlace(){
     $('#placeAddress').value=text;
     pickMarker.bindPopup('<b>'+escHtml(text)+'</b>').openPopup();
     $('#placePosHint').textContent='Position choisie : '+text;
-    $('#placeAddrStatus').textContent='Adresse remplie depuis la carte ✓ — modifiable si besoin.';
+    $('#placeAddrStatus').textContent='Adresse remplie depuis la carte — modifiable si besoin.';
     openModal('placeModal');
   });
 }
@@ -2165,7 +2176,7 @@ $('#btnPickPlace').onclick=startPickPlace;
 $('#btnLocatePlaceMap').onclick=startPickPlace;
 async function searchPlaceAddress(){
   const q=($('#psQuery')&&$('#psQuery').value.trim())||($('#placeAddress').value||'').trim();
-  if(!q){ toast('🔍 Recherche','Écrivez un nom, une adresse ou des coordonnées GPS.'); return; }
+  if(!q){ toast('Recherche','Écrivez un nom, une adresse ou des coordonnées GPS.'); return; }
   const res=$('#psResults');
   if(res) res.innerHTML='<p class="hint">Recherche en cours…</p>';
   // 1) Coordonnées GPS directes (33.5731,-7.5898)
@@ -2205,10 +2216,10 @@ function applyPlaceSearchResult(r){
   map.flyTo([r.lat,r.lng],16,{duration:1.1});
   const addr=$('#placeAddress'); if(addr) addr.value=r.text;
   const hint=$('#placePosHint'); if(hint) hint.textContent='Position trouvée : '+r.text;
-  const st=$('#placeAddrStatus'); if(st) st.textContent='Emplacement trouvé ✓ — vérifiez sur la carte, puis enregistrez.';
+  const st=$('#placeAddrStatus'); if(st) st.textContent='Emplacement trouvé — vérifiez sur la carte, puis enregistrez.';
   closeModal('placeSearchModal');
   openModal('placeModal');
-  toast('🔍 Emplacement trouvé', String(r.text).slice(0,70));
+  toast('Emplacement trouvé', String(r.text).slice(0,70));
 }
 $('#btnSearchPlaceAddr').onclick=()=>{
   const q=$('#placeAddress').value.trim();
@@ -2224,7 +2235,7 @@ $('#btnSavePlace').onclick=async()=>{
   const btn=$('#btnSavePlace'); const oldLabel=btn.textContent;
   btn.disabled=true; btn.textContent='Enregistrement…';
   try{
-    const _pt=(typeof window._getPlaceType==='function')?window._getPlaceType():{label:'',icon:'◎'};
+    const _pt=(typeof window._getPlaceType==='function')?window._getPlaceType():{label:'',icon:'pin'};
     const name=$('#placeName').value.trim()||_pt.label||'Nouveau lieu';
     if(places.some(p=>normalizePlaceName(p&&p.name)===normalizePlaceName(name))){ toast('Lieu déjà existant','Un lieu nommé « '+name+' » existe déjà. Modifiez-le depuis la liste des lieux.'); return; }
     let pos=state.placePos||{lat:map.getCenter().lat,lng:map.getCenter().lng};
@@ -2237,7 +2248,7 @@ $('#btnSavePlace').onclick=async()=>{
       address=address||state.placeGeo.text;
     }
     const memberIds=[...document.querySelectorAll('#placeMembers input:checked')].map(i=>i.value);
-    places.push({ id:'p'+Date.now(), name, icon:_pt.icon||'◎', lat:pos.lat, lng:pos.lng, address,
+    places.push({ id:'p'+Date.now(), name, icon:_pt.icon||'pin', lat:pos.lat, lng:pos.lng, address,
       radius:+$('#placeRadius').value, arrive:$('#placeArrive').checked, leave:$('#placeLeave').checked,
       noshow:$('#placeNoShow').checked, enabled:true, memberIds: memberIds.length?memberIds:MEMBERS.map(m=>m.id) });
     savePlaces(); drawPlaces(); renderPlaces(); closeModal('placeModal');
@@ -2272,7 +2283,7 @@ $('#btnActivateBubble').onclick=()=>{
   $('#bubbleInfo').textContent=`Position approximative · ${state.bubble.radiusKm} km · expire dans ${mins>=60?(mins/60)+' h':mins+' min'}`;
   $('#bubbleBanner').classList.remove('hidden'); closeModal('bubbleModal');
   addAlert('place','Mode Bulle activé',`Zone approximative de ${state.bubble.radiusKm} km pendant ${mins} min.`);
-  toast('◎ Mode Bulle activé','Votre position précise est masquée pour votre famille.');
+  toast('Mode Bulle activé','Votre position précise est masquée pour votre famille.');
 };
 $('#btnStopBubble').onclick=()=>{ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle désactivé','Position précise visible à nouveau.'); };
 
@@ -2286,12 +2297,12 @@ $('#btnGenShare').onclick=async()=>{
     state._shareId=r.id;
     $('#shareLink').textContent=location.origin+'/s/'+r.id;
     const rv=$('#btnRevokeShare'); if(rv) rv.classList.remove('hidden');
-    toast('🔗 Lien de partage créé','Expire le '+new Date(r.expiresAt).toLocaleString('fr-FR'));
+    toast('Lien de partage créé','Expire le '+new Date(r.expiresAt).toLocaleString('fr-FR'));
   }catch(e){ toast('Erreur', e.message||'Création du lien impossible.'); }
 };
 $('#btnRevokeShare').onclick=async()=>{
   if(!state._shareId) return;
-  try{ await apiFetch('/api/shares/'+state._shareId,'DELETE'); state._shareId=null; $('#shareLink').textContent='…'; $('#btnRevokeShare').classList.add('hidden'); toast('🗑 Lien révoqué','Le partage est arrêté immédiatement.'); }
+  try{ await apiFetch('/api/shares/'+state._shareId,'DELETE'); state._shareId=null; $('#shareLink').textContent='…'; $('#btnRevokeShare').classList.add('hidden'); toast('Lien révoqué','Le partage est arrêté immédiatement.'); }
   catch(e){ toast('Erreur',e.message); }
 };
 $('#btnCopyShare').onclick=async()=>{ const t=$('#shareLink').textContent; try{ await navigator.clipboard.writeText(t.startsWith('http')?t:'https://'+t);}catch(e){} toast('Lien copié','Partage de position temporaire prêt à envoyer.'); };
@@ -2301,7 +2312,7 @@ function mapsLinkOf(lat,lng){ return 'https://maps.google.com/?q='+lat.toFixed(6
 function smsPositionText(kind){
   const you=MEMBERS[0];
   const coords=you.pos.lat.toFixed(6)+', '+you.pos.lng.toFixed(6);
-  const head=kind==='sos'?'🚨 SOS Zely Live — j’ai besoin d’aide.':'📍 Zely Live — voici ma position.';
+  const head=kind==='sos'?'SOS Zely Live — j’ai besoin d’aide.':'Zely Live — voici ma position.';
   return head+' '+coords+' · '+mapsLinkOf(you.pos.lat,you.pos.lng)+' · '+nowLabel()+(you.geoAccuracy?' (précision ±'+you.geoAccuracy+' m)':'');
 }
 function setSmsHref(sel,kind){ const a=$(sel); if(a) a.href='sms:?&body='+encodeURIComponent(smsPositionText(kind)); }
@@ -2324,9 +2335,9 @@ function fireSos(){
   const you=MEMBERS[0];
   const online=navigator.onLine;
   const coords=you.pos.lat.toFixed(6)+', '+you.pos.lng.toFixed(6);
-  addAlert('sos','🚨 SOS envoyé par Vous', (online?'Position précise envoyée au famille et aux contacts d’urgence · ':'Hors ligne — position enregistrée ; prévenez aussi par SMS · ')+coords);
-  if(online) toast('🚨 SOS ENVOYÉ','Emplacement précis transmis à votre famille et à vos contacts d’urgence.','sos');
-  else { queueFix(you.pos.lat,you.pos.lng,you.geoAccuracy); updateNetUI(); toast('📵 SOS hors ligne','Position enregistrée. Utilisez « Envoyer ma position par SMS » pour alerter sans Internet.','sos'); }
+  addAlert('sos','SOS envoyé par Vous', (online?'Position précise envoyée au famille et aux contacts d’urgence · ':'Hors ligne — position enregistrée ; prévenez aussi par SMS · ')+coords);
+  if(online) toast('SOS ENVOYÉ','Emplacement précis transmis à votre famille et à vos contacts d’urgence.','sos');
+  else { queueFix(you.pos.lat,you.pos.lng,you.geoAccuracy); updateNetUI(); toast('SOS hors ligne','Position enregistrée. Utilisez « Envoyer ma position par SMS » pour alerter sans Internet.','sos'); }
   switchView('alertes');
 }
 
@@ -2373,7 +2384,7 @@ function renderToday(){
   if(!lowM){ lowM=MEMBERS.find(m=>m.battery!=null&&m.battery<=20); if(lowM) lowVal=lowM.battery; }
   if(batt){
     if(lowM){
-      batt.innerHTML='<div class="today-batt"><div><strong>🔋 Batterie faible</strong><span>'+escHtml(lowM.fn||lowM.name)+(lowVal!=null?' · '+lowVal+' %':'')+'</span></div><button type="button" class="today-call" id="todayCall">📞 Appeler</button></div>';
+      batt.innerHTML='<div class="today-batt"><div><strong>Batterie faible</strong><span>'+escHtml(lowM.fn||lowM.name)+(lowVal!=null?' · '+lowVal+' %':'')+'</span></div><button type="button" class="today-call" id="todayCall">Appeler</button></div>';
       const b=$('#todayCall'); if(b) b.onclick=()=>callMemberPhone(lowM);
     } else batt.innerHTML='';
   }
@@ -2448,8 +2459,8 @@ $('#quickMsg').onclick=e=>{
 $('#quickPos').onclick=e=>{ // v370 : « Itinéraire » remplace « Position fraîche » sur la fiche rapide
   if(e) e.stopPropagation();
   const m=MEMBERS.find(x=>x.id===state.selected);
-  if(!m){ toast('📍 Personne introuvable','Touchez d’abord une personne sur la carte.'); return; }
-  if(m.id==='vous'){ toast('📍 Votre position','C’est votre position actuelle : touchez une autre personne pour voir l’itinéraire.'); return; }
+  if(!m){ toast('Personne introuvable','Touchez d’abord une personne sur la carte.'); return; }
+  if(m.id==='vous'){ toast('Votre position','C’est votre position actuelle : touchez une autre personne pour voir l’itinéraire.'); return; }
   hideQuickMember();
   showRouteTo(m); // affiche le trajet sur la carte et demarre la navigation (virage par virage + voix)
 };
@@ -2485,7 +2496,7 @@ function navSpeak(text, force){
 }
 function navArrowFor(st){
   const t=st.type, md=st.modifier||'';
-  if(t==='arrive') return '⚑';
+  if(t==='arrive') return '';
   if(t==='roundabout'||t==='rotary'||t==='roundabout turn') return '↻';
   if(md==='uturn') return '↩';
   if(md==='left'||md==='sharp left') return '↰';
@@ -2802,12 +2813,12 @@ function navOnPosition(p){
 }
 async function startRouteTo(to, destName, nearLabel){
   const you=MEMBERS[0];
-  if(!you||!you.pos||!to){ toast('📍 Position indisponible','Autorisez votre position pour lancer l’itinéraire.'); return; }
+  if(!you||!you.pos||!to){ toast('Position indisponible','Autorisez votre position pour lancer l’itinéraire.'); return; }
   clearRoute();
   $('#memberSheet').classList.add('hidden'); state.selected=null; hideQuickMember();
   const from={lat:you.pos.lat,lng:you.pos.lng};
   const d0=haversine(from,to);
-  if(d0<25){ toast('📍 '+nearLabel+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
+  if(d0<25){ toast(''+nearLabel+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
   // v387 definitif : annuler tout vol de carte en cours (ex zoom sur la destination) et centrer sur NOUS
   navCancelFlight();
   try{ map.setView(from,17,{animate:false}); }catch(e){}
@@ -2821,7 +2832,7 @@ async function startRouteTo(to, destName, nearLabel){
   const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
   $('#navInstruction').textContent='Recherche de l’itinéraire…'; $('#navDistance').textContent='';
   $('#navDest').textContent='Vers '+destName; $('#navArrow').textContent='↑';
-  const voiceBtn=$('#navVoiceBtn'); if(voiceBtn){ voiceBtn.textContent='🔊 Voix'; voiceBtn.classList.remove('off'); }
+  const voiceBtn=$('#navVoiceBtn'); if(voiceBtn){ voiceBtn.innerHTML=uiIcon('volume')+'<span>Voix</span>'; voiceBtn.classList.remove('off'); }
   let res=null;
   try{ res=await navFetchRoute(from,to); }catch(e){}
   if(!navState||navState!==ns) return;
@@ -2839,13 +2850,13 @@ async function startRouteTo(to, destName, nearLabel){
   }
   navShowPanel(NAV_PANEL_AUTO_MS);
   navApplyRoute(res, true, false);
-  toast('🧭 Navigation vers '+destName, fmtDist(res.distance)+' · '+Math.max(1,Math.round(res.duration/60))+' min · écran allumé');
+  toast('Navigation vers '+destName, fmtDist(res.distance)+' · '+Math.max(1,Math.round(res.duration/60))+' min · écran allumé');
   navAcquireWake();
   if(navigator.geolocation){
     try{
       ns.watchId=navigator.geolocation.watchPosition(p=>navOnPosition(p), err=>{
         if(ns.errShown) return; ns.errShown=true;
-        toast('📍 Position indisponible', 'Autorisez la position pour le suivi automatique. Les instructions restent affichées.');
+        toast('Position indisponible', 'Autorisez la position pour le suivi automatique. Les instructions restent affichées.');
       }, {enableHighAccuracy:true, maximumAge:1500, timeout:15000});
     }catch(e){}
   }
@@ -2853,12 +2864,12 @@ async function startRouteTo(to, destName, nearLabel){
 async function showRouteTo(m){
   const you=MEMBERS[0];
   if(!m||!you||!you.pos) return;
-  if(m.posUnknown||!m.pos){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
+  if(m.posUnknown||!m.pos){ toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
   const name=m.fn||m.name||'destination';
   return startRouteTo({lat:m.pos.lat,lng:m.pos.lng}, name, name);
 }
 async function showRouteToPlace(p){
-  if(!p||typeof p.lat!=='number'||typeof p.lng!=='number'){ toast('📍 Lieu introuvable','Ce lieu n’a pas de position enregistrée.'); return; }
+  if(!p||typeof p.lat!=='number'||typeof p.lng!=='number'){ toast('Lieu introuvable','Ce lieu n’a pas de position enregistrée.'); return; }
   try{ closeModal('placeMembersModal'); }catch(e){}
   showOnlyMap();
   const name=p.name||'ce lieu';
@@ -2889,7 +2900,7 @@ const _navVoiceBtn=$('#navVoiceBtn');
 if(_navVoiceBtn) _navVoiceBtn.onclick=()=>{
   if(!navState) return;
   navState.voiceOn=!navState.voiceOn;
-  _navVoiceBtn.textContent=navState.voiceOn?'🔊 Voix':'🔇 Muet';
+  _navVoiceBtn.innerHTML=navState.voiceOn?(uiIcon('volume')+'<span>Voix</span>'):(uiIcon('volume-off')+'<span>Muet</span>');
   _navVoiceBtn.classList.toggle('off',!navState.voiceOn);
   if(navState.voiceOn) navSpeak('Voix activée.', true);
   else { try{ speechSynthesis.cancel(); }catch(e){} }
@@ -2963,7 +2974,7 @@ $('#sheetMsg').onclick=()=>{
   $('#chatInput').focus();
 };
 $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
-$('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('📍 Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
+$('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
 /* Trajets contrôles */
 histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); histResetHours(); renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
@@ -3049,7 +3060,7 @@ function queueFix(lat,lng,acc){
 function flushGeoQueue(){
   if(!navigator.onLine || !geoQueue.length) return 0;
   const n=geoQueue.length; geoQueue=[]; saveGeoQueue(); updateNetUI();
-  toast('📶 Connexion retrouvée', n+' position'+(n>1?'s':'')+' en attente synchronisée'+(n>1?'s':'')+' en temps réel.');
+  toast('Connexion retrouvée', n+' position'+(n>1?'s':'')+' en attente synchronisée'+(n>1?'s':'')+' en temps réel.');
   return n;
 }
 function updateNetUI(){
@@ -3057,14 +3068,14 @@ function updateNetUI(){
   const online=navigator.onLine, n=geoQueue.length;
   b.classList.remove('hidden'); b.classList.toggle('offline', !online);
   b.textContent = online
-    ? (n ? '📶 En ligne · '+n+' position'+(n>1?'s':'')+' en attente' : '📶 En ligne · position synchronisée')
-    : '📵 Hors ligne · '+n+' position'+(n>1?'s':'')+' en attente';
+    ? (n ? 'En ligne · '+n+' position'+(n>1?'s':'')+' en attente' : 'En ligne · position synchronisée')
+    : 'Hors ligne · '+n+' position'+(n>1?'s':'')+' en attente';
   if(netHideTimer){ clearTimeout(netHideTimer); netHideTimer=null; }
   if(online && !n) netHideTimer=setTimeout(()=>b.classList.add('hidden'),5000);
 }
 window.addEventListener('offline',()=>{
   updateNetUI();
-  toast('📵 Mode hors ligne','Vos positions sont enregistrées sur le téléphone et seront envoyées dès le retour du réseau.');
+  toast('Mode hors ligne','Vos positions sont enregistrées sur le téléphone et seront envoyées dès le retour du réseau.');
   if(state.selected==='vous') updateSheet();
 });
 window.addEventListener('online',()=>{
@@ -3105,7 +3116,7 @@ function updateGpsBanner(){
     const t=$('#gpsBannerText');
     const err=geoState.error||'Votre position n’est pas envoyée';
     const dbg=(geoState.lastErrCode!=null&&geoState.tries)?' · code '+geoState.lastErrCode+' · essai '+geoState.tries:(geoState.tries?' · essai '+geoState.tries:'');
-    if(t) t.textContent='📍 '+err+dbg;
+    if(t) t.textContent=''+err+dbg;
   }
 }
 /* Demande de permission de localisation : déclenchée par un geste utilisateur
@@ -3220,7 +3231,7 @@ function stopRealGeoWatch(){
 function startRealGeo(){
   if(geoUserOff()) return; // localisation désactivée par l'utilisateur : aucun redémarrage automatique
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
-  if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
+  if(geoInsecure()){ toast('HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
   if(geoWatchId!=null){ locateRealNow(true); return; }
   geoWatchId=navigator.geolocation.watchPosition(applyRealFix, geoError, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
 }
@@ -3235,7 +3246,7 @@ document.addEventListener('visibilitychange',()=>{
 function locateRealNow(silent){
   if(geoUserOff()) return;
   if(!geoSupported()){ toast('⌖ GPS indisponible','Ce navigateur ne propose pas la géolocalisation.'); return; }
-  if(geoInsecure()){ toast('🔒 HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
+  if(geoInsecure()){ toast('HTTPS requis','Le GPS du téléphone nécessite une page en HTTPS (ou localhost).'); return; }
   if(!silent) toast('⌖ Localisation…','Demande de votre position réelle au GPS.');
   navigator.geolocation.getCurrentPosition(p=>{
     applyRealFix(p);
@@ -3382,10 +3393,10 @@ function deviceInfo(){
   else if(/Safari\//.test(ua)) browser='Safari';
   return {type,platform,browser,ua:ua.slice(0,180)};
 }
+function deviceIconName(d){ return !d ? 'smartphone' : (d.type==='mobile' ? 'smartphone' : (d.type==='tablet' ? 'tablet' : 'monitor')); }
 function deviceLabel(d){
-  if(!d) return '📱 Appareil inconnu';
-  const icon=d.type==='mobile'?'📱':(d.type==='tablet'?'📟':'💻');
-  return icon+' '+(d.platform||'Appareil')+(d.browser?' · '+d.browser:'');
+  if(!d) return 'Appareil inconnu';
+  return (d.platform||'Appareil')+(d.browser?' · '+d.browser:'');
 }
 function getToken(){ return authToken; }
 function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} try{ if(window.ZelyNative) ZelyNative.setToken(t||''); }catch(e){} }
@@ -3529,7 +3540,7 @@ async function loadPlacesServer(){
 }
 /* ---------------- Meteo de la ville de chaque membre ---------------- */
 const _weatherCache={};
-const WMO_IC={0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌦',56:'🌦',57:'🌦',61:'🌧',63:'🌧',65:'🌧',66:'🌧',67:'🌧',71:'🌨',73:'🌨',75:'🌨',77:'🌨',80:'🌦',81:'🌧',82:'🌧',85:'🌨',86:'🌨',95:'⛈',96:'⛈',99:'⛈'};
+const WMO_IC={0:'sun',1:'cloud-sun',2:'cloud-sun',3:'cloud',45:'fog',48:'fog',51:'rain',53:'rain',55:'rain',56:'rain',57:'rain',61:'rain',63:'rain',65:'rain',66:'rain',67:'rain',71:'snow',73:'snow',75:'snow',77:'snow',80:'rain',81:'rain',82:'rain',85:'snow',86:'snow',95:'storm',96:'storm',99:'storm'};
 async function weatherFor(m){
   if(!m||!m.pos) return null;
   const key=(Math.round(m.pos.lat*100)/100)+','+(Math.round(m.pos.lng*100)/100);
@@ -3539,7 +3550,7 @@ async function weatherFor(m){
     if(!r.ok) return null;
     const j=await r.json(); const cur=j.current||{};
     if(cur.temperature_2m==null) return null;
-    const w={t:Math.round(cur.temperature_2m),ic:WMO_IC[cur.weather_code]||'🌡'};
+    const w={t:Math.round(cur.temperature_2m),ic:WMO_IC[cur.weather_code]||'thermometer'};
     _weatherCache[key]={t:Date.now(),w};
     return w;
   }catch(e){ return null; }
@@ -3549,7 +3560,7 @@ async function updateWeatherChips(){
   for(const el of els){
     const m=MEMBERS.find(x=>x.id===el.dataset.weather); if(!m||!m.pos) continue;
     const w=await weatherFor(m);
-    if(w&&el.isConnected) el.textContent=w.ic+' '+w.t+'°';
+    if(w&&el.isConnected) el.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>';
   }
 }
 async function loadInvitesServer(){
@@ -3625,8 +3636,8 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
             const chatKey=(lastIncoming.to&&lastIncoming.to!=='all')?('m_'+lastIncoming.accountId):'all';
             messageBeep();
             showMsgBanner(lastIncoming.name, lastIncoming.text, chatKey);
-            if(document.hidden) showSysNotif('💬 Message de '+lastIncoming.name, lastIncoming.text, 'msg-'+lastIncoming.id, '/?view=messages&from='+encodeURIComponent(lastIncoming.accountId||'')+'&to='+encodeURIComponent(lastIncoming.to||'all'));
-            toast('💬 Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
+            if(document.hidden) showSysNotif('Message de '+lastIncoming.name, lastIncoming.text, 'msg-'+lastIncoming.id, '/?view=messages&from='+encodeURIComponent(lastIncoming.accountId||'')+'&to='+encodeURIComponent(lastIncoming.to||'all'));
+            toast('Nouveau message', lastIncoming.name+' : '+String(lastIncoming.text).slice(0,80)+(incoming>1?(' (+'+(incoming-1)+' autres)'):''));
             const tel=document.querySelector('#toasts .toast:last-child');
             if(tel) tel.onclick=()=>{ tel.remove(); switchView('messages'); setTimeout(()=>{ try{ openChatWith(chatKey); }catch(e){} },150); };
           }
@@ -3833,7 +3844,7 @@ function resolvedAccountAddress(){
 }
 function updateAcctAddrSelected(){
   const el=$('#acctAddrSelected');
-  if(state.accountAddr){ el.textContent='📍 Adresse choisie : '+state.accountAddr.text; el.classList.remove('hidden'); }
+  if(state.accountAddr){ el.textContent='Adresse choisie : '+state.accountAddr.text; el.classList.remove('hidden'); }
   else el.classList.add('hidden');
 }
 async function reverseGeocode(lat,lng){
@@ -3867,14 +3878,14 @@ $('#btnDetectAddr').onclick=()=>{
     const lat=p.coords.latitude, lng=p.coords.longitude;
     const text=await reverseGeocode(lat,lng);
     state.accountAddr={text,lat,lng,source:'gps'};
-    st.textContent='Position détectée ✓'; updateAcctAddrSelected();
+    st.textContent='Position détectée '; updateAcctAddrSelected();
   },()=>{ st.textContent='Localisation refusée. Autorisez-la dans le navigateur, ou choisissez la carte / la saisie manuelle.'; },{enableHighAccuracy:true,timeout:10000});
 };
 $('#btnPickAddrMap').onclick=()=>{
   state.pickingAddr=true;
   $('#authGate').classList.add('hidden');
   setTimeout(()=>map.invalidateSize(),60);
-  toast('📍 Choisissez votre adresse','Touchez l’emplacement de votre domicile sur la carte.');
+  toast('Choisissez votre adresse','Touchez l’emplacement de votre domicile sur la carte.');
   map.once('click', async e=>{
     state.pickingAddr=false;
     const text=await reverseGeocode(e.latlng.lat,e.latlng.lng);
@@ -3885,7 +3896,7 @@ $('#btnPickAddrMap').onclick=()=>{
     $('#authGate').classList.remove('hidden');
     showAuthStep('parentPhone');
     setTimeout(()=>map.invalidateSize(),60);
-    toast('📍 Adresse choisie sur la carte', text.slice(0,80));
+    toast('Adresse choisie sur la carte', text.slice(0,80));
   });
 };
 /* ---------- Consentement geolocalisation selon le pays du telephone ---------- */
@@ -4152,7 +4163,7 @@ async function submitParentAuth(){
           $('#memberPassword').value='';
           showAuthStep('member');
           authError('#memberError', st.expired?'Code provisoire expiré : demandez un nouveau code à votre parent.'
-            : st.codeMatches?'Code provisoire reconnu ✓ — choisissez maintenant votre mot de passe (6 caractères minimum).'
+            : st.codeMatches?'Code provisoire reconnu — choisissez maintenant votre mot de passe (6 caractères minimum).'
             : 'Entrez le code provisoire donné par votre parent, puis choisissez votre mot de passe.');
           $('#memberPassword').focus();
           return;
@@ -4190,7 +4201,7 @@ async function submitParentAuth(){
       openFamilyNamePrompt();
       return;
     }
-    enterRealApp([loggedRole==='parent'?'👨‍👩‍👧 Bon retour':'🎉 Bon retour !']);
+    enterRealApp([loggedRole==='parent'?'Bon retour':'Bon retour !']);
   }catch(e){ authError('#parentError', e.message||'Connexion au serveur impossible. Vérifiez que le serveur Zely Live est démarré.'); }
 }
 let pendingFirstEnter=false;
@@ -4213,7 +4224,7 @@ async function finishFirstSignup(saveName){
     catch(e){ authError('#familyNameError', e.message||'Enregistrement impossible.'); pendingFirstEnter=true; return; }
   }
   closeModal('familyNameModal');
-  enterRealApp(['🎉 Compte Parent créé','Votre famille est prête : ajoutez vos proches dans l’onglet Famille.']);
+  enterRealApp(['Compte Parent créé','Votre famille est prête : ajoutez vos proches dans l’onglet Famille.']);
 }
 $('#btnSaveFamilyName').onclick=()=>{ void finishFirstSignup(true); };
 $('#btnSkipFamilyName').onclick=()=>{ void finishFirstSignup(false); };
@@ -4325,7 +4336,7 @@ async function joinAsMember(){
       try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role',r.account.role||'member'); }catch(e){}
       state.session={ role:r.account.role||'member', phone }; saveJSON(LS_SESSION,state.session);
       applyServerAccountToYou(r.account);
-      enterRealApp(['🎉 Bon retour !','Votre famille Zely Live est à jour.']);
+      enterRealApp(['Bon retour !','Votre famille Zely Live est à jour.']);
       return;
     }
     const r=await apiFetch('/api/auth/join','POST',{phone,code,password,geoConsent:currentGeoConsentPayload('member',phone),device:deviceInfo()});
@@ -4333,7 +4344,7 @@ async function joinAsMember(){
     try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','member'); }catch(e){}
     state.session={ role:'member', phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
-    enterRealApp(['🎉 Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
+    enterRealApp(['Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
   }catch(e){ authError('#memberError', e.message||'Connexion au serveur impossible.'); }
 }
 $('#btnMemberJoin').onclick=joinAsMember;
@@ -4356,7 +4367,7 @@ function inviteToMember(inv){
     color:DYN_COLORS[idx%DYN_COLORS.length], battery:60+Math.round(Math.random()*35),
     circle:['famille'], itinerary:preset.itinerary, speedKmh:preset.speedKmh, startKey:preset.startKey,
     addr:'12 Rue des Lilas, Casablanca', phone:inv.phone, age:inv.age, adult18:!!inv.adult18, sexe:inv.sexe, photo:inv.photo||null,
-    driver:isAdult, _replies:['👌','Bien reçu !','Je suis en route 🚗','Parfait, merci !'] };
+    driver:isAdult, _replies:['D’accord','Bien reçu !','Je suis en route','Parfait, merci !'] };
 }
 function backfillFor(m){
   let idx=m.itinerary.findIndex(p=>p.lat===POIS[m.startKey].lat); if(idx<0) idx=0;
@@ -4509,7 +4520,7 @@ $('#btnCopyProvCode').onclick=async()=>{ const inv=state._lastProvInv; if(!inv) 
 const LS_CIRCLES='zely_circle_names', LS_LABELS='zely_member_labels';
 let circleNames = loadJSON(LS_CIRCLES, { famille:'Famille Moreau', amis:'Amis proches', travail:'Travail' });
 let memberLabels = loadJSON(LS_LABELS, {});
-const CIRCLE_ICONS = { famille:'🏠 ', amis:'👥 ', travail:'💼 ' };
+const CIRCLE_ICONS = { famille:'', amis:'', travail:'' };
 function isParentLike(){ return !state.session || state.session.role==='parent'; }
 function applyCircleNames(){
   const sel=$('#circleSelect'); if(!sel) return;
@@ -4529,7 +4540,7 @@ function applyMemberLabels(){
   updateMeIdentity();
 }
 $('#btnRenameCircle').onclick=()=>{
-  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent',`Seul le parent peut renommer la famille « ${circleNames[state.circle]||''} ».`); return; }
+  if(!isParentLike()){ toast('Réservé au Parent',`Seul le parent peut renommer la famille « ${circleNames[state.circle]||''} ».`); return; }
   $('#renameCircleFor').textContent=circleNames[state.circle]||'';
   $('#renameCircleInput').value=circleNames[state.circle]||'';
   authError('#renameCircleError','');
@@ -4549,13 +4560,13 @@ $('#btnSaveCircleName').onclick=async()=>{
   circleNames[state.circle]=name; saveJSON(LS_CIRCLES,circleNames);
   applyCircleNames(); closeModal('renameModal');
   addAlert('place',`Famille renommée : ${name}`,`Renommée par le Parent`);
-  toast('✎ Famille renommée',`« ${name} » est enregistré pour toute la famille.`);
+  toast('Famille renommée',`« ${name} » est enregistré pour toute la famille.`);
 };
 let renamingMemberId=null;
 $('#sheetDevice').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   const d=m.device;
-  if(!d){ toast('📱 Appareil de '+m.fn,'Aucune information reçue pour le moment (position jamais envoyée depuis cet appareil).'); return; }
+  if(!d){ toast('Appareil de '+m.fn,'Aucune information reçue pour le moment (position jamais envoyée depuis cet appareil).'); return; }
   const kind=d.type==='mobile'?'Téléphone':(d.type==='tablet'?'Tablette':'Ordinateur');
   toast(kind+' · '+d.platform, 'Navigateur : '+(d.browser||'Inconnu')+' · utilisé par '+(m.fn||m.name));
 };
@@ -4566,7 +4577,7 @@ $('#btnSaveMemberName').onclick=()=>{
   memberLabels[m.id]={ fn, name }; saveJSON(LS_LABELS,memberLabels);
   Object.assign(m,{fn,name});
   closeModal('renameMemberModal'); renderMembers(); renderRail(); fillHistMembers(); selectMember(m.id,false);
-  toast('✎ Membre renommé',`${name} sur la carte et dans la liste.`);
+  toast('Membre renommé',`${name} sur la carte et dans la liste.`);
 };
 
 /* ----- Membres en attente (vue Parent) ----- */
@@ -4586,7 +4597,7 @@ function renderPending(){
         <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">${uiIcon('edit')}</button>
       </div>`;
     d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
     list.appendChild(d);
@@ -4704,7 +4715,7 @@ function renderMembersPending(){
         <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
       </div>
       <div class="row-actions">
-        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">✎</button>
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">${uiIcon('edit')}</button>
       </div>`;
     d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
     list.appendChild(d);
@@ -4748,7 +4759,7 @@ function fillEditForm(f){
     const isInvite=editingTarget&&editingTarget.kind==='invite';
     const canDel=isParentLike()&&!(editingTarget&&editingTarget.kind==='member'&&editingTarget.id==='vous');
     delBtn.classList.toggle('hidden',!canDel);
-    delBtn.textContent='🗑 Supprimer membre';
+    delBtn.innerHTML=uiIcon('trash')+'<span>Supprimer membre</span>';
   }
   const resendBtn=$('#btnResendCodeEdit');
   if(resendBtn) resendBtn.classList.toggle('hidden', !(editingTarget&&editingTarget.kind==='invite'));
@@ -4760,7 +4771,7 @@ function fillEditForm(f){
     vb.classList.toggle('hidden',!showVis);
     if(showVis){
       const vt=$('#meVisTitle');
-      if(vt) vt.textContent='👁 Qui peut voir '+(tgt.fn||tgt.name||'ce membre');
+      if(vt) vt.innerHTML=uiIcon('eye')+'<span>Qui peut voir '+escHtml(tgt.fn||tgt.name||'ce membre')+'</span>';
       vl.innerHTML='';
       MEMBERS.filter(x=>inCircle(x)&&x.id!==tgt.id&&x.serverId).forEach(x=>{
         const hid=new Set((x.hiddenMembers||[]).map(String));
@@ -4781,7 +4792,7 @@ function fillEditForm(f){
     const tabs=$('#meVisTabs'); if(tabs) tabs.classList.toggle('hidden',!showSees);
     if(showSees){
       const st=$('#meSeesTitle');
-      if(st) st.textContent='👁 '+(tgt.fn||tgt.name||'Ce membre')+' peut voir';
+      if(st) st.innerHTML=uiIcon('eye')+'<span>'+escHtml(tgt.fn||tgt.name||'Ce membre')+' peut voir</span>';
       sl.innerHTML='';
       const tHidden=new Set((tgt.hiddenMembers||[]).map(String));
       const tPhoto=new Set((tgt.hidePhotosOf||[]).map(String));
@@ -4815,7 +4826,7 @@ function renderControlBlock(){
         list.innerHTML='';
         (places||[]).filter(p=>p.enabled!==false).forEach(p=>{
           const row=document.createElement('label'); row.className='member-check vis-card';
-          row.innerHTML=`<input type="checkbox" data-ctrlplace="${p.id}" ${sel.has(p.id)?'checked':''}><span class="pm-mname">${escHtml(p.icon||'◎')} ${escHtml(p.name)}</span><span class="pm-check">✓</span>`;
+          row.innerHTML=`<input type="checkbox" data-ctrlplace="${p.id}" ${sel.has(p.id)?'checked':''}><span class="pm-mname">${uiIcon(placeIconName(p.icon))} ${escHtml(p.name)}</span><span class="pm-check">✓</span>`;
           list.appendChild(row);
         });
       }
@@ -4827,7 +4838,7 @@ function renderControlBlock(){
         logEl.textContent='Chargement…';
         apiFetch('/api/place-log?accountId='+encodeURIComponent(tgt.serverId)).then(r=>{
           const entries=(r&&r.log)||[];
-          logEl.innerHTML=entries.length?entries.slice(0,10).map(e=>`${e.event==='arrive'?'📍 Arrivé':'🚪 Parti'} à <strong>${escHtml(e.placeName)}</strong> — ${new Date(e.t).toLocaleString('fr-FR')}`).join('<br>'):'Aucun passage enregistré pour le moment.';
+          logEl.innerHTML=entries.length?entries.slice(0,10).map(e=>`${e.event==='arrive'?uiIcon('pin')+' Arrivé':uiIcon('logout')+' Parti'} à <strong>${escHtml(e.placeName)}</strong> — ${new Date(e.t).toLocaleString('fr-FR')}`).join('<br>'):'Aucun passage enregistré pour le moment.';
         }).catch(()=>{ logEl.textContent='Journal indisponible hors ligne.'; });
       }
     }
@@ -4862,7 +4873,7 @@ initVisTabs();
 function syncSexeBtn(){
   const btn=$('#meSexeBtn'); if(!btn) return;
   const cur=document.querySelector('input[name="meSexeR"]:checked');
-  const lab=cur?(cur.closest('label')?.querySelector('span')?.textContent||'').trim():'✓ Non précisé';
+  const lab=cur?(cur.closest('label')?.querySelector('span')?.textContent||'').trim():'Non précisé';
   btn.textContent=lab+' ▾';
 }
 function initSexeDropdown(){
@@ -4913,7 +4924,7 @@ async function applySeesVisibility(tgt){
   tgt.hiddenMembers=hidden; tgt.hidePhotosOf=ph;
 }
 function openMemberEditForMember(m){
-  if(!isParentLike() && m.id!=='vous'){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
+  if(!isParentLike() && m.id!=='vous'){ toast('Réservé au Parent','Seul le parent peut modifier un membre (vous pouvez modifier votre propre profil).'); return; }
   editingTarget={kind:'member', id:m.id};
   if(m.dyn){
     const inv=invitations.find(i=>i.id===m.inviteId);
@@ -4939,7 +4950,7 @@ function openMemberEditForMember(m){
   openModal('memberEditModal');
 }
 function openMemberEditForInvite(inv){
-  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut modifier un membre.'); return; }
+  if(!isParentLike()){ toast('Réservé au Parent','Seul le parent peut modifier un membre.'); return; }
   editingTarget={kind:'invite', id:inv.id};
   fillEditForm({ title:inviteDisplayName(inv), prenom:inv.prenom, nom:inv.nom, age:inv.age, adult18:inv.adult18, sexe:inv.sexe, relation:inv.relation, phone:inv.phone, photo:inv.photo, address:inv.address, addressLat:inv.addrLat, addressLng:inv.addrLng });
   openModal('memberEditModal');
@@ -4964,7 +4975,7 @@ $('#btnResendCodeEdit').onclick=async()=>{
 };
 $('#btnCopyNewCode').onclick=async()=>{
   const txt='Numéro : '+($('#newCodePhone')?.textContent||'')+'\nCode provisoire : '+($('#newCodeValue')?.textContent||'')+' ('+($('#newCodeExpiry')?.textContent||'')+')';
-  try{ await navigator.clipboard.writeText(txt); toast('📋 Copié','Numéro et code copiés.'); }
+  try{ await navigator.clipboard.writeText(txt); toast('Copié','Numéro et code copiés.'); }
   catch(e){ toast('Copie impossible','Copiez le numéro et le code manuellement.'); }
 };
 $('#btnDeleteMemberEdit').onclick=async()=>{
@@ -4975,7 +4986,7 @@ $('#btnDeleteMemberEdit').onclick=async()=>{
       else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'DELETE'); }
       closeModal('memberEditModal');
       await loadFamily(); await loadInvitesServer();
-      toast('🗑 Supprimé sur le serveur','La liste de la famille est à jour.');
+      toast('Supprimé sur le serveur','La liste de la famille est à jour.');
       return;
     }catch(e){ toast('Erreur',e.message); return; }
   }
@@ -4984,7 +4995,7 @@ $('#btnDeleteMemberEdit').onclick=async()=>{
     const name=inv?inviteDisplayName(inv):'Membre';
     invitations=invitations.filter(i=>i.id!==editingTarget.id); saveJSON(LS_INV,invitations);
     closeModal('memberEditModal'); renderPending(); renderMembersView();
-    toast('🗑 Invitation supprimée', name+' a été retirée.');
+    toast('Invitation supprimée', name+' a été retirée.');
     return;
   }
   const id=editingTarget.id;
@@ -5000,15 +5011,15 @@ $('#btnMePickAddr2').onclick=()=>{
   if(you.real) map.flyTo([you.pos.lat,you.pos.lng],14);
   else if(Number.isFinite(editAddr?.lat)) map.flyTo([editAddr.lat,editAddr.lng],14);
   else map.flyTo(MOROCCO_DEFAULT,12);
-  toast('📍 Adresse du membre','Touchez la carte pour choisir l’emplacement (monde entier).');
+  toast('Adresse du membre','Touchez la carte pour choisir l’emplacement (monde entier).');
   map.once('click', async e=>{
     const lat=e.latlng.lat, lng=e.latlng.lng;
     const text=await reverseGeocode(lat,lng);
     editAddr={text,lat,lng};
     openModal('memberEditModal');
     $('#meAddress').value=text;
-    $('#meAddrStatus').textContent='Adresse choisie sur la carte ✓ — '+text.slice(0,90);
-    toast('📍 Adresse choisie', text.slice(0,80));
+    $('#meAddrStatus').textContent='Adresse choisie sur la carte — '+text.slice(0,90);
+    toast('Adresse choisie', text.slice(0,80));
   });
 };
 $('#btnSaveMemberEdit').onclick=async()=>{
@@ -5071,7 +5082,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       await loadFamily(); await loadInvitesServer();
       renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();
       if(state.selected) selectMember(state.selected,false);
-      toast('✎ Modifié sur le serveur', name);
+      toast('Modifié sur le serveur', name);
       return;
     }catch(e){ authError('#meError', e.message||'Enregistrement impossible.'); return; }
   }
@@ -5079,7 +5090,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
     const inv=invitations.find(i=>i.id===editingTarget.id); if(!inv) return;
     Object.assign(inv,{prenom,nom,age,adult18,sexe,relation,phone,photo:editPhotoData,address,addrLat,addrLng});
     saveJSON(LS_INV,invitations);
-    toast('✎ Membre modifié',`${inviteDisplayName(inv)} · ${phone}`);
+    toast('Membre modifié',`${inviteDisplayName(inv)} · ${phone}`);
   } else {
     const m=MEMBERS.find(x=>x.id===editingTarget.id); if(!m) return;
     if(m.id==='vous'){
@@ -5094,19 +5105,19 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       } else {
         memberLabels['vous']={fn,name,prenom,nom,age,adult18,sexe,rel:'Vous',phone:phone||null,photo:editPhotoData,address,addrLat,addrLng}; saveJSON(LS_LABELS,memberLabels);
       }
-      toast('✎ Votre profil modifié', name);
+      toast('Votre profil modifié', name);
       if(markers[m.id]) markers[m.id].setIcon(pinIcon(m));
     } else if(m.dyn){
       const inv=invitations.find(i=>i.id===m.inviteId);
       if(inv){ Object.assign(inv,{prenom,nom,age,adult18,sexe,relation,phone:phone||inv.phone,photo:editPhotoData,address,addrLat,addrLng}); saveJSON(LS_INV,invitations); }
       delete memberLabels[m.id]; saveJSON(LS_LABELS,memberLabels);
       rebuildDynamics();
-      toast('✎ Membre modifié',name);
+      toast('Membre modifié',name);
     } else {
       const fields={fn,name,age,adult18,sexe,rel:relation,phone:phone||null,photo:editPhotoData,address,addrLat,addrLng};
       Object.assign(m,fields);
       memberLabels[m.id]=Object.assign({},fields,{prenom,nom}); saveJSON(LS_LABELS,memberLabels);
-      toast('✎ Membre modifié',name);
+      toast('Membre modifié',name);
     }
     if(markers[m.id]) markers[m.id].setIcon(pinIcon(m));
   }
@@ -5116,7 +5127,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
 };
 function deleteMemberById(id){
   if(authToken){ const mm=MEMBERS.find(x=>x.id===id); if(mm&&mm.serverId){ apiFetch('/api/members/'+mm.serverId,'DELETE').then(()=>loadFamily()).catch(e=>toast('Erreur',e.message)); return; } }
-  if(!isParentLike()){ toast('👨‍👩‍👧 Réservé au Parent','Seul le parent peut supprimer un membre.'); return; }
+  if(!isParentLike()){ toast('Réservé au Parent','Seul le parent peut supprimer un membre.'); return; }
   const idx=MEMBERS.findIndex(m=>m.id===id); if(idx<0) return;
   const m=MEMBERS[idx], display=m.name;
   if(markers[id]){ map.removeLayer(markers[id]); delete markers[id]; }
@@ -5133,7 +5144,7 @@ function deleteMemberById(id){
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
   renderMembers(); renderRail(); renderMembersView(); renderDrivers(); fillHistMembers(); syncMarkers();
   addAlert('place',`Proche supprimé : ${display}`,'Retiré de la famille par le Parent');
-  toast('🗑 Proche supprimé',`${display} a été retiré de la famille.`);
+  toast('Proche supprimé',`${display} a été retiré de la famille.`);
 }
 $('#btnAddMemberFromView').onclick=()=>{ resetAddMemberForm(); openModal('addMemberModal'); };
 const btnAddTracker=$('#btnAddTracker');
@@ -5145,7 +5156,7 @@ if(btnAddTracker) btnAddTracker.onclick=async()=>{
     const {tracker,token}=await apiFetch('/api/trackers','POST',{name:name.trim(),provider,externalId:externalId?externalId.trim():null});
     syncServerTrackers([tracker]); syncMarkers(); renderMembers();
     prompt('Carte « '+tracker.name+' » créée.\n\nJETON DU PONT (à conserver côté pont/poller, affiché une seule fois) :', token);
-    toast('🎒 Tracker créé','Copiez le jeton dans la configuration du pont (voir TRACKERS.md).');
+    toast('Tracker créé','Copiez le jeton dans la configuration du pont (voir TRACKERS.md).');
   }catch(e){ toast('Tracker non créé', (e&&e.body&&e.body.error)||'Erreur serveur.'); }
 };
 
@@ -5206,7 +5217,7 @@ function agCanEditEvent(ev){
 // v429 : anniversaires virtuels d'une journee (reutilises dans la fenetre d'information des dates passees)
 function agBirthdaysOn(key){
   return MEMBERS.filter(m=>m.birthday && /^\d{4}-\d{2}-\d{2}$/.test(String(m.birthday)) && String(m.birthday).slice(5)===String(key).slice(5)).map(m=>({
-    id:'bday:'+m.id+':'+key, date:key, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'),
+    id:'bday:'+m.id+':'+key, date:key, time:'', title:'Anniversaire '+(m.fn||m.name||'Membre'),
     color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday
   }));
 }
@@ -5238,7 +5249,7 @@ function renderAgenda(){
   const wd=document.querySelector('.ag-weekdays'); if(wd) wd.style.display=(mode==='day')?'none':'';
   const events=(state.agEvents||[]).filter(agEventVisible);
   const birthdayOn=key=>MEMBERS.filter(m=>m.birthday && String(m.birthday).slice(5)===key.slice(5)).map(m=>({
-    id:'bday:'+m.id+':'+key, date:key, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'),
+    id:'bday:'+m.id+':'+key, date:key, time:'', title:'Anniversaire '+(m.fn||m.name||'Membre'),
     color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday
   }));
   const birthdaysYear=y=>{
@@ -5246,7 +5257,7 @@ function renderAgenda(){
     MEMBERS.forEach(m=>{
       if(!m.birthday||!/^\d{4}-\d{2}-\d{2}$/.test(String(m.birthday))) return;
       const dk=y+'-'+String(m.birthday).slice(5);
-      out.push({ id:'bday:'+m.id+':'+dk, date:dk, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'), color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday });
+      out.push({ id:'bday:'+m.id+':'+dk, date:dk, time:'', title:'Anniversaire '+(m.fn||m.name||'Membre'), color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday });
     });
     return out;
   };
@@ -5288,7 +5299,7 @@ function renderAgenda(){
     if(ev.virtual){
       const m=MEMBERS.find(x=>x.id===ev.memberId);
       const dt=agParseKey(ev.date);
-      toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+      toast('Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
       return;
     }
     state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev,{readOnly:ev.date<agTodayKey()});
@@ -5309,7 +5320,7 @@ function renderAgenda(){
       if(!m.birthday||!/^\d{4}-\d{2}-\d{2}$/.test(String(m.birthday))) return;
       let dk=nowY+'-'+String(m.birthday).slice(5);
       if(dk<today) dk=(nowY+1)+'-'+String(m.birthday).slice(5);
-      upBdays.push({ id:'bday:'+m.id+':'+dk, date:dk, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'), color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday });
+      upBdays.push({ id:'bday:'+m.id+':'+dk, date:dk, time:'', title:'Anniversaire '+(m.fn||m.name||'Membre'), color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday });
     });
     const upcoming=[...events, ...upBdays]
       .filter(e=>e.date>=today)
@@ -5330,7 +5341,7 @@ function renderAgenda(){
         if(ev.virtual){
           const m=MEMBERS.find(x=>x.id===ev.memberId);
           const dt=agParseKey(ev.date);
-          toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+          toast('Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
           return;
         }
         state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev);
@@ -5347,7 +5358,7 @@ function openAgendaDayInfo(dateKey){
   const list=$('#agDayInfoList'); if(!list) return;
   const evs=[...(state.agEvents||[]).filter(e=>e.date===dateKey&&agEventVisible(e)), ...agBirthdaysOn(dateKey)].sort((a,b)=>String(a.time).localeCompare(String(b.time)));
   if(!evs.length){
-    list.innerHTML='<div class="ag-dayinfo-empty"><span class="ag-dayinfo-empty-ic">📅</span><strong>Aucun événement ce jour-là.</strong><small>Les dates passées permettent seulement de consulter les événements déjà enregistrés. Pour créer un événement, choisissez aujourd\'hui ou une date à venir.</small></div>';
+    list.innerHTML='<div class="ag-dayinfo-empty"><span class="ag-dayinfo-empty-ic">' + uiIcon('calendar') + '</span><strong>Aucun événement ce jour-là.</strong><small>Les dates passées permettent seulement de consulter les événements déjà enregistrés. Pour créer un événement, choisissez aujourd\'hui ou une date à venir.</small></div>';
   } else {
     list.innerHTML=evs.map(ev=>{
       const ci=ev.virtual?null:agCreatorInfo(ev);
@@ -5359,7 +5370,7 @@ function openAgendaDayInfo(dateKey){
       const ev=evs.find(x=>x.id===b.dataset.ev); if(!ev) return;
       if(ev.virtual){
         const m=MEMBERS.find(x=>x.id===ev.memberId);
-        toast('🎂 Anniversaire',(m?(m.fn||m.name):'Membre')+' · '+agParseKey(ev.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+        toast('Anniversaire',(m?(m.fn||m.name):'Membre')+' · '+agParseKey(ev.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
         return;
       }
       closeModal('agDayInfoModal');
@@ -5458,7 +5469,7 @@ async function saveAgendaEvent(){
     state.agCursor=agParseKey(ev.date);
     closeModal('agendaEventModal');
     renderAgenda();
-    toast('📅 Événement enregistré', title+' · '+time);
+    toast('Événement enregistré', title+' · '+time);
   } finally { if(btn) btn.disabled=false; }
 }
 async function deleteAgendaEvent(){
@@ -5470,7 +5481,7 @@ async function deleteAgendaEvent(){
   }
   state.agEvents=state.agEvents.filter(e=>e.id!==id);
   agendaSaveLocal(); closeModal('agendaEventModal'); renderAgenda();
-  toast('🗑 Événement supprimé','');
+  toast('Événement supprimé','');
 }
 (function initAgenda(){
   const add=$('#btnAgendaAdd'); if(add) add.onclick=()=>openAgendaEventModal(agTodayKey(),null);
