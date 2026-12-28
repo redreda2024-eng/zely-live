@@ -558,7 +558,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=440" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=441" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1083,7 +1083,19 @@ function selectMember(id, fly=false){
   $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
   { let nm=m.name||''; if(m.rel && m.rel!==m.name) nm+=' · '+m.rel; $('#sheetName').textContent=nm; }
   updateSheet();
-  if(fly && m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),14), {duration:.8});
+  if(fly && m.pos){
+    const zoom=Math.max(map.getZoom(),14);
+    if(window.innerWidth<900){
+      // Telephone : la fiche est posee en bas ; on remonte le membre dans la partie visible de la carte
+      const size=map.getSize(), mr=map.getContainer().getBoundingClientRect(), sr=sheet.getBoundingClientRect();
+      const desiredY=Math.max(72, Math.min(size.y-80, sr.top-mr.top-86));
+      const sy=size.y/2-desiredY;
+      const pt=map.project([m.pos.lat,m.pos.lng], zoom);
+      map.flyTo(map.unproject(pt.add([0,sy]), zoom), zoom, {duration:.8});
+    } else {
+      map.flyTo([m.pos.lat,m.pos.lng], zoom, {duration:.8});
+    }
+  }
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
 }
 function updateSheet(){
