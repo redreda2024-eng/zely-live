@@ -567,3 +567,72 @@ html body #agDayInfoModal #agDayInfoClose.ag-cancel{background:#FFFFFF!important
 html body #agendaEventModal #agEventModalCancel.ag-cancel{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1.5px solid #CFE6DC!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:none!important}
 html body #agendaEventModal #btnAgendaSave.ag-save{background:#008069!important;background-color:#008069!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:0!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:0 4px 12px rgba(0,128,105,.25)!important}
 html body #agendaEventModal #btnAgendaDelete.ag-del{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;color:#C81E1E!important;-webkit-text-fill-color:#C81E1E!important;border:1.5px solid #F3C4C4!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:none!important}
+
+/* ================= v432 : Formulaire Evenement - champs blancs simples, lisibles et aeres ================= */
+html body #agendaEventModal .ag-modal-card{background:#FFFFFF!important;border-radius:20px!important}
+html body #agendaEventModal .ag-modal-head{background:linear-gradient(135deg,#008069,#006B58)!important;padding:15px 18px!important}
+html body #agendaEventModal .ag-modal-head h3{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:19px!important;font-weight:800!important}
+html body #agendaEventModal .ag-modal-body{padding:16px!important;gap:13px!important;background:#FFFFFF!important}
+html body #agendaEventModal .ag-row2{gap:12px!important}
+html body #agendaEventModal .ag-field{color:#111B21!important;gap:6px!important}
+html body #agendaEventModal .ag-field>span{display:flex!important;align-items:center!important;gap:6px!important;color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important;font-size:13.5px!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important}
+html body #agendaEventModal .ag-field>span svg,
+html body #agendaEventModal .ag-field>span svg.lx{width:17px!important;height:17px!important;min-width:17px!important;color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body #agendaEventModal #agEventDate.field,
+html body #agendaEventModal #agEventTime.field,
+html body #agendaEventModal #agEventTitle.field,
+html body #agendaEventModal #agEventReminder.field{
+  background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  border:1.5px solid #D5E2DC!important;border-radius:12px!important;
+  min-height:48px!important;height:48px!important;padding:0 13px!important;
+  font-size:16px!important;font-weight:600!important;font-family:inherit!important;
+  box-shadow:none!important;outline:none!important;box-sizing:border-box!important;width:100%!important;
+  opacity:1!important;line-height:1.2!important
+}
+html body #agendaEventModal #agEventReminder.field{padding:0 10px!important}
+html body #agendaEventModal #agEventDate.field:focus,
+html body #agendaEventModal #agEventTime.field:focus,
+html body #agendaEventModal #agEventTitle.field:focus,
+html body #agendaEventModal #agEventReminder.field:focus{border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.14)!important;background:#FFFFFF!important;outline:none!important}
+html body #agendaEventModal #agEventTitle.field::placeholder{color:#8A949D!important;-webkit-text-fill-color:#8A949D!important;font-weight:500!important;opacity:1!important}
+html body #agendaEventModal .ag-modal-card.ag-readonly #agEventDate.field:disabled,
+html body #agendaEventModal .ag-modal-card.ag-readonly #agEventTime.field:disabled,
+html body #agendaEventModal .ag-modal-card.ag-readonly #agEventTitle.field:disabled,
+html body #agendaEventModal .ag-modal-card.ag-readonly #agEventReminder.field:disabled{
+  background:#F4F6F5!important;background-color:#F4F6F5!important;color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important;border-color:#E2E8E6!important;opacity:1!important
+}
+html body #agendaEventModal .ag-event-creator{background:#F7FAF9!important;border:1px solid #E3EBE8!important;border-radius:10px!important;color:#3B4A4A!important}
+html body #agendaEventModal .ag-vis-wrap{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:stretch!important}
+html body #agendaEventModal .ag-vis-all{
+  display:inline-flex!important;align-items:center!important;gap:9px!important;
+  min-height:48px!important;padding:0 14px!important;
+  background:#F7FAF9!important;border:1.5px solid #D5E2DC!important;border-radius:12px!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  font-size:15px!important;font-weight:700!important;cursor:pointer!important;white-space:nowrap!important;box-shadow:none!important;box-sizing:border-box!important
+}
+html body #agendaEventModal .ag-vis-all:has(input:checked){background:#E7FCE3!important;border-color:#008069!important;color:#0B5E4E!important;-webkit-text-fill-color:#0B5E4E!important;box-shadow:none!important}
+html body #agendaEventModal .ag-vis-wrap input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;accent-color:#008069!important;margin:0!important;cursor:pointer!important;flex:0 0 18px!important;box-shadow:none!important}
+html body #agendaEventModal .ag-vis-member input[type="checkbox"]{position:absolute!important;top:6px!important;right:6px!important;width:17px!important;height:17px!important;min-width:17px!important;max-width:17px!important;flex:none!important}
+html body #agendaEventModal .ag-vis-members{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(82px,1fr))!important;gap:8px!important;flex:1 1 100%!important;width:100%!important;min-width:0!important}
+html body #agendaEventModal .ag-vis-member{
+  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+  width:100%!important;min-width:0!important;max-width:none!important;min-height:72px!important;padding:10px 5px 7px!important;
+  background:#F7FAF9!important;border:1.5px solid #D5E2DC!important;border-radius:12px!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;box-shadow:none!important;cursor:pointer!important;box-sizing:border-box!important
+}
+html body #agendaEventModal .ag-vis-member:has(input:checked){background:#E7FCE3!important;border-color:#008069!important;box-shadow:none!important}
+html body #agendaEventModal .ag-vis-member .ag-vis-av.m-avatar{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;flex:0 0 32px!important;border-radius:50%!important;overflow:hidden!important;display:grid!important;place-items:center!important;background:var(--c,#008069)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:12px!important;font-weight:800!important;border:0!important;box-shadow:none!important}
+html body #agendaEventModal .ag-vis-member .ag-vis-av.m-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;border-radius:50%!important}
+html body #agendaEventModal .ag-vis-name{font-size:11.5px!important;font-weight:700!important;line-height:1.2!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #agendaEventModal .ag-colors{gap:12px!important;min-height:48px!important;align-items:center!important}
+html body #agendaEventModal .ag-color{width:30px!important;height:30px!important;min-width:30px!important;max-width:30px!important;padding:0!important;border:3px solid #FFFFFF!important;border-radius:50%!important;background:var(--c,#008069)!important;box-shadow:0 0 0 1.5px #C9D6D1!important;cursor:pointer!important}
+html body #agendaEventModal .ag-color.active{box-shadow:0 0 0 2.5px #008069,0 0 0 5px rgba(0,128,105,.2)!important}
+html body #agendaEventModal .ag-modal-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin-top:2px!important;width:100%!important}
+html body #agendaEventModal .ag-modal-actions button{width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:10px 10px!important;white-space:nowrap!important;box-sizing:border-box!important;flex:none!important}
+html body #agendaEventModal #agEventModalCancel.ag-cancel{order:1!important}
+html body #agendaEventModal #btnAgendaSave.ag-save{order:2!important}
+html body #agendaEventModal #btnAgendaDelete.ag-del{order:3!important;grid-column:1/-1!important}
+html body #agendaEventModal #btnAgendaDelete.ag-del.hidden,
+html body #agendaEventModal #btnAgendaSave.ag-save.hidden,
+html body #agendaEventModal #agEventModalCancel.ag-cancel.hidden{display:none!important}
