@@ -1238,3 +1238,30 @@ html body #quickMember .q-timer{background:#008069!important;height:3px!importan
 @media (max-width:899px){
   html body #quickMember{left:50%!important;right:auto!important;bottom:88px!important;top:auto!important;transform:translateX(-50%)!important;width:min(430px,calc(100vw - 20px))!important;max-height:calc(100dvh - 150px)!important;overflow-y:auto!important;z-index:1500!important;margin:0!important}
 }
+
+/* ================= v439 : bulles de notification (toasts) centrees en haut de la fenetre ================= */
+@keyframes zToastTop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+html body #toasts{
+  position:fixed!important;top:14px!important;left:50%!important;right:auto!important;bottom:auto!important;
+  transform:translateX(-50%)!important;align-items:center!important;justify-content:flex-start!important;
+  width:min(440px,calc(100vw - 24px))!important;max-width:none!important;padding:0!important;margin:0!important;gap:8px!important;
+  z-index:3000!important;pointer-events:none!important;box-sizing:border-box!important;
+}
+html body #toasts .toast{
+  width:auto!important;max-width:100%!important;margin:0 auto!important;box-sizing:border-box!important;
+  background:#FFFFFF!important;background-image:none!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  border:1px solid #DCE7E2!important;border-left:4px solid #008069!important;border-radius:14px!important;
+  padding:10px 38px 11px 14px!important;box-shadow:0 12px 32px rgba(17,27,33,.18)!important;
+  font-size:13.5px!important;line-height:1.45!important;text-align:left!important;
+  animation:zToastTop .22s ease both!important;pointer-events:auto!important;
+}
+html body #toasts .toast b,html body #toasts .toast strong{display:block!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;font-size:14px!important;font-weight:700!important;line-height:1.35!important;margin:0 0 2px!important}
+html body #toasts .toast span,html body #toasts .toast small{color:#4A5A5A!important;-webkit-text-fill-color:#4A5A5A!important;font-size:13px!important;line-height:1.4!important}
+html body #toasts .toast.sos{border-left-color:#C81E1E!important}
+html body #toasts .toast.place{border-left-color:#008069!important}
+html body #toasts .toast-close{top:8px!important;right:10px!important;color:#667781!important;-webkit-text-fill-color:#667781!important;font-size:17px!important;line-height:1!important;padding:2px 3px!important;background:transparent!important}
+html body #toasts .toast-bar{background:#008069!important;height:3px!important}
+@media (max-width:900px){
+  html body #toasts{top:calc(env(safe-area-inset-top, 0px) + 10px)!important;width:min(420px,calc(100vw - 16px))!important}
+  html body #toasts .toast{padding:9px 34px 10px 12px!important;font-size:13px!important}
+}
