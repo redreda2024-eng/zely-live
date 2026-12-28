@@ -535,3 +535,35 @@ html body #app .view[data-view="agenda"] .ag-more{min-width:16px!important;heigh
 /* ================= v428 : Agenda - pastilles 14 px, 2 par ligne aussi sur panneau etroit ================= */
 html body #app .view[data-view="agenda"] .ag-chip{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important}
 html body #app .view[data-view="agenda"] .ag-more{min-width:14px!important}
+
+/* ================= v429 : Agenda - dates passees en consultation seulement (info) + fenetre information du jour ================= */
+html body #app .view[data-view="agenda"] .ag-cell.past:not(.today){background:#FBFCFC!important}
+html body #app .view[data-view="agenda"] .ag-cell.past:not(.today) .ag-daynum{color:#8E989E!important}
+html body #agDayInfoModal .ag-modal-card{width:min(440px,100%)!important}
+html body #agDayInfoModal .ag-modal-head{background:linear-gradient(135deg,#008069,#006B58)!important}
+html body #agDayInfoModal .ag-modal-head h3{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+html body #agDayInfoModal .ag-modal-ic{background:rgba(255,255,255,.18)!important;color:#FFFFFF!important}
+html body #agDayInfoModal .ag-modal-by{display:inline-block!important;margin-top:2px!important;color:rgba(255,255,255,.86)!important;-webkit-text-fill-color:rgba(255,255,255,.86)!important;font-size:12.5px!important;font-weight:500!important;line-height:1.25!important;white-space:normal!important}
+html body #agDayInfoModal .ag-dayinfo-list{display:flex!important;flex-direction:column!important;gap:8px!important;min-width:0!important}
+html body #agDayInfoModal .ag-dayinfo-item{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;text-align:left!important;padding:10px 12px!important;min-height:58px!important;border:1px solid #E9EDEF!important;border-left:4px solid var(--ec,#008069)!important;border-radius:12px!important;background:#FFFFFF!important;box-shadow:none!important;cursor:pointer!important;font-family:inherit!important;box-sizing:border-box!important}
+html body #agDayInfoModal .ag-dayinfo-item:hover{background:#F7FAF9!important}
+html body #agDayInfoModal .ag-dayinfo-dot{width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:var(--ec,#008069)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:13px!important;font-weight:800!important;line-height:1!important;text-transform:uppercase!important;flex:0 0 32px!important}
+html body #agDayInfoModal .ag-dayinfo-main{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
+html body #agDayInfoModal .ag-dayinfo-main strong{font-size:15px!important;font-weight:700!important;color:#111B21!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #agDayInfoModal .ag-dayinfo-main small{font-size:12.5px!important;font-weight:500!important;color:#667781!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #agDayInfoModal .ag-dayinfo-chev{color:#008069!important;font-size:20px!important;font-weight:700!important;line-height:1!important;flex:0 0 auto!important}
+html body #agDayInfoModal .ag-dayinfo-empty{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;padding:16px 10px 8px!important;gap:4px!important}
+html body #agDayInfoModal .ag-dayinfo-empty-ic{font-size:38px!important;line-height:1!important;margin-bottom:4px!important}
+html body #agDayInfoModal .ag-dayinfo-empty strong{font-size:15.5px!important;font-weight:700!important;color:#111B21!important}
+html body #agDayInfoModal .ag-dayinfo-empty small{font-size:13px!important;color:#667781!important;line-height:1.45!important;max-width:320px!important}
+html body #agDayInfoModal .ag-modal-body{padding:16px!important}
+html body #agDayInfoModal .ag-modal-actions .ag-cancel{flex:1!important}
+
+/* v430 : bouton Fermer de la fenetre information au theme vert */
+html body #agDayInfoModal .ag-cancel{background:#FFFFFF!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1.5px solid #CFE6DC!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+
+/* ================= v431 : boutons des fenetres Agenda - selecteurs renforces (ID + classe) ================= */
+html body #agDayInfoModal #agDayInfoClose.ag-cancel{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1.5px solid #CFE6DC!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:none!important}
+html body #agendaEventModal #agEventModalCancel.ag-cancel{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1.5px solid #CFE6DC!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:none!important}
+html body #agendaEventModal #btnAgendaSave.ag-save{background:#008069!important;background-color:#008069!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:0!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:0 4px 12px rgba(0,128,105,.25)!important}
+html body #agendaEventModal #btnAgendaDelete.ag-del{background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;color:#C81E1E!important;-webkit-text-fill-color:#C81E1E!important;border:1.5px solid #F3C4C4!important;min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-shadow:none!important}

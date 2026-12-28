@@ -969,6 +969,8 @@ DB.places[me.circleId]=deduped; saveDB();
       const date=String(b.date||'');
       const time=String(b.time||'');
       if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(res,400,{error:'Date invalide (AAAA-MM-JJ).'});
+      const todayMa=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Casablanca'}).format(new Date());
+      if(date<todayMa) return json(res,400,{error:'Impossible de créer un événement à une date passée.'}); // v429 : pas de creation dans le passe
       if(!/^\d{2}:\d{2}$/.test(time)) return json(res,400,{error:'Heure invalide (HH:MM).'});
       const title=String(b.title||'').trim().slice(0,200);
       if(!title) return json(res,400,{error:'Le titre de l’événement est obligatoire.'});

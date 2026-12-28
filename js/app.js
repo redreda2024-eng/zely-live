@@ -553,7 +553,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=428" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=431" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5203,6 +5203,13 @@ function agCanEditEvent(ev){
   const me=state.myAccountId||(MEMBERS[0]&&MEMBERS[0].serverId)||'';
   return !!ev.createdBy && ev.createdBy===me;
 }
+// v429 : anniversaires virtuels d'une journee (reutilises dans la fenetre d'information des dates passees)
+function agBirthdaysOn(key){
+  return MEMBERS.filter(m=>m.birthday && /^\d{4}-\d{2}-\d{2}$/.test(String(m.birthday)) && String(m.birthday).slice(5)===String(key).slice(5)).map(m=>({
+    id:'bday:'+m.id+':'+key, date:key, time:'', title:'🎂 Anniversaire '+(m.fn||m.name||'Membre'),
+    color:'#a855f7', virtual:true, memberId:m.id, birthday:m.birthday
+  }));
+}
 async function loadAgendaEvents(){
   if(!authToken) return;
   try{
@@ -5263,6 +5270,7 @@ function renderAgenda(){
   grid.innerHTML=days.map(d=>{
     const key=agKey(d); const evs=byDay(key);
     const other=mode==='month' && d.getMonth()!==cur.getMonth();
+    const past=key<today;
     const chips=evs.slice(0,3).map(ev=>{
       const creator=ev.virtual?'':agEventCreatorName(ev);
       const ci=ev.virtual?null:agCreatorInfo(ev);
@@ -5271,7 +5279,8 @@ function renderAgenda(){
       const timeTxt=ev.time?`<span class="ag-chip-time">${escHtml(ev.time)}</span>`:'';
       return `<span class="ag-chip${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#008069')}" title="${escHtml(ev.title)}${ev.virtual?'':' — Créé par '+escHtml(creator)}${ev.time?' — '+escHtml(ev.time):''}"><button type="button" class="ag-chip-dot" tabindex="-1" aria-label="${escHtml(dotTitle)}" title="${escHtml(dotTitle)}">${escHtml(init)}</button><span class="ag-chip-title">${escHtml(ev.title)}</span>${timeTxt}</span>`;
     }).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
-    return `<div class="ag-cell${other?' other':''}${key===today?' today':''}" data-date="${key}" role="button" tabindex="0" title="Ajouter un événement le ${d.toLocaleDateString('fr-FR')}"><span class="ag-daynum">${d.getDate()}</span><div class="ag-events">${chips}</div></div>`;
+    const cellHint=(past?'Voir les informations du ':'Ajouter un événement le ')+d.toLocaleDateString('fr-FR');
+    return `<div class="ag-cell${other?' other':''}${key===today?' today':''}${past?' past':''}" data-date="${key}" role="button" tabindex="0" title="${cellHint}"><span class="ag-daynum">${d.getDate()}</span><div class="ag-events">${chips}</div></div>`;
   }).join('');
   grid.querySelectorAll('.ag-chip').forEach(ch=>ch.onclick=e=>{
     e.stopPropagation(); const ev=allVisual.find(x=>x.id===ch.dataset.ev)||events.find(x=>x.id===ch.dataset.ev);
@@ -5282,11 +5291,15 @@ function renderAgenda(){
       toast('🎂 Anniversaire', (m?(m.fn||m.name):'Membre')+' · '+dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
       return;
     }
-    state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev);
+    state.agCursor=agParseKey(ev.date); openAgendaEventModal(ev.date,ev,{readOnly:ev.date<agTodayKey()});
   });
   grid.querySelectorAll('.ag-cell').forEach(c=>{
-    c.onclick=()=>openAgendaEventModal(c.dataset.date,null);
-    c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAgendaEventModal(c.dataset.date,null); } };
+    const openCell=()=>{
+      if(c.dataset.date<agTodayKey()) openAgendaDayInfo(c.dataset.date);
+      else openAgendaEventModal(c.dataset.date,null);
+    };
+    c.onclick=openCell;
+    c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openCell(); } };
   });
   const up=$('#agUpcoming');
   if(up){
@@ -5325,11 +5338,43 @@ function renderAgenda(){
     }
   }
 }
-function openAgendaEventModal(dateKey, ev){
-  const canEdit=!ev || agCanEditEvent(ev);
+function openAgendaDayInfo(dateKey){
+  const d=agParseKey(dateKey);
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const label=cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  const tEl=$('#agDayInfoTitle'); if(tEl) tEl.textContent=label;
+  const sEl=$('#agDayInfoSub'); if(sEl) sEl.textContent='Jour passé · consultation seulement';
+  const list=$('#agDayInfoList'); if(!list) return;
+  const evs=[...(state.agEvents||[]).filter(e=>e.date===dateKey&&agEventVisible(e)), ...agBirthdaysOn(dateKey)].sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+  if(!evs.length){
+    list.innerHTML='<div class="ag-dayinfo-empty"><span class="ag-dayinfo-empty-ic">📅</span><strong>Aucun événement ce jour-là.</strong><small>Les dates passées permettent seulement de consulter les événements déjà enregistrés. Pour créer un événement, choisissez aujourd\'hui ou une date à venir.</small></div>';
+  } else {
+    list.innerHTML=evs.map(ev=>{
+      const ci=ev.virtual?null:agCreatorInfo(ev);
+      const init=ev.virtual?'★':((ci&&ci.initial)||'?');
+      const sub=ev.virtual?'Anniversaire · toute la journée':((ev.time?escHtml(ev.time)+' · ':'')+(ci?'Créé par '+escHtml(ci.name):''));
+      return `<button type="button" class="ag-dayinfo-item${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#008069')}"><span class="ag-dayinfo-dot">${escHtml(init)}</span><span class="ag-dayinfo-main"><strong>${escHtml(ev.title)}</strong><small>${sub}</small></span><span class="ag-dayinfo-chev">›</span></button>`;
+    }).join('');
+    list.querySelectorAll('.ag-dayinfo-item').forEach(b=>b.onclick=()=>{
+      const ev=evs.find(x=>x.id===b.dataset.ev); if(!ev) return;
+      if(ev.virtual){
+        const m=MEMBERS.find(x=>x.id===ev.memberId);
+        toast('🎂 Anniversaire',(m?(m.fn||m.name):'Membre')+' · '+agParseKey(ev.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+        return;
+      }
+      closeModal('agDayInfoModal');
+      openAgendaEventModal(ev.date,ev,{readOnly:true});
+    });
+  }
+  openModal('agDayInfoModal');
+}
+function openAgendaEventModal(dateKey, ev, opts){
+  const pastEvent=!!ev && String(ev.date||'')<agTodayKey();
+  const forceReadOnly=!!(opts&&opts.readOnly) || pastEvent;
+  const canEdit=!ev || (agCanEditEvent(ev) && !forceReadOnly);
   state.agReadOnly=!!ev && !canEdit;
   state.agEditingId=ev?ev.id:null;
-  $('#agEventModalTitle').textContent=ev ? (canEdit?'Modifier l’événement':'Événement') : 'Ajouter un événement';
+  $('#agEventModalTitle').textContent=ev ? (canEdit?'Modifier l’événement':(pastEvent?'Événement passé':'Événement')) : 'Ajouter un événement';
   const cEl=$('#agEventCreator');
   if(cEl){ cEl.classList.add('hidden'); cEl.textContent=''; }
   const chEl=$('#agEventCreatorHead');
@@ -5338,7 +5383,11 @@ function openAgendaEventModal(dateKey, ev){
     else { chEl.classList.add('hidden'); chEl.textContent=''; }
   }
   const err=$('#agEventError'); if(err){ err.textContent=''; err.style.display='none'; }
-  $('#agEventDate').value=(ev&&ev.date)||dateKey||agTodayKey();
+  const dateEl=$('#agEventDate');
+  if(dateEl){
+    dateEl.value=(ev&&ev.date)||dateKey||agTodayKey();
+    if(!ev) dateEl.min=agTodayKey(); else dateEl.removeAttribute('min');
+  }
   $('#agEventTime').value=(ev&&ev.time)||'09:00';
   $('#agEventTitle').value=ev?ev.title:'';
   $('#agEventReminder').value=(ev&&ev.reminder!=null)?String(ev.reminder):'';
@@ -5378,6 +5427,7 @@ async function saveAgendaEvent(){
   const showErr=m=>{ if(errEl){ errEl.textContent=m; errEl.style.display='block'; } };
   if(errEl){ errEl.textContent=''; errEl.style.display='none'; }
   if(!date) return showErr('Choisissez une date.');
+  if(!state.agEditingId && date<agTodayKey()) return showErr('Impossible de créer un événement à une date passée. Choisissez aujourd’hui ou une date à venir.');
   if(!time) return showErr('Choisissez une heure.');
   if(!title) return showErr('Écrivez le nom de l’événement.');
   const checks=$$('.ag-vis-check');
