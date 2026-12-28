@@ -1377,3 +1377,45 @@ html body #mapwrap #mapCompass.compass-free{
   html body #mapwrap #mapCompass,html body:not(.nav-on) #mapwrap #mapCompass{top:62px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
   html body #mapwrap #mapCompass > svg{width:30px!important;height:30px!important}
 }
+
+/* ================= v445 : pendant la navigation, carte seule en plein ecran ; un clic ou double-clic sur la carte redonne l'affichage normal ================= */
+html body.nav-zen #app::before,html body.nav-zen #panel,html body.nav-zen #alwaysBrand,html body.nav-zen #avatarRail,html body.nav-zen #btnLocateMe,
+html body.nav-zen #bottomNav,html body.nav-zen #mapNav,html body.nav-zen #mapRotate,html body.nav-zen #navPanel,html body.nav-zen #navMini,html body.nav-zen #routeBanner,
+html body.nav-zen #toasts,html body.nav-zen #netBadge,html body.nav-zen #msgBubbleBtn,html body.nav-zen #btnMapBell,html body.nav-zen #msgBanner,html body.nav-zen #notifPrompt,html body.nav-zen #notifStateChip,
+html body.nav-zen #gpsChip,html body.nav-zen #gpsBanner,html body.nav-zen #mapPlusMenu,html body.nav-zen #mapwrap .leaflet-control-zoom,html body.nav-zen #mapwrap .map-controls,html body.nav-zen #mapwrap .app-credit{
+  display:none!important;
+}
+html body.nav-zen #app.map-full #mapwrap,html body.nav-zen #mapwrap{
+  position:fixed!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  border-radius:0!important;margin:0!important;padding:0!important;z-index:1!important;
+}
+html body.nav-zen #map{width:100%!important;height:100%!important;border-radius:0!important}
+/* Seule la boussole reste, toujours centree et accessible */
+html body.nav-zen #mapwrap #mapCompass,html body.nav-zen:not(.nav-on) #mapwrap #mapCompass{
+  display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
+  top:calc(env(safe-area-inset-top, 0px) + 14px)!important;right:14px!important;left:auto!important;bottom:auto!important;z-index:1600!important;
+}
+html body.nav-zen #mapwrap .leaflet-control-attribution{
+  display:block!important;position:fixed!important;right:6px!important;bottom:calc(4px + env(safe-area-inset-bottom, 0px))!important;
+  background:rgba(255,255,255,.72)!important;border-radius:8px!important;padding:1px 5px!important;font-size:9px!important;line-height:1.25!important;z-index:1500!important;
+}
+@media (max-width:899px){
+  html body.nav-zen #mapwrap #mapCompass,html body.nav-zen:not(.nav-on) #mapwrap #mapCompass{top:calc(env(safe-area-inset-top, 0px) + 12px)!important;right:12px!important}
+}
+/* Selecteurs renforces : meme les regles d'affichage prioritaires (panel, avatars, barre du bas) restent masquees en navigation */
+html body.nav-zen #app #panel#panel#panel,
+html body.nav-zen #app #avatarRail#avatarRail,
+html body.nav-zen #app #avatarRail#avatarRail #btnLocateMe,
+html body.nav-zen #app #alwaysBrand,
+html body.nav-zen #app #msgBubbleBtn,
+html body.nav-zen #app #btnMapBell,
+html body.nav-zen #app #netBadge,
+html body.nav-zen #app #btnLocateMe,
+html body.nav-zen #app #bottomNav,
+html body.nav-zen #app #mapNav{display:none!important}
+html body.nav-zen #app #mapwrap #mapCompass#mapCompass{
+  display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
+  top:calc(env(safe-area-inset-top, 0px) + 12px)!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:1600!important;
+}
+html body.nav-zen #app #mapwrap .leaflet-control-zoom,html body.nav-zen #app #mapwrap .leaflet-control-attribution{display:block!important}
+html body.nav-zen #app #mapwrap .leaflet-control-zoom{display:none!important}

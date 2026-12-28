@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=444" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=446" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2741,12 +2741,19 @@ function navBearingDeg(a,b){
 function navApplyRotation(pos, animate){
   const ns=navState; if(!ns) return;
   if(!compassLocked){ navUpdateCompass(); return; }
-  // Boussole activee : on remet toujours le nord en haut (meme pendant la navigation).
-  if(typeof map.setBearing==='function'){
-    const target=0;
-    if(ns._forceBearing||ns._bearingApplied==null||Math.abs((map.getBearing()||0))>=0.4){
-      ns._bearingApplied=target; ns._forceBearing=false;
-      try{ map.setBearing(0); }catch(e){}
+  // v446 : navigation « destination en haut » comme Google Maps / Waze : la carte pivote pour garder la destination dans l'axe du haut.
+  if(typeof map.setBearing==='function' && ns.dest){
+    const p=pos||ns.lastPos||(MEMBERS[0]&&MEMBERS[0].pos);
+    if(p){
+      let dir=navBearingDeg(p, ns.dest);
+      if(haversine(p,ns.dest)<25 && ns._heading!=null) dir=ns._heading; else ns._heading=dir;
+      const target=((-dir)%360+360)%360;
+      const cur=map.getBearing()||0;
+      const diff=((target-cur+540)%360)-180;
+      if(ns._forceBearing||ns._bearingApplied==null||Math.abs(diff)>=0.6){
+        ns._bearingApplied=target; ns._forceBearing=false;
+        try{ map.setBearing(target); }catch(e){}
+      }
     }
   }
   navUpdateCompass();
@@ -2761,9 +2768,10 @@ function navUpdateCompass(){
     btn.classList.toggle('compass-on',locked);
     btn.classList.toggle('dest-up',locked);
     btn.classList.toggle('compass-free',!locked);
+    const navigating=!!(typeof navState!=='undefined'&&navState&&navState.active);
     const txt=locked
-      ? 'Boussole activée : nord en haut — touchez pour tourner la carte librement'
-      : 'Boussole désactivée : rotation libre — touchez pour remettre le nord en haut';
+      ? (navigating?'Navigation : destination en haut - touchez pour tourner la carte librement':'Boussole activée : nord en haut - touchez pour tourner la carte librement')
+      : 'Boussole désactivée : rotation libre - touchez pour remettre la destination en haut';
     btn.setAttribute('aria-label',txt); btn.title=txt;
   }
 }
@@ -2833,6 +2841,22 @@ function navOnPosition(p){
   }
   navUpdateInstruction(false);
 }
+/* v445 : navigation en carte plein ecran ; un simple clic (ou double clic) sur la carte redonne l'affichage normal */
+function enterNavZen(){
+  document.body.classList.add('nav-zen');
+  try{ if(map&&map.doubleClickZoom) map.doubleClickZoom.disable(); }catch(e){}
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
+}
+function exitNavZen(){
+  if(!document.body.classList.contains('nav-zen')) return;
+  document.body.classList.remove('nav-zen');
+  try{ if(map&&map.doubleClickZoom) map.doubleClickZoom.enable(); }catch(e){}
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },60);
+}
+try{
+  map.on('click', exitNavZen);
+  map.on('dblclick', exitNavZen);
+}catch(e){}
 async function startRouteTo(to, destName, nearLabel){
   const you=MEMBERS[0];
   if(!you||!you.pos||!to){ toast('Position indisponible','Autorisez votre position pour lancer l’itinéraire.'); return; }
@@ -2850,6 +2874,7 @@ async function startRouteTo(to, destName, nearLabel){
   compassLocked=true; updateCompassLock(false);
   try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
   document.body.classList.add('nav-on');
+  enterNavZen();
   navShowPanel(NAV_PANEL_AUTO_MS);
   const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
   $('#navInstruction').textContent='Recherche de l’itinéraire…'; $('#navDistance').textContent='';
@@ -2905,7 +2930,8 @@ function stopNavigation(){
   }
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   navClearPanelTimer();
-  document.body.classList.remove('nav-on','nav-panel-open');
+  document.body.classList.remove('nav-on','nav-panel-open','nav-zen');
+  try{ if(map&&map.doubleClickZoom) map.doubleClickZoom.enable(); }catch(e){}
   const pnl=$('#navPanel'); if(pnl) pnl.classList.add('hidden');
   const mini=$('#navMini'); if(mini) mini.classList.add('hidden');
   if(compassLocked){ try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){} }
@@ -2940,7 +2966,7 @@ function updateCompassLock(showHint){
   const rot=document.getElementById('mapRotate'); if(rot) rot.classList.toggle('hidden',locked);
   navUpdateCompass();
   if(showHint===false) return;
-  toast('Boussole', locked?'Activée · nord en haut':'Désactivée · tournez la carte librement');
+  toast('Boussole', locked?(navState&&navState.active?'Activée · destination en haut':'Activée · nord en haut'):'Désactivée · tournez la carte librement');
 }
 function compassSetLocked(on){
   const want=!!on;
