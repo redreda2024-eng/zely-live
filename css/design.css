@@ -1457,3 +1457,33 @@ html body #navMini .nav-mini-arrow svg{display:block!important;width:22px!import
 html body.nav-zen #navPanel .nav-arrow{width:60px!important;height:60px!important;min-width:60px!important;background:#008069!important;color:#FFFFFF!important;display:grid!important;place-items:center!important}
 html body.nav-zen #navPanel .nav-arrow svg{width:34px!important;height:34px!important;stroke:#FFFFFF!important}
 html body.nav-zen #navMini .nav-mini-arrow svg{stroke:#008069!important}
+
+/* ================= v449 : Reglages : croix bien centree dans l'en-tete vert + interrupteurs verts sans contour bleu ================= */
+html body #settingsModal#settingsModal .modal-card .zset-head{
+  min-height:76px!important;padding-top:12px!important;padding-bottom:12px!important;align-items:center!important;
+}
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close{
+  position:relative!important;top:0!important;right:0!important;left:auto!important;bottom:auto!important;
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex:0 0 48px!important;
+  margin:0 0 0 auto!important;align-self:center!important;transform:none!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border:2px solid #008069!important;border-radius:50%!important;
+  background-color:#FFFFFF!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:20px 20px!important;
+  box-shadow:0 4px 12px rgba(17,27,33,.16)!important;
+}
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close::before,
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close::after{display:none!important;content:none!important}
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-close .close-blue-img{display:none!important}
+html body #settingsModal#settingsModal .modal-card .zset-head .zback{align-self:center!important;top:0!important;margin:0!important}
+html body #settingsModal#settingsModal .modal-card .zset-head .zset-title{align-self:center!important;margin-top:0!important;margin-bottom:0!important}
+html body #settingsModal#settingsModal .zrow .zswitch .track{
+  background:#AEBAC1!important;border:1.5px solid #AEBAC1!important;box-shadow:none!important;
+}
+html body #settingsModal#settingsModal .zrow .zswitch input:checked + .track{
+  background:#008069!important;border-color:#008069!important;box-shadow:none!important;
+}
+html body #settingsModal#settingsModal .zrow .zswitch .track::after{
+  border:1px solid #FFFFFF!important;box-shadow:0 1px 4px rgba(17,27,33,.25)!important;
+}
