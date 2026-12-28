@@ -1242,7 +1242,7 @@ html body #quickMember .q-timer{background:#008069!important;height:3px!importan
 /* ================= v439 : bulles de notification (toasts) centrees en haut de la fenetre ================= */
 @keyframes zToastTop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 html body #toasts{
-  position:fixed!important;top:14px!important;left:50%!important;right:auto!important;bottom:auto!important;
+  position:fixed!important;top:26px!important;left:50%!important;right:auto!important;bottom:auto!important;
   transform:translateX(-50%)!important;align-items:center!important;justify-content:flex-start!important;
   width:min(440px,calc(100vw - 24px))!important;max-width:none!important;padding:0!important;margin:0!important;gap:8px!important;
   z-index:3000!important;pointer-events:none!important;box-sizing:border-box!important;
@@ -1262,6 +1262,8 @@ html body #toasts .toast.place{border-left-color:#008069!important}
 html body #toasts .toast-close{top:8px!important;right:10px!important;color:#667781!important;-webkit-text-fill-color:#667781!important;font-size:17px!important;line-height:1!important;padding:2px 3px!important;background:transparent!important}
 html body #toasts .toast-bar{background:#008069!important;height:3px!important}
 @media (max-width:900px){
-  html body #toasts{top:calc(env(safe-area-inset-top, 0px) + 10px)!important;width:min(420px,calc(100vw - 16px))!important}
+  html body #toasts{top:calc(env(safe-area-inset-top, 0px) + 72px)!important;width:min(420px,calc(100vw - 16px))!important}
   html body #toasts .toast{padding:9px 34px 10px 12px!important;font-size:13px!important}
 }
+
+/* v440 : bulles decollees du bord haut (marge sur ordinateur, sous la barre Zely Live sur telephone) */
