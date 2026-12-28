@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=450" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=451" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -956,7 +956,9 @@ function renderRail(){
   rail.innerHTML='';
   MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).forEach(m=>{
     const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
-    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=avatarInner(m); // v362 : plus de pastille batterie sur la photo (le niveau reste dans Famille)
+    const _bat=(m.battery==null||m.battery===undefined||isNaN(parseFloat(m.battery)))?null:Math.max(0,Math.min(100,parseFloat(m.battery)));
+    const _batHtml=_bat==null?'':`<span class="rb-batt${_bat<=20?' low':''}">${Math.round(_bat)}%</span>`; // v451 : batterie (%xx) seulement sur la colonne d'avatars laterale
+    b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=avatarInner(m)+_batHtml;
     b.onclick=()=>quickSelectMember(m.id); rail.appendChild(b);
   });
   // Bouton « Ma position » : cercle bleu dans la même colonne que les photos de la famille

@@ -1499,3 +1499,71 @@ html body #settingsModal#settingsModal .zrow .zswitch .track::after{
 html body #settingsModal#settingsModal .zrow .zswitch input:checked + .track::after{
   left:27px!important;top:50%!important;transform:translateY(-50%)!important;
 }
+
+/* ================= v451 : photo de membre toujours en cercle parfait + batterie (%xx) sur la colonne d'avatars laterale seulement ================= */
+/* 1. Photo : cercle parfait partout, jamais d'ovale ni de debordement */
+html body #memberSheet .sheet-avatar,
+html body #quickMember .q-avatar,
+html body #membersViewList .fam-av,
+html body #app .m-avatar,
+html body .me-avatar,
+html body #avatarRail .rail-btn{
+  aspect-ratio:1/1!important;border-radius:50%!important;box-sizing:border-box!important;
+}
+html body #memberSheet .sheet-avatar,
+html body #quickMember .q-avatar,
+html body #membersViewList .fam-av,
+html body #app .m-avatar,
+html body .me-avatar{
+  overflow:hidden!important;
+}
+html body #memberSheet .sheet-avatar > img,
+html body #memberSheet .sheet-avatar > .avatar-photo,
+html body #memberSheet .sheet-avatar > .initials-avatar,
+html body #quickMember .q-avatar > img,
+html body #quickMember .q-avatar > .avatar-photo,
+html body #quickMember .q-avatar > .initials-avatar,
+html body #membersViewList .fam-av > img,
+html body #membersViewList .fam-av > .avatar-photo,
+html body #app .m-avatar > img,
+html body #app .m-avatar > .avatar-photo,
+html body #app .m-avatar > .initials-avatar,
+html body .me-avatar > img,
+html body .me-avatar > .avatar-photo{
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center!important;border-radius:50%!important;overflow:hidden!important;position:static!important;
+}
+html body #memberSheet .sheet-avatar > img,
+html body #quickMember .q-avatar > img,
+html body #membersViewList .fam-av > img,
+html body #app .m-avatar > img,
+html body .me-avatar > img{display:block!important}
+html body #memberSheet .sheet-av-batt{z-index:4!important}
+
+/* 2. Colonne laterale : pastille batterie %xx seulement, sur la photo, sans masquer le visage */
+html body #app #avatarRail#avatarRail .rail-btn{
+  overflow:visible!important;position:relative!important;
+}
+html body #app #avatarRail#avatarRail .rail-btn > img,
+html body #app #avatarRail#avatarRail .rail-btn > .avatar-photo,
+html body #app #avatarRail#avatarRail .rail-btn > .initials-avatar{
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  border-radius:50%!important;object-fit:cover!important;object-position:center!important;overflow:hidden!important;display:block!important;
+}
+html body #app #avatarRail#avatarRail .rail-btn > .initials-avatar{display:grid!important}
+html body #app #avatarRail#avatarRail .rail-btn > img.avatar-photo{
+  box-shadow:none!important;
+}
+html body #app #avatarRail#avatarRail .rail-btn .rb-batt{
+  position:absolute!important;right:-5px!important;bottom:-4px!important;left:auto!important;top:auto!important;z-index:6!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  border:1.5px solid #FFFFFF!important;border-radius:99px!important;
+  padding:1px 5px!important;min-width:0!important;height:auto!important;
+  font-size:9.5px!important;font-weight:700!important;line-height:1.25!important;letter-spacing:0!important;
+  white-space:nowrap!important;box-shadow:0 1px 4px rgba(17,27,33,.22)!important;pointer-events:none!important;
+}
+html body #app #avatarRail#avatarRail .rail-btn .rb-batt.low{background:#C81E1E!important}
+@media (max-width:899px) and (max-height:680px){
+  html body #app #avatarRail#avatarRail .rail-btn .rb-batt{font-size:9px!important;padding:0 4px!important;right:-4px!important;bottom:-3px!important}
+}

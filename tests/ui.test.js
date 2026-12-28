@@ -193,7 +193,7 @@ test('pas d anciennes notifications a chaque ouverture (v360)', () => {
   assert.ok(js.includes('Date.now()-APP_BOOT_AT>30000'));
   // Plus de re-affichage d une ancienne banniere de message au retour dans l'app
   assert.ok(!js.includes('state.unreadMsg||0)>0 && _msgBannerData'));
-  assert.ok(sw.includes('v315 (v450)'));
+  assert.ok(sw.includes('v316 (v451)'));
 });
 
 test('appel telephone : lien tel: fiable', () => {
@@ -287,8 +287,8 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   const modal = html.match(/id="placeMembersModal"[\s\S]*?id="placeModal"/)[0];
   assert.ok(modal.includes('id="btnDeletePlace"'));
   assert.ok(modal.includes('Supprimer le lieu'));
-  assert.ok(html.includes('js/leaflet-rotate.js?v=450'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/leaflet-rotate.js?v=451'));
+  assert.ok(html.includes('js/app.js?v=451'));
   assert.ok(js.includes('class="place-nav-btn"'));
   assert.ok(!js.includes('data-act="del"'));
   assert.ok(!js.includes('place-del'));
@@ -300,7 +300,7 @@ test('lieux : bouton Naviguer dans la liste et Supprimer dans Modifier le lieu (
   assert.ok(css.includes('#placeMembersModal .pm-delete'));
   assert.ok(js.includes('places=Array.isArray(pl)?pl:[];'));
   assert.ok(js.includes("localStorage.removeItem('zely_places')"));
-  assert.ok(sw.includes('v315 (v450)'));
+  assert.ok(sw.includes('v316 (v451)'));
 });
 
 test('boussole activable/desactivable avec ou sans navigation, rotation libre quand desactivee (v358)', () => {
@@ -354,14 +354,13 @@ test('mise a jour auto au demarrage (sans boucle) et plus de batterie sur la pho
   assert.ok(js.includes("navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'})"));
   assert.ok(js.includes('reg.update()'));
   assert.ok(js.includes("postMessage({type:'skipWaiting'})"));
-  // plus de pastille batterie sur la photo (le niveau reste dans la liste Famille)
-  assert.ok(!js.includes('rb-batt'));
-  assert.ok(js.includes('b.innerHTML=avatarInner(m); // v362'));
+  // v451 : le pourcentage de batterie revient uniquement dans la colonne laterale (demande proprietaire)
+  assert.ok(js.includes('b.innerHTML=avatarInner(m)+_batHtml;'));
   // v363 : plus de batterie non plus sur l'etiquette sous la photo du marqueur de la carte
   assert.ok(!js.includes("initial+' · '+m.battery"));
   assert.ok(js.includes(': initial; // v363'));
-  assert.ok(html.includes('js/app.js?v=450'));
-  assert.ok(sw.includes('v315 (v450)'));
+  assert.ok(html.includes('js/app.js?v=451'));
+  assert.ok(sw.includes('v316 (v451)'));
 });
 
 test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (v364)', () => {
@@ -389,8 +388,8 @@ test('Modifier le lieu : bouton Enregistrer toujours visible dans un pied fixe (
   // le libelle du bouton (icone + texte) est restaure apres enregistrement
   assert.ok(js.includes('const oldHtml=btn.innerHTML'));
   assert.ok(js.includes('btn.innerHTML=oldHtml'));
-  assert.ok(html.includes('js/app.js?v=450'));
-  assert.ok(sw.includes('v315 (v450)'));
+  assert.ok(html.includes('js/app.js?v=451'));
+  assert.ok(sw.includes('v316 (v451)'));
 });
 
 test('cercle personne : 30 m par defaut, reglable par l utilisateur dans les Reglages (v366)', () => {
@@ -405,7 +404,7 @@ test('cercle personne : 30 m par defaut, reglable par l utilisateur dans les Reg
   assert.ok(js.includes('function initPersonCircleSetting()'));
   assert.ok(js.includes('localStorage.setItem(LS_PERSON_CIRCLE,String(v))'));
   assert.ok(!js.includes('PERSON_CIRCLE_RADIUS_M=10'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('plus de cercle en doublon pour soi : un seul cercle personne + le cercle du lieu (v367)', () => {
@@ -418,7 +417,7 @@ test('plus de cercle en doublon pour soi : un seul cercle personne + le cercle d
   // il reste : cercle du lieu (drawPlaces) et cercle personne (accCircles dans syncMarkers)
   assert.ok(js.includes('accCircles[m.id]=L.circle'));
   assert.ok(js.includes("const c=L.circle([p.lat,p.lng],{radius:rad"));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('nettoyage definitif : tout cercle non suivi est retire a chaque dessin (v368)', () => {
@@ -451,7 +450,7 @@ test('bouton fermer (x) de la fiche : grand, bleu visible, clic bloque vers la c
   assert.ok(css.includes('width:48px!important; height:48px!important'));
   assert.ok(css.includes('background:#2448D8!important; color:#FFFFFF!important'));
   assert.ok(css.includes('font-size:26px!important'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('fiche rapide : « Position fraîche » remplacee par « Itinéraire » qui demarre la navigation (v370)', () => {
@@ -461,7 +460,7 @@ test('fiche rapide : « Position fraîche » remplacee par « Itinéraire » qui
   assert.ok(!html.includes('>Position fraîche</button>'));
   assert.ok(js.includes("$('#quickPos').onclick=e=>{ // v370"));
   assert.ok(js.replace(/\r\n/g, '\n').includes('hideQuickMember();\n  showRouteTo(m);'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('demarrage rapide : Leaflet local, cache versionne, SW stale-while-revalidate, chargements differes (v371)', () => {
@@ -470,9 +469,9 @@ test('demarrage rapide : Leaflet local, cache versionne, SW stale-while-revalida
   const sw = read('sw.js');
   const srv = read('server.js');
   assert.ok(!html.includes('unpkg.com'), 'plus aucun appel exterieur bloquant pour Leaflet');
-  assert.ok(html.includes('js/leaflet.js?v=450'));
-  assert.ok(html.includes('css/leaflet.css?v=450'));
-  assert.ok(sw.includes('zely-cache-v450'));
+  assert.ok(html.includes('js/leaflet.js?v=451'));
+  assert.ok(html.includes('css/leaflet.css?v=451'));
+  assert.ok(sw.includes('zely-cache-v451'));
   assert.ok(sw.includes('update-check='));
   assert.ok(sw.includes('const cached=await caches.match'));
   assert.ok(srv.includes('zlib.gzip(data'));
@@ -480,8 +479,8 @@ test('demarrage rapide : Leaflet local, cache versionne, SW stale-while-revalida
   assert.ok(srv.includes("req.headers['if-none-match']===etag"));
   assert.ok(js.includes('loadFamily(); loadPlacesServer(); // v371'));
   assert.ok(js.includes('setTimeout(()=>{ try{ loadInvitesServer(); }'));
-  assert.ok(html.includes('js/app.js?v=450'));
-  assert.ok(sw.includes('v315 (v450)'));
+  assert.ok(html.includes('js/app.js?v=451'));
+  assert.ok(sw.includes('v316 (v451)'));
 });
 
 test('Ma famille : liste simple avec distance, batterie et croix de fermeture (v418)', () => {
@@ -500,7 +499,7 @@ test('Ma famille : liste simple avec distance, batterie et croix de fermeture (v
   assert.ok(design.includes('html body #membersViewList .fam-row{'));
   assert.ok(design.includes('html body #app #panel:has(.view.active[data-view="membres"]) #btnFamilleClose{'));
   assert.ok(design.includes('html body #membersViewList .fam-bar i{display:block!important;height:100%!important;border-radius:99px!important;background:#25D366!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('langage visuel etendu a Lieux, Alertes, Messages et Trajets (v373)', () => {
@@ -512,7 +511,7 @@ test('langage visuel etendu a Lieux, Alertes, Messages et Trajets (v373)', () =>
   assert.ok(css.includes('html body .alert-item{border:1px solid #E3EAFB!important; border-radius:18px!important'));
   assert.ok(css.includes('.view[data-view="messages"] .conv-row{border:1px solid #E3EAFB!important'));
   assert.ok(css.includes('.hist-day.active,html body #app #panel .hist-days button.active{background:#2448D8!important'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('Reglages : Se deconnecter seul, Localisation et Notifications en interrupteurs directs (v374)', () => {
@@ -536,7 +535,7 @@ test('Reglages : Se deconnecter seul, Localisation et Notifications en interrupt
   assert.ok(js.includes('async function unsubscribePush()'));
   assert.ok(js.includes("apiFetch('/api/push/unsubscribe','POST',{endpoint:sub.endpoint})"));
   assert.ok(js.includes("notif.checked=('Notification' in window)&&Notification.permission==='granted'&&!pushUserOff()"));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('Reglages accueil epure : Ma famille, Batterie et Avance retires, le reste garde (v375)', () => {
@@ -550,7 +549,7 @@ test('Reglages accueil epure : Ma famille, Batterie et Avance retires, le reste 
   for (const kept of ['Alertes et notifications', 'id="zNotifToggle"', 'id="zGeoToggle"', 'id="btnLogout"', 'Confidentialité']) {
     assert.ok(home.includes(kept), kept + ' present dans setPageHome');
   }
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('bouton fermer X agrandi dans son cercle (v376)', () => {
@@ -561,7 +560,7 @@ test('bouton fermer X agrandi dans son cercle (v376)', () => {
   assert.ok(css.includes('html body :is(.me-close,.sheet-close,#btnCloseWindow,.icon-btn){min-width:48px!important; min-height:48px!important}'));
   assert.ok(css.includes('html body :is(.me-close,.sheet-close,#btnCloseWindow) svg{width:26px!important; height:26px!important}'));
   assert.ok(css.includes('html body #settingsModal .zset-close{transform:none!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('interrupteurs bien visibles, curseur dans sa piste, plus de fleches (v378-v380)', () => {
@@ -579,7 +578,7 @@ test('interrupteurs bien visibles, curseur dans sa piste, plus de fleches (v378-
   assert.ok(!home.includes('zchev-btn'));
   assert.ok(!home.includes('data-setpage="phone"'));
   assert.ok(!home.includes('data-setpage="geo"'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('tous les boutons fermer utilisent l icone circulaire bleue (v383)', () => {
@@ -587,14 +586,14 @@ test('tous les boutons fermer utilisent l icone circulaire bleue (v383)', () => 
   const html = read('index.html');
   const js = read('js/app.js');
   assert.ok(fs.existsSync(require('path').join(__dirname, '..', 'close-blue.png')), 'close-blue.png present a la racine');
-  assert.ok(css.includes("background-image:url('/close-blue.png?v=450')!important"));
+  assert.ok(css.includes("background-image:url('/close-blue.png?v=451')!important"));
   assert.ok(css.includes('background-size:cover!important'));
   assert.ok(js.includes('function initCloseIcons(){'));
-  assert.ok(js.includes("b.innerHTML='<img class=\"close-blue-img\" src=\"/close-blue.png?v=450\""));
+  assert.ok(js.includes("b.innerHTML='<img class=\"close-blue-img\" src=\"/close-blue.png?v=451\""));
   assert.ok(css.includes('.close-blue-img{width:100%!important; height:100%!important'));
   assert.ok(css.includes('button.icon-btn[data-close]'));
   assert.ok(css.includes('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('carte claire : tuiles OSM eclaircies via /tiles-claire/, cache separe, aucun filigrane (v385)', () => {
@@ -628,7 +627,7 @@ test('navigation : affichage toujours zoome sur la position, jamais tout le traj
   assert.ok(js.includes('navFollow(from); // v386'));
   assert.ok(js.includes('if(pos&&!navPointInSafe(pads,pos)) navFollow(pos);'));
   assert.ok(!js.includes('navFitOverview();') || js.includes('function navFitOverview'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('navigation depuis MA position + zero ancienne notification a l ouverture (v387 definitif)', () => {
@@ -650,7 +649,7 @@ test('navigation depuis MA position + zero ancienne notification a l ouverture (
   assert.ok(js.includes('now-seen[key]<600000'));
   // anti-rejeu cote Service Worker par tag (60 s)
   assert.ok(sw.includes('_zelyRecentTags'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('aucun push quand la carte est affichee, interrupteurs centres (v391)', () => {
@@ -666,7 +665,7 @@ test('aucun push quand la carte est affichee, interrupteurs centres (v391)', () 
   // interrupteurs centres verticalement avec marge a droite, jamais coupes
   assert.ok(css.includes('html body #settingsModal .zrow{align-items:center!important}'));
   assert.ok(css.includes('html body #settingsModal .zrow .zswitch{align-self:center!important; margin-left:auto!important; margin-right:14px!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('le X des Reglages n est plus masque par la boussole sur telephone (v392)', () => {
@@ -675,7 +674,7 @@ test('le X des Reglages n est plus masque par la boussole sur telephone (v392)',
   assert.ok(css.includes('html body .modal{z-index:1600!important}'));
   assert.ok(css.includes('html body:has(.modal:not(.hidden)) #mapCompass'));
   assert.ok(css.includes('.leaflet-control-zoom{display:none!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('Reglages : barre de navigation retiree, fleches retour visibles (v395)', () => {
@@ -688,7 +687,7 @@ test('Reglages : barre de navigation retiree, fleches retour visibles (v395)', (
   assert.ok(css.includes('html body #settingsModal .zset-back{'));
   assert.ok(css.includes("content:'←'!important"));
   assert.ok(js.includes("zb.onclick=()=>{ closeModal('settingsModal'); openModal('moreSheet'); }"));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('fleches retour epaissies de 30% et bouton du haut = retour au lieu de l engrenage (v396)', () => {
@@ -703,7 +702,7 @@ test('fleches retour epaissies de 30% et bouton du haut = retour au lieu de l en
   assert.ok(html.includes('stroke-width="3.6"'));
   assert.ok(!html.includes('id="btnHeaderSettings" title="Réglages"'));
   assert.ok(js.includes("$('#btnHeaderSettings').onclick=()=>{ goBackToPreviousMenu(); }"));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('fleche du haut : retour au menu precedent avec memoire, pas quitter vers la carte (v398)', () => {
@@ -714,7 +713,7 @@ test('fleche du haut : retour au menu precedent avec memoire, pas quitter vers l
   assert.ok(js.includes("if(_viewFromPlus){ _viewFromPlus=false; switchView('accueil',{skipHistory:true,clean:true}); openModal('moreSheet'); return; }"));
   assert.ok(js.includes('switchView(b.dataset.moreNav,{fromPlus:true})'));
   assert.ok(js.includes('function switchView(name, opts){'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('design.css du zip charge apres les autres styles, logique inchangee (v399)', () => {
@@ -726,10 +725,10 @@ test('design.css du zip charge apres les autres styles, logique inchangee (v399)
   assert.ok(design.includes('html body #app #avatarRail#avatarRail{display:flex!important; flex-direction:column!important; position:fixed!important; right:12px!important'));
   assert.ok(design.includes("content:'←'!important; font-size:34px!important"));
   assert.ok(fs.existsSync(require('path').join(__dirname, '..', 'css', 'design.css')));
-  assert.ok(html.includes('<link rel="stylesheet" href="css/design.css?v=450">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="css/design.css?v=451">'));
   assert.ok(html.indexOf('css/simple.css') < html.indexOf('css/design.css'), 'design.css charge apres simple.css');
-  assert.ok(css.includes('zely-cache-v450') === false); // simple.css ne porte pas le cache SW (verifie ailleurs)
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(css.includes('zely-cache-v451') === false); // simple.css ne porte pas le cache SW (verifie ailleurs)
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('bouton Carte : masque le panneau-liste, carte plein ecran, visages a droite conserves (v404)', () => {
@@ -740,7 +739,7 @@ test('bouton Carte : masque le panneau-liste, carte plein ecran, visages a droit
   assert.ok(js.includes("b.dataset.nav==='accueil'?{clean:true}:undefined"));
   assert.ok(design.includes('html body.map-clean #app #panel#panel#panel #views{display:none!important}'));
   assert.ok(design.includes('html body.map-clean #app.map-full #mapwrap{bottom:84px!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('boutons d action en vert et bouton fermer parfaitement rond (v405)', () => {
@@ -753,7 +752,7 @@ test('boutons d action en vert et bouton fermer parfaitement rond (v405)', () =>
   assert.ok(design.includes('html body .close-blue-img{width:100%!important; height:100%!important'));
   assert.ok(design.includes("content:'\\00D7'!important; font-size:32px!important; font-weight:900!important; color:#008069!important"));
   assert.ok(design.includes('html body .close-blue-img{display:none!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('demarrage par defaut en mode Carte, fenetre Plus collee au menu, adresse courte quartier+ville (v409-v410)', () => {
@@ -772,13 +771,13 @@ test('demarrage par defaut en mode Carte, fenetre Plus collee au menu, adresse c
   assert.ok(design.includes('border:0!important; border-radius:0 28px 28px 0!important; box-shadow:0 0 40px rgba(20,32,74,.18)!important'));
   assert.ok(design.includes('html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{'));
   assert.ok(design.includes('border:3px solid #008069!important; color:#008069!important'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('mise a jour immediate : page en reseau d abord, verification chaque minute et au focus (v415)', () => {
   const sw = read('sw.js');
   const js = read('js/app.js');
-  assert.ok(sw.includes('Service Worker v315 (v450)'));
+  assert.ok(sw.includes('Service Worker v316 (v451)'));
   assert.ok(sw.includes('const freshNow=await Promise.race([net,new Promise(res=>setTimeout(()=>res(null),1200))]);'));
   assert.ok(sw.includes('if(cached){ net.catch(()=>{}); return cached; }'));
   assert.ok(js.includes('setInterval(zelyCheckUpdate, 60*1000); // v415'));
@@ -794,7 +793,7 @@ test('fermeture garantie des fenetres et sw.js jamais fige en cache (v416)', () 
   assert.ok(js.includes("if(e.key==='Escape')"));
   assert.ok(js.includes("navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'})"));
   assert.ok(srv.includes("const cc=(p==='/sw.js')?'no-cache'"));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('fenetre Plus masquee = display none (v417, corrige le blocage)', () => {
@@ -810,7 +809,7 @@ test('Lieux compacts sur une seule ligne (v419)', () => {
   assert.ok(design.includes('html body #placeList .place-card h4{flex:1 1 auto!important;min-width:0!important;margin:0!important;font-size:17px!important'));
   assert.ok(design.includes('white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important'));
   assert.ok(design.includes('html body #placeList .place-card .place-nav-btn{width:auto!important;min-height:38px!important;height:38px!important'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('Lieux nom entier visible (Naviguer en icone) et carte qui reste sur la position choisie (v420)', () => {
@@ -839,7 +838,7 @@ test('un seul lieu par endroit (<= 60 m) cote client et serveur + boutons Lieux 
   assert.ok(design.includes('html body #placeList .place-card .switch{width:36px!important;height:20px!important;min-width:36px!important;flex:0 0 36px!important}'));
   assert.ok(design.includes('html body #placeList .place-card .place-nav-btn{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;flex:0 0 30px!important;border-radius:50%!important}'));
   assert.ok(design.includes('html body #placeList .place-card .place-nav-btn svg{width:15px!important;height:15px!important}'));
-  assert.ok(html.includes('js/app.js?v=450'));
+  assert.ok(html.includes('js/app.js?v=451'));
 });
 
 test('fenetre Evenement : X du haut retire et createur mis en valeur (v423)', () => {
@@ -1202,3 +1201,17 @@ test('v450 : interrupteurs Reglages 15 % plus petits et rond centre sur l axe ho
   assert.ok(design.includes('box-sizing:border-box!important;width:24px!important;height:24px!important;\n  top:50%!important;left:3px!important;bottom:auto!important;transform:translateY(-50%)!important;'), 'rond centre verticalement');
   assert.ok(design.includes('left:27px!important;top:50%!important;transform:translateY(-50%)!important;'), 'rond allume centre a droite');
 });
+
+test('v451 : photo de membre en cercle parfait et batterie %xx sur la colonne d avatars laterale seulement', () => {
+  const design = read('css/design.css');
+  const js = read('js/app.js');
+  assert.ok(design.includes('v451 : photo de membre toujours en cercle parfait + batterie (%xx) sur la colonne d\'avatars laterale seulement'), 'bloc v451 present');
+  assert.ok(design.includes('html body #memberSheet .sheet-avatar,\nhtml body #quickMember .q-avatar,\nhtml body #membersViewList .fam-av,\nhtml body #app .m-avatar,\nhtml body .me-avatar,\nhtml body #avatarRail .rail-btn{\n  aspect-ratio:1/1!important;border-radius:50%!important;box-sizing:border-box!important;'), 'tous les avatars forces en cercle 1:1');
+  assert.ok(design.includes('html body #memberSheet .sheet-avatar,\nhtml body #quickMember .q-avatar,\nhtml body #membersViewList .fam-av,\nhtml body #app .m-avatar,\nhtml body .me-avatar{\n  overflow:hidden!important;'), 'photo coupee en cercle (plus de debordement ovale)');
+  assert.ok(design.includes('object-fit:cover!important;object-position:center!important;border-radius:50%!important;overflow:hidden!important;position:static!important;'), 'images recadrees au centre en cercle');
+  assert.ok(js.includes('const _batHtml=_bat==null?\'\':`<span class="rb-batt${_bat<=20?\' low\':\'\'}">${Math.round(_bat)}%</span>`;'), 'pourcentage batterie seulement dans la colonne laterale');
+  assert.ok(js.includes('b.innerHTML=avatarInner(m)+_batHtml;'), 'pastille batterie ajoutee sur les avatars de cote');
+  assert.ok(design.includes('html body #app #avatarRail#avatarRail .rail-btn{\n  overflow:visible!important;position:relative!important;\n}'), 'colonne laterale visible pour afficher la pastille');
+  assert.ok(design.includes('font-size:9.5px!important;font-weight:700!important;line-height:1.25!important;letter-spacing:0!important;'), 'pastille %xx discrete');
+});
+
