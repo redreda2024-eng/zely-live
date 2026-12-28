@@ -438,17 +438,36 @@ function backfillHistory(){
 backfillHistory();
 
 /* ---------------- Alertes & toasts ---------------- */
+/* v443 : les bulles se collent juste au-dessus de la fiche membre quand elle est ouverte */
+function positionToasts(){
+  const box=$('#toasts'); if(!box) return;
+  const sheet=$('#memberSheet');
+  const open=!!(sheet && !sheet.classList.contains('hidden') && !document.querySelector('.modal:not(.hidden)'));
+  if(open){
+    const r=sheet.getBoundingClientRect();
+    box.classList.add('above-sheet');
+    box.style.setProperty('left', Math.round(r.left+r.width/2)+'px', 'important');
+    box.style.setProperty('top', 'auto', 'important');
+    box.style.setProperty('bottom', Math.max(8, Math.round(window.innerHeight-r.top+10))+'px', 'important');
+    box.style.setProperty('width', Math.min(430, Math.max(260, Math.round(r.width)-8))+'px', 'important');
+  } else {
+    box.classList.remove('above-sheet');
+    ['left','top','bottom','width'].forEach(p=>box.style.removeProperty(p));
+  }
+}
 function toast(title, body='', cls=''){
   const el=document.createElement('div'); el.className='toast '+cls;
-  el.innerHTML=`<button class="toast-close" aria-label="Fermer">×</button><b>${title}</b>${body?`<span>${body}</span>`:''}<i class="toast-bar"></i>`;
+  el.innerHTML=`<button class="toast-close" aria-label="Fermer"></button><b>${title}</b>${body?`<span>${body}</span>`:''}<i class="toast-bar"></i>`;
   const box=$('#toasts');
   while(box.children.length>=3) box.firstChild.remove();
   box.appendChild(el);
-  const dismiss=()=>{ el.style.transition='opacity .3s, transform .3s'; el.style.opacity='0'; el.style.transform='translateX(-14px)'; setTimeout(()=>el.remove(),300); };
+  try{ positionToasts(); }catch(e){}
+  const dismiss=()=>{ el.style.transition='opacity .3s, transform .3s'; el.style.opacity='0'; el.style.transform='translateY(-8px)'; setTimeout(()=>el.remove(),300); };
   el.querySelector('.toast-close').onclick=e=>{ e.stopPropagation(); dismiss(); };
   el.onclick=()=>{ dismiss(); if(typeof switchView==='function') switchView('alertes'); };
   setTimeout(dismiss, 5200);
 }
+window.addEventListener('resize',()=>{ try{ positionToasts(); }catch(e){} });
 function addAlert(type, title, body){
   state.alerts.unshift({ type, title, body, time:new Date(), reacted:false });
   state.unread++; updateBadge(); renderAlerts();
@@ -558,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=441" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=444" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1081,7 +1100,8 @@ function selectMember(id, fly=false){
   renderMembers();
   const sheet=$('#memberSheet'); sheet.classList.remove('hidden');
   $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
-  { let nm=m.name||''; if(m.rel && m.rel!==m.name) nm+=' · '+m.rel; $('#sheetName').textContent=nm; }
+  // v442 : la fiche affiche seulement le nom du membre (le lien de parente reste dans Modifier un membre)
+  $('#sheetName').textContent=(m.name||m.fn||'Membre');
   updateSheet();
   if(fly && m.pos){
     const zoom=Math.max(map.getZoom(),14);
@@ -1091,7 +1111,7 @@ function selectMember(id, fly=false){
       const desiredY=Math.max(72, Math.min(size.y-80, sr.top-mr.top-86));
       const sy=size.y/2-desiredY;
       const pt=map.project([m.pos.lat,m.pos.lng], zoom);
-      map.flyTo(map.unproject(pt.add([0,sy]), zoom), zoom, {duration:.8});
+      map.flyTo(map.unproject(pt.add([0,sy]), zoom), zoom, {duration:.55});
     } else {
       map.flyTo([m.pos.lat,m.pos.lng], zoom, {duration:.8});
     }
