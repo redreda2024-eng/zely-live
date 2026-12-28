@@ -725,3 +725,35 @@ html body .pm-locate svg,html body #placeMembersModal .pm-locate svg{color:#0080
 html body .pm-radius-val,html body #placeMembersModal .pm-radius-val{background:#E7FCE3!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1px solid #CFE6DC!important;border-radius:10px!important;font-weight:800!important}
 html body .me-remove-btn svg,html body #memberEditModal .me-remove-btn svg{color:#008069!important}
 html body #memberEditModal .bd-banner-mini{display:none!important}
+
+/* ================= v434 : menu Plus repense - cartes claires, icones fines vertes, sous-titres et chevrons ================= */
+html body #moreSheet#moreSheet#moreSheet .modal-card.more-card{background:#F7F9F8!important;background-image:none!important}
+html body #moreSheet#moreSheet#moreSheet .more-head{
+  padding:26px 22px 24px!important;margin:0!important;display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:14px!important;
+  background:#008069!important;background-image:linear-gradient(135deg,#008069 0%,#00A183 100%)!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-head-txt{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important}
+html body #moreSheet#moreSheet#moreSheet .more-head h3{font-size:27px!important;font-weight:800!important;line-height:1.15!important;letter-spacing:-.02em!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;margin:0!important}
+html body #moreSheet#moreSheet#moreSheet .more-head p{font-size:13.5px!important;font-weight:600!important;line-height:1.35!important;color:rgba(255,255,255,.86)!important;-webkit-text-fill-color:rgba(255,255,255,.86)!important;margin:0!important}
+html body #moreSheet#moreSheet#moreSheet .more-list{display:flex!important;flex-direction:column!important;gap:10px!important;padding:16px 14px 18px!important;background:transparent!important}
+html body #moreSheet#moreSheet#moreSheet .more-list button{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;
+  width:100%!important;min-height:76px!important;padding:11px 14px!important;margin:0!important;
+  background:#FFFFFF!important;border:1px solid #E4EBE7!important;border-radius:18px!important;
+  color:#111B21!important;font-size:17px!important;font-weight:700!important;text-align:left!important;
+  box-shadow:0 1px 2px rgba(17,27,33,.04)!important;transition:background .15s ease,border-color .15s ease,transform .1s ease!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-list button:hover{background:#F4FBF7!important;border-color:#BFE3D3!important}
+html body #moreSheet#moreSheet#moreSheet .more-list button:active{transform:scale(.985)!important}
+html body #moreSheet#moreSheet#moreSheet .more-ic{
+  flex:0 0 48px!important;width:48px!important;height:48px!important;border-radius:15px!important;
+  background:#E7FCE3!important;color:#008069!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  font-size:0!important;line-height:1!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-ic svg{width:25px!important;height:25px!important;display:block!important}
+html body #moreSheet#moreSheet#moreSheet .more-txt{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1!important}
+html body #moreSheet#moreSheet#moreSheet .more-txt b{font-size:17px!important;font-weight:700!important;color:#111B21!important;line-height:1.25!important}
+html body #moreSheet#moreSheet#moreSheet .more-txt small{font-size:13px!important;font-weight:500!important;color:#667781!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #moreSheet#moreSheet#moreSheet .more-arrow{flex:0 0 20px!important;width:20px!important;height:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#9AA7A0!important}
+html body #moreSheet#moreSheet#moreSheet .more-arrow svg{width:18px!important;height:18px!important;display:block!important}
+html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{margin-top:2px!important;flex:0 0 52px!important}
