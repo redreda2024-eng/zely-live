@@ -558,7 +558,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=436" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=438" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -858,7 +858,7 @@ function addrOf(m){
     if(m.realAddr) return m.realAddr;
     // Pas d'adresse connue : nom du lieu le plus proche plutot que des coordonnees brutes.
     const near=m.pos?nearestPlaceName(m.pos.lat,m.pos.lng):null;
-    return near?('Près de '+near.name):'Position GPS';
+    return near?('Près de '+near.name):'Localisation indisponible';
   }
   return addrFor(m.pos.lat,m.pos.lng);
 }
@@ -1073,8 +1073,8 @@ function selectMember(id, fly=false){
   state.selected=id; state.focusId=id;
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
   if(fly){
-    // Clic sur la photo/ligne d'un membre : fermer la page (Membres, etc.) et afficher la carte centrée sur lui
-    try{ switchView('accueil'); }catch(e){}
+    // Clic sur la photo/ligne d'un membre : fermer le panneau (carte plein ecran) et afficher la fiche centrée sur lui
+    try{ switchView('accueil',{clean:true}); }catch(e){}
     try{ hideQuickMember(); }catch(e){}
     setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
   }
@@ -1117,8 +1117,6 @@ function quickSelectMember(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
   state.selected=id; state.focusId=id;
   renderMembers();
-  if(m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),15), {duration:.7});
-  else toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.');
   fillQuickMember(m);
   const q=$('#quickMember'); if(!q) return;
   q.classList.remove('hidden');
@@ -1126,14 +1124,35 @@ function quickSelectMember(id){
   if(bar){ bar.style.animation='none'; void bar.offsetWidth; bar.style.animation=''; }
   if(quickTimer) clearTimeout(quickTimer);
   quickTimer=setTimeout(hideQuickMember,10000);
+  if(!m.pos){ toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
+  // v438 : la carte est affichee a droite (ou en bas sur telephone) sans recouvrir le membre
+  try{
+    const zoom=Math.max(map.getZoom(),15);
+    const size=map.getSize();
+    const mr=map.getContainer().getBoundingClientRect();
+    const cr=q.getBoundingClientRect();
+    const dockRight=(window.innerWidth>=900 && cr.width<=345);
+    let dx, dy;
+    if(dockRight){
+      const cardLeft=cr.left-mr.left;
+      dx=Math.max(80, Math.min(size.x-100, cardLeft-120));
+      dy=Math.max(90, Math.min(size.y-90, size.y*0.48));
+    } else {
+      const cardTop=cr.top-mr.top;
+      dx=size.x/2;
+      dy=Math.max(80, Math.min(size.y-80, cardTop-80));
+    }
+    const sx=size.x/2-dx, sy=size.y/2-dy;
+    const pt=map.project([m.pos.lat,m.pos.lng], zoom);
+    const target=map.unproject(pt.add([sx,sy]), zoom);
+    map.flyTo(target, zoom, {duration:.7});
+  }catch(e){ if(m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),15), {duration:.7}); }
 }
 function fillQuickMember(m){
   if(!m) m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   const av=$('#quickAvatar'); if(av){ av.innerHTML=avatarInner(m); av.style.setProperty('--c',m.color); }
   $('#quickName').textContent=m.fn||m.name;
-  const _near=(m.pos&&!m.posUnknown)?nearestPlaceName(m.pos.lat,m.pos.lng):null;
-  const _lieu=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':(_near?(placeAFrame(_near.name)):((m.real&&m.realAddr)?shortArea(m.realAddr):shortArea(addrOf(m)))));
-  $('#quickStatus').textContent=_lieu;
+  $('#quickStatus').textContent=areaText(m);
   const battAge=m.batteryAt?Math.max(0,Math.round((Date.now()-m.batteryAt)/60000)):null;
   const battSrc=m.batterySource==='raccourci'?'raccourci':(m.batterySource==='manuel'?'manuel':(m.batterySource==='gps'?'GPS':''));
   const qBatt=$('#quickBattery');
@@ -1144,21 +1163,11 @@ function fillQuickMember(m){
   }
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
-  $('#quickUpdated').textContent=m.offline?('Position éteinte depuis ~'+Math.max(1,Math.round((m.offlineSec||0)/60))+' min'):('Mise à jour : '+posAgeText(m));
-  // Meteo mise en valeur ; jamais de coordonnees GPS ni de libelle "Position GPS".
-  let addrLine='';
-  if(m.pos && !m.posUnknown){
-    if(m.real){
-      const near=nearestPlaceName(m.pos.lat,m.pos.lng);
-      addrLine=shortArea(m.realAddr) || (near?'Près de '+near.name:'');
-    } else {
-      addrLine=addrFor(m.pos.lat,m.pos.lng);
-    }
-  }
+  $('#quickUpdated').textContent=m.offline?('hors ligne depuis ~'+Math.max(1,Math.round((m.offlineSec||0)/60))+' min'):posAgeText(m);
+  // Meteo seulement : le quartier et la ville sont deja dans le statut, sans details techniques.
   const qAddrEl=$('#quickAddr');
-  qAddrEl.innerHTML=`<span class="q-weather" id="qWeather" hidden></span>${addrLine?`<span class="q-addr-txt">${uiIcon('pin')} ${escHtml(addrLine)}</span>`:''}`;
-  qAddrEl.classList.toggle('hidden', !addrLine && !m.pos);
-  if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>'; el.hidden=false; } });
+  qAddrEl.innerHTML='<span class="q-weather" id="qWeather" hidden></span>';
+  qAddrEl.classList.toggle('hidden', !m.pos);
   if(m.pos) weatherFor(m).then(w=>{ const el=$('#qWeather'); if(w&&el&&state.selected===m.id){ el.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>'; el.hidden=false; } });
 }
 
@@ -4705,7 +4714,7 @@ function renderMembersPending(){
 function setEditPhotoUI(photo){
   editPhotoData=photo||null;
   const prev=$('#mePhotoPreview');
-  prev.innerHTML = photo ? `<img src="${photo}" alt="">` : '?';
+  prev.innerHTML = photo ? `<img src="${photo}" alt="">` : uiIcon('contact');
 }
 function fillEditForm(f){
   $('#meTitleFor').textContent=f.title;
@@ -4739,7 +4748,7 @@ function fillEditForm(f){
     const isInvite=editingTarget&&editingTarget.kind==='invite';
     const canDel=isParentLike()&&!(editingTarget&&editingTarget.kind==='member'&&editingTarget.id==='vous');
     delBtn.classList.toggle('hidden',!canDel);
-    delBtn.innerHTML=uiIcon('trash')+'<span>Supprimer membre</span>';
+    delBtn.innerHTML=uiIcon('trash')+'<span>Supprimer</span>';
   }
   const resendBtn=$('#btnResendCodeEdit');
   if(resendBtn) resendBtn.classList.toggle('hidden', !(editingTarget&&editingTarget.kind==='invite'));
