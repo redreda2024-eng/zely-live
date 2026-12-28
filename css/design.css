@@ -432,3 +432,10 @@ html body .ag-modal-head .ag-modal-titles{min-width:0!important;flex:1!important
 
 /* ================= v424 : puce createur compacte (largeur du contenu) ================= */
 html body #agendaEventModal .ag-modal-by{align-self:flex-start!important;width:fit-content!important;max-width:100%!important}
+
+/* ================= v425 : createur plus leger (sans pastille) + date et heure de creation ================= */
+html body #agendaEventModal .ag-modal-by{display:inline-flex!important;align-items:center!important;gap:7px!important;margin-top:4px!important;padding:0!important;border-radius:0!important;background:transparent!important;border:0!important;color:rgba(255,255,255,.92)!important;-webkit-text-fill-color:rgba(255,255,255,.92)!important;font-size:13px!important;font-weight:500!important;line-height:1.25!important;align-self:flex-start!important;width:fit-content!important;max-width:100%!important;white-space:normal!important}
+html body #agendaEventModal .ag-modal-by .ag-creator-av{width:22px!important;height:22px!important;min-width:22px!important;flex:0 0 22px!important;border:0!important;font-size:11px!important;box-shadow:0 0 0 1px rgba(255,255,255,.35)!important}
+html body #agendaEventModal .ag-modal-by .ag-creator-txt{color:rgba(255,255,255,.92)!important;-webkit-text-fill-color:rgba(255,255,255,.92)!important;font-weight:500!important;min-width:0!important}
+html body #agendaEventModal .ag-modal-by strong{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-weight:700!important}
+html body #agendaEventModal .ag-modal-by .ag-creator-date{color:rgba(255,255,255,.72)!important;-webkit-text-fill-color:rgba(255,255,255,.72)!important;font-weight:400!important;font-size:12.5px!important}
