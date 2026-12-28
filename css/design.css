@@ -1419,3 +1419,32 @@ html body.nav-zen #app #mapwrap #mapCompass#mapCompass{
 }
 html body.nav-zen #app #mapwrap .leaflet-control-zoom,html body.nav-zen #app #mapwrap .leaflet-control-attribution{display:block!important}
 html body.nav-zen #app #mapwrap .leaflet-control-zoom{display:none!important}
+
+/* ================= v447 : en navigation, le panneau de guidage et le bouton navigation restent bien affiches ; la boussole ne les chevauche jamais ================= */
+html body.nav-zen #navPanel:not(.hidden){display:flex!important;position:absolute!important;visibility:visible!important;opacity:1!important;z-index:1700!important}
+html body.nav-zen #navMini:not(.hidden){display:inline-flex!important;position:absolute!important;visibility:visible!important;opacity:1!important;z-index:1690!important}
+html body.nav-zen #routeBanner:not(.hidden){display:flex!important;position:absolute!important;z-index:1680!important}
+/* Boussole en haut a droite quand le guidage est reduit ; en bas a gauche quand le grand panneau est ouvert */
+html body.nav-zen #app #mapwrap #mapCompass#mapCompass{
+  top:calc(env(safe-area-inset-top, 0px) + 12px)!important;right:12px!important;left:auto!important;bottom:auto!important;
+  display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;z-index:1800!important;
+}
+html body.nav-zen.nav-panel-open #app #mapwrap #mapCompass#mapCompass{
+  top:auto!important;bottom:calc(env(safe-area-inset-bottom, 0px) + 18px)!important;left:14px!important;right:auto!important;
+}
+/* Panneau de navigation : couleurs de la marque, lisible et aere */
+html body.nav-zen #navPanel{
+  background:#FFFFFF!important;border:1px solid #CFE6DC!important;border-radius:20px!important;
+  box-shadow:0 14px 34px rgba(17,27,33,.22)!important;padding:12px 14px!important;
+}
+html body.nav-zen #navPanel .nav-arrow{background:#008069!important;color:#FFFFFF!important;border-radius:16px!important}
+html body.nav-zen #navPanel .nav-step{background:#E7FCE3!important;color:#008069!important}
+html body.nav-zen #navPanel #navDistance{color:#008069!important}
+html body.nav-zen #navPanel .nav-foot{border-top-color:#E2EAE6!important}
+html body.nav-zen #navPanel #navStop{background:#C81E1E!important;border-color:#C81E1E!important;color:#FFFFFF!important}
+html body.nav-zen #navMini{background:#FFFFFF!important;color:#008069!important;border:1.5px solid #CFE6DC!important;box-shadow:0 8px 22px rgba(17,27,33,.20)!important}
+html body.nav-zen #navMini .nav-mini-arrow,html body.nav-zen #navMini #navMiniText{color:#008069!important}
+@media (max-width:899px){
+  html body.nav-zen #navPanel{left:10px!important;right:10px!important;top:calc(env(safe-area-inset-top, 0px) + 10px)!important;max-height:calc(100dvh - 96px)!important;overflow-y:auto!important}
+  html body.nav-zen #navMini{top:calc(env(safe-area-inset-top, 0px) + 10px)!important;max-width:calc(100% - 110px)!important;left:auto!important;right:64px!important;transform:none!important}
+}
