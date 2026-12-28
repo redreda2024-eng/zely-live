@@ -1263,7 +1263,7 @@ html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!
 html body #settingsModal .zset-close{transform:none!important}
 /* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
-  background:#FFFFFF url('/close-blue.png?v=425') center center / cover no-repeat!important;
+  background:#FFFFFF url('/close-blue.png?v=428') center center / cover no-repeat!important;
   border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
   color:transparent!important; font-size:0!important;
 }
@@ -1279,7 +1279,7 @@ html body:has(.modal:not(.hidden)) #mapCompass,html body:has(.modal:not(.hidden)
 /* ================= v393 : icone fermer en proprietes separees (le raccourci background etait rejete) ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
   background-color:#FFFFFF!important;
-  background-image:url('/close-blue.png?v=425')!important;
+  background-image:url('/close-blue.png?v=428')!important;
   background-position:center center!important;
   background-size:cover!important;
   background-repeat:no-repeat!important;

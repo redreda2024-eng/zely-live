@@ -553,7 +553,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=425" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=428" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5264,8 +5264,12 @@ function renderAgenda(){
     const key=agKey(d); const evs=byDay(key);
     const other=mode==='month' && d.getMonth()!==cur.getMonth();
     const chips=evs.slice(0,3).map(ev=>{
-      const by=ev.virtual?'':' <small class="ag-chip-by">· '+escHtml(String(agEventCreatorName(ev)).split(/\s+/)[0])+'</small>';
-      return `<span class="ag-chip${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#1668f2')}" title="${escHtml(ev.title)}${ev.virtual?'':' — Créé par '+escHtml(agEventCreatorName(ev))}">${escHtml(ev.title)}${by}</span>`;
+      const creator=ev.virtual?'':agEventCreatorName(ev);
+      const ci=ev.virtual?null:agCreatorInfo(ev);
+      const init=ev.virtual?'★':((ci&&ci.initial)||'?');
+      const dotTitle=ev.virtual?'Anniversaire':'Créé par '+creator;
+      const timeTxt=ev.time?`<span class="ag-chip-time">${escHtml(ev.time)}</span>`:'';
+      return `<span class="ag-chip${ev.virtual?' bday':''}" data-ev="${escHtml(ev.id)}" style="--ec:${escHtml(ev.color||'#008069')}" title="${escHtml(ev.title)}${ev.virtual?'':' — Créé par '+escHtml(creator)}${ev.time?' — '+escHtml(ev.time):''}"><button type="button" class="ag-chip-dot" tabindex="-1" aria-label="${escHtml(dotTitle)}" title="${escHtml(dotTitle)}">${escHtml(init)}</button><span class="ag-chip-title">${escHtml(ev.title)}</span>${timeTxt}</span>`;
     }).join('')+(evs.length>3?`<span class="ag-more">+${evs.length-3}</span>`:'');
     return `<div class="ag-cell${other?' other':''}${key===today?' today':''}" data-date="${key}" role="button" tabindex="0" title="Ajouter un événement le ${d.toLocaleDateString('fr-FR')}"><span class="ag-daynum">${d.getDate()}</span><div class="ag-events">${chips}</div></div>`;
   }).join('');

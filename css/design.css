@@ -439,3 +439,99 @@ html body #agendaEventModal .ag-modal-by .ag-creator-av{width:22px!important;hei
 html body #agendaEventModal .ag-modal-by .ag-creator-txt{color:rgba(255,255,255,.92)!important;-webkit-text-fill-color:rgba(255,255,255,.92)!important;font-weight:500!important;min-width:0!important}
 html body #agendaEventModal .ag-modal-by strong{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-weight:700!important}
 html body #agendaEventModal .ag-modal-by .ag-creator-date{color:rgba(255,255,255,.72)!important;-webkit-text-fill-color:rgba(255,255,255,.72)!important;font-weight:400!important;font-size:12.5px!important}
+
+/* ================= v426 : Agenda - grille equilibree, theme vert, point cliquable avec initial du createur ================= */
+html body #app .view[data-view="agenda"]{container-type:inline-size!important;background:#FFFFFF!important;color:#111B21!important;padding:0 0 8px!important}
+html body #app .view[data-view="agenda"] .ag-topbar,
+html body #app .view[data-view="agenda"] .ag-toolbar{background:transparent!important;border-color:transparent!important;color:#111B21!important}
+html body #app .view[data-view="agenda"] .ag-title{color:#008069!important}
+html body #app .view[data-view="agenda"] .ag-title h2{color:#111B21!important;font-size:24px!important;font-weight:800!important}
+html body #app .view[data-view="agenda"] .ag-ic{background:#E7FCE3!important;color:#008069!important;border-radius:12px!important}
+html body #app .view[data-view="agenda"] .ag-add-btn{background:#008069!important;background-image:none!important;color:#FFFFFF!important;border:0!important;border-radius:14px!important;min-height:46px!important;padding:10px 18px!important;font-size:14.5px!important;font-weight:800!important;box-shadow:0 4px 12px rgba(0,128,105,.22)!important;display:inline-flex!important;align-items:center!important;gap:8px!important}
+html body #app .view[data-view="agenda"] .ag-modes{background:#F0F2F5!important;border:1px solid #E9EDEF!important;border-radius:14px!important;padding:3px!important;box-shadow:none!important}
+html body #app .view[data-view="agenda"] .ag-mode{background:transparent!important;border:0!important;color:#667781!important;border-radius:11px!important;font-size:13px!important;font-weight:700!important;min-height:38px!important;padding:6px 14px!important}
+html body #app .view[data-view="agenda"] .ag-mode.active{background:#008069!important;color:#FFFFFF!important;box-shadow:0 2px 6px rgba(0,128,105,.25)!important}
+html body #app .view[data-view="agenda"] .ag-nav strong,
+html body #app .view[data-view="agenda"] #agMonthLabel{color:#111B21!important;font-size:15px!important;font-weight:800!important}
+html body #app .view[data-view="agenda"] .ag-nav button{background:#FFFFFF!important;border:1px solid #DCE5E1!important;color:#008069!important;width:36px!important;height:36px!important;min-height:0!important;border-radius:50%!important;box-shadow:none!important}
+html body #app .view[data-view="agenda"] .ag-nav button:hover{background:#E7FCE3!important}
+html body #app .view[data-view="agenda"] .ag-layout{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;align-items:start!important;min-height:0!important}
+html body #app .view[data-view="agenda"] .ag-cal-wrap{background:#FFFFFF!important;border:1px solid #E9EDEF!important;border-radius:16px!important;box-shadow:none!important;overflow:hidden!important;min-width:0!important}
+html body #app .view[data-view="agenda"] .ag-weekdays{background:#F7F9FA!important;border-bottom:1px solid #E9EDEF!important}
+html body #app .view[data-view="agenda"] .ag-weekdays span{color:#667781!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:8px 2px!important}
+html body #app .view[data-view="agenda"] .ag-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important;padding:6px!important;background:#FFFFFF!important}
+html body #app .view[data-view="agenda"] .ag-cell{min-width:0!important;min-height:78px!important;padding:4px!important;border:1px solid #EDF0F2!important;border-radius:11px!important;background:#FFFFFF!important;color:#111B21!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important;overflow:hidden!important;box-sizing:border-box!important;cursor:pointer!important;transition:background .12s,border-color .12s}
+html body #app .view[data-view="agenda"] .ag-cell:hover{background:#F7FAF9!important;border-color:#CFE6DC!important}
+html body #app .view[data-view="agenda"] .ag-cell.other{background:#FAFBFC!important;border-color:#F2F4F6!important;color:#B0B8BF!important}
+html body #app .view[data-view="agenda"] .ag-cell.other .ag-daynum{color:#B0B8BF!important}
+html body #app .view[data-view="agenda"] .ag-cell.today{background:#E7FCE3!important;border:2px solid #008069!important;padding:3px!important}
+html body #app .view[data-view="agenda"] .ag-daynum{width:24px!important;height:24px!important;min-width:24px!important;display:grid!important;place-items:center!important;border-radius:50%!important;font-size:12px!important;font-weight:800!important;color:#111B21!important;background:transparent!important;box-shadow:none!important;line-height:1!important;flex:0 0 auto!important}
+html body #app .view[data-view="agenda"] .ag-cell.today .ag-daynum{background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:none!important}
+html body #app .view[data-view="agenda"] .ag-events{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:3px!important;min-width:0!important}
+html body #app .view[data-view="agenda"] .ag-chip{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:#111B21!important;overflow:visible!important;white-space:nowrap!important;cursor:pointer!important;flex:0 0 auto!important}
+html body #app .view[data-view="agenda"] .ag-chip:hover{filter:brightness(1.08)}
+html body #app .view[data-view="agenda"] .ag-chip-dot{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;padding:0!important;margin:0!important;border-radius:50%!important;background:var(--ec,#008069)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-family:inherit!important;font-size:10px!important;font-weight:800!important;line-height:1!important;border:2px solid #FFFFFF!important;box-shadow:0 0 0 1px rgba(17,27,33,.10)!important;box-sizing:border-box!important;overflow:hidden!important;cursor:pointer!important;text-transform:uppercase!important}
+html body #app .view[data-view="agenda"] .ag-chip.bday .ag-chip-dot{background:#7C3AED!important}
+html body #app .view[data-view="agenda"] .ag-chip-title,
+html body #app .view[data-view="agenda"] .ag-chip-time{display:none!important}
+html body #app .view[data-view="agenda"] .ag-more{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:20px!important;height:20px!important;padding:0 4px!important;border-radius:99px!important;background:#E7FCE3!important;color:#008069!important;-webkit-text-fill-color:#008069!important;font-size:9px!important;font-weight:800!important;line-height:1!important;box-sizing:border-box!important;flex:0 0 auto!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-week .ag-cell{min-height:150px!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day{grid-template-columns:1fr!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day .ag-cell{min-height:240px!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day .ag-events{flex-direction:column!important;align-items:stretch!important;gap:6px!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day .ag-chip{width:100%!important;height:auto!important;min-height:42px!important;justify-content:flex-start!important;border-radius:10px!important;background:color-mix(in srgb,var(--ec,#008069) 12%,#FFFFFF)!important;border-left:4px solid var(--ec,#008069)!important;padding:6px 10px 6px 7px!important;gap:8px!important;box-sizing:border-box!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day .ag-chip-dot{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;font-size:12px!important;border:0!important;box-shadow:none!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day .ag-chip-title{display:block!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:14px!important;font-weight:700!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;text-align:left!important}
+html body #app .view[data-view="agenda"] .ag-grid.mode-day .ag-chip-time{display:inline-block!important;font-size:12px!important;font-weight:700!important;color:#667781!important;-webkit-text-fill-color:#667781!important}
+@container (min-width:620px){
+  html body #app .view[data-view="agenda"] .ag-cell{min-height:94px!important}
+  html body #app .view[data-view="agenda"] .ag-grid:not(.mode-day) .ag-events{flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+  html body #app .view[data-view="agenda"] .ag-grid:not(.mode-day) .ag-chip{width:100%!important;height:22px!important;min-height:22px!important;justify-content:flex-start!important;border-radius:7px!important;background:color-mix(in srgb,var(--ec,#008069) 12%,#FFFFFF)!important;border-left:3px solid var(--ec,#008069)!important;padding:0 6px 0 2px!important;gap:5px!important;box-sizing:border-box!important}
+  html body #app .view[data-view="agenda"] .ag-grid:not(.mode-day) .ag-chip-dot{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;font-size:9px!important;border:0!important;box-shadow:none!important}
+  html body #app .view[data-view="agenda"] .ag-grid:not(.mode-day) .ag-chip-title{display:block!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:11px!important;font-weight:700!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;text-align:left!important}
+  html body #app .view[data-view="agenda"] .ag-grid.mode-week .ag-chip-time{display:inline-block!important;font-size:10px!important;font-weight:700!important;color:#667781!important;-webkit-text-fill-color:#667781!important}
+  html body #app .view[data-view="agenda"] .ag-more{align-self:flex-start!important}
+}
+html body #app .view[data-view="agenda"] .ag-side{background:#FFFFFF!important;border:1px solid #E9EDEF!important;border-radius:16px!important;box-shadow:none!important;padding:12px!important;min-width:0!important;width:100%!important;box-sizing:border-box!important}
+html body #app .view[data-view="agenda"] .ag-side h3{color:#111B21!important;font-size:14px!important;font-weight:800!important;margin:0 0 10px!important;gap:6px!important}
+html body #app .view[data-view="agenda"] .ag-side h3::before{content:none!important}
+html body #app .view[data-view="agenda"] .ag-side h3 svg,
+html body #app .view[data-view="agenda"] .ag-side h3 .lx{color:#008069!important}
+html body #app .view[data-view="agenda"] #agUpcoming{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important;gap:8px!important;max-height:none!important;overflow:visible!important;flex-direction:unset!important;padding-bottom:0!important}
+html body #app .view[data-view="agenda"] .ag-up-item{background:#FFFFFF!important;border:1px solid #E9EDEF!important;border-left:4px solid var(--ec,#008069)!important;border-radius:12px!important;color:#111B21!important;padding:8px 10px!important;min-width:0!important;gap:9px!important;box-shadow:none!important}
+html body #app .view[data-view="agenda"] .ag-up-item:hover{background:#F7FAF9!important;border-color:#CFE6DC!important}
+html body #app .view[data-view="agenda"] .ag-up-date{border-right:1px solid #E9EDEF!important;min-width:38px!important}
+html body #app .view[data-view="agenda"] .ag-up-date b{color:#008069!important;font-size:17px!important;font-weight:800!important}
+html body #app .view[data-view="agenda"] .ag-up-date small{color:#667781!important;font-size:9.5px!important}
+html body #app .view[data-view="agenda"] .ag-up-main strong{color:#111B21!important;font-size:13px!important;font-weight:700!important}
+html body #app .view[data-view="agenda"] .ag-up-main small{color:#667781!important;font-size:11px!important}
+html body #app .view[data-view="agenda"] .ag-up-chev{color:#008069!important}
+html body #app .view[data-view="agenda"] .ag-empty{color:#667781!important;font-size:13px!important;grid-column:1/-1}
+
+/* Fenetre Evenement : theme vert */
+html body #agendaEventModal .ag-modal-head{background:linear-gradient(135deg,#008069,#006B58)!important}
+html body #agendaEventModal .ag-modal-ic{background:rgba(255,255,255,.18)!important;color:#FFFFFF!important}
+html body #agendaEventModal .ag-field .field:focus{border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.14)!important}
+html body #agendaEventModal .ag-vis-all:has(input:checked),
+html body #agendaEventModal .ag-vis-member:has(input:checked){border-color:#008069!important;background:#E7FCE3!important}
+html body #agendaEventModal .ag-color.active{box-shadow:0 0 0 2.5px #008069,0 0 0 5px rgba(0,128,105,.18)!important}
+html body #agendaEventModal .ag-save{background:#008069!important;background-image:none!important;border:0!important;color:#FFFFFF!important;box-shadow:0 4px 12px rgba(0,128,105,.25)!important;min-height:48px!important;border-radius:13px!important}
+html body #agendaEventModal .ag-cancel{background:#FFFFFF!important;color:#008069!important;border:1.5px solid #CFE6DC!important;min-height:48px!important;border-radius:13px!important}
+html body #agendaEventModal .ag-del{background:#FFFFFF!important;color:#C81E1E!important;border:1.5px solid #F3C4C4!important;min-height:48px!important;border-radius:13px!important}
+
+/* ================= v427 : Agenda - points createur compacts (2 par ligne) et grille plus homogene ================= */
+html body #app .view[data-view="agenda"] .ag-grid{padding:4px!important;gap:3px!important}
+html body #app .view[data-view="agenda"] .ag-cell{padding:3px!important;gap:2px!important}
+html body #app .view[data-view="agenda"] .ag-cell.today{border:1px solid #008069!important;box-shadow:inset 0 0 0 1px #008069!important;padding:3px!important}
+html body #app .view[data-view="agenda"] .ag-events{gap:2px!important}
+html body #app .view[data-view="agenda"] .ag-chip{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important}
+html body #app .view[data-view="agenda"] .ag-chip-dot{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;font-size:8.5px!important;border:1.5px solid #FFFFFF!important}
+html body #app .view[data-view="agenda"] .ag-more{min-width:16px!important;height:14px!important;padding:0 3px!important;font-size:8px!important}
+@container (min-width:620px){
+  html body #app .view[data-view="agenda"] .ag-grid:not(.mode-day) .ag-chip{height:22px!important;min-height:22px!important;width:100%!important}
+  html body #app .view[data-view="agenda"] .ag-grid:not(.mode-day) .ag-chip-dot{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;font-size:9px!important;border:0!important}
+}
+
+/* ================= v428 : Agenda - pastilles 14 px, 2 par ligne aussi sur panneau etroit ================= */
+html body #app .view[data-view="agenda"] .ag-chip{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important}
+html body #app .view[data-view="agenda"] .ag-more{min-width:14px!important}
