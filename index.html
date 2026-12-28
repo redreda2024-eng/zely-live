@@ -9,18 +9,18 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Zely Live — Family Safety & GPS</title>
-<link rel="preload" as="image" href="logo.png?v=435">
+<link rel="preload" as="image" href="logo.png?v=436">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="zely-icon-192.png?v=435" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="zely-touch-icon-180.png?v=435">
+<link rel="icon" href="zely-icon-192.png?v=436" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="zely-touch-icon-180.png?v=436">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/leaflet.css?v=435">
-<link rel="stylesheet" href="css/styles.css?v=435">
-<link rel="stylesheet" href="css/luxe.css?v=435">
-<link rel="stylesheet" href="css/simple.css?v=435">
-<link rel="stylesheet" href="css/design.css?v=435">
+<link rel="stylesheet" href="css/leaflet.css?v=436">
+<link rel="stylesheet" href="css/styles.css?v=436">
+<link rel="stylesheet" href="css/luxe.css?v=436">
+<link rel="stylesheet" href="css/simple.css?v=436">
+<link rel="stylesheet" href="css/design.css?v=436">
 
 </head>
 <body class="map-clean">
@@ -80,10 +80,11 @@
   <symbol id="zi-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15H7a5 5 0 1 1 1.1-9.9A6 6 0 0 1 19 7a4 4 0 0 1-1.5 8Z"/><path d="M8 20h.01M12 22h.01M16 20h.01M10 21h.01M14 21h.01"/></symbol>
   <symbol id="zi-storm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15H7a5 5 0 1 1 1.1-9.9A6 6 0 0 1 19 7a4 4 0 0 1-1.5 8Z"/><path d="m13 16-2 3h3l-2 3"/></symbol>
   <symbol id="zi-thermometer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0Z"/></symbol>
+  <symbol id="zi-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor" stroke="none"/></symbol>
 </svg>
 <div id="splash">
   <div class="splash-logo-wrap">
-    <img id="splashLogo" src="logo.png?v=435" alt="Zely Live" fetchpriority="high">
+    <img id="splashLogo" src="logo.png?v=436" alt="Zely Live" fetchpriority="high">
     <div class="splash-orbit-ring" aria-hidden="true"><i></i></div>
   </div>
 </div>
@@ -93,9 +94,6 @@
   <button type="button" id="msgBannerReply" class="msg-banner-reply">Répondre</button>
   <button type="button" id="msgBannerClose" aria-label="Fermer"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z" opacity="0.2"/><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
 </div>
-<button id="notifStateChip" type="button" class="notif-chip hidden" title="État des notifications">
-  <span class="notif-chip-ic"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,192H48a8,8,0,0,1-6.88-12C47.71,168.6,56,147.81,56,112a72,72,0,0,1,144,0c0,35.82,8.3,56.6,14.9,68A8,8,0,0,1,208,192Z" opacity="0.2"/><path d="M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0ZM208,184c-10.64-18.27-16-42.49-16-72a64,64,0,0,0-128,0c0,29.52-5.38,53.74-16,72Z"/></svg></span><span class="notif-chip-txt">Notifications</span>
-</button>
 <div id="notifPrompt" class="notif-prompt hidden" role="button" tabindex="0">
   <span class="notif-prompt-ic"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,192H48a8,8,0,0,1-6.88-12C47.71,168.6,56,147.81,56,112a72,72,0,0,1,144,0c0,35.82,8.3,56.6,14.9,68A8,8,0,0,1,208,192Z" opacity="0.2"/><path d="M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0ZM208,184c-10.64-18.27-16-42.49-16-72a64,64,0,0,0-128,0c0,29.52-5.38,53.74-16,72Z"/></svg></span>
   <span class="notif-prompt-txt"><b>Activer les notifications</b><small>Recevoir les messages et alertes à l'écran</small></span>
@@ -103,14 +101,14 @@
 </div>
 <div id="app" class="map-full">
   <div id="alwaysBrand" aria-hidden="true">
-    <img src="logo.png?v=435" alt="Zely Live">
+    <img src="logo.png?v=436" alt="Zely Live">
     <span class="always-version" id="alwaysVersion">v245</span>
   </div>
   <!-- ============ PANNEAU ============ -->
   <aside id="panel">
     <header class="brandbar">
       <div class="logo">
-        <img class="brand-logo" src="logo.png?v=435" alt="Zely Live" width="2160" height="728" style="height:72px;width:auto;max-width:300px">
+        <img class="brand-logo" src="logo.png?v=436" alt="Zely Live" width="2160" height="728" style="height:72px;width:auto;max-width:300px">
         <span class="brand-version" id="brandVersion">v234</span>
       </div>
       <button class="icon-btn" id="btnHeaderSettings" title="Retour au menu précédent" aria-label="Retour au menu précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
@@ -365,7 +363,7 @@
       <button id="btnMapPlus" aria-label="Plus de sections" title="Famille, Lieux, Messages, Trajets"><span>+</span>Plus</button>
       <div id="mapPlusMenu">
         <div class="mp-head">
-          <img src="logo.png?v=435" alt="Zely Live">
+          <img src="logo.png?v=436" alt="Zely Live">
           <button type="button" id="mpClose" aria-label="Fermer le menu"><svg class="" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z" opacity="0.2"/><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
         </div>
         <div class="mp-ver" id="mpVersion">Zely Live</div>
@@ -410,28 +408,30 @@
 
     <!-- Fiche membre -->
     <div id="memberSheet" class="hidden">
-      <button class="sheet-close" id="sheetClose">×</button>
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="Fermer"></button>
       <div class="sheet-head">
-        <div class="sheet-avatar" id="sheetAvatar">S</div>
-        <div>
-          <h3 id="sheetName">Sophie</h3>
-          <p id="sheetStatus">À la Maison</p>
+        <div class="sheet-av-wrap">
+          <div class="sheet-avatar" id="sheetAvatar">S</div>
+          <span class="sheet-av-batt" id="sheetAvBatt">82%</span>
         </div>
-        <span class="sheet-battery" id="sheetBattery">82%</span>
+        <div class="sheet-id">
+          <h3 id="sheetName">Sophie</h3>
+          <p id="sheetStatus">Quartier, Ville</p>
+        </div>
+        <div class="sheet-head-actions">
+          <button type="button" class="sheet-round-btn sheet-info-btn" id="sheetInfo" aria-label="Appareil utilisé" title="Appareil utilisé"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-info"></use></svg></button>
+          <button type="button" class="sheet-round-btn sheet-edit-btn" id="sheetEdit" aria-label="Modifier ce membre" title="Modifier ce membre"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-edit"></use></svg></button>
+        </div>
       </div>
       <div class="sheet-grid">
-        <div><span>Distance</span><strong id="sheetDist">—</strong></div>
-        <div><span>Arrivée est.</span><strong id="sheetEta">—</strong></div>
+        <div><span>Distance</span><strong id="sheetDist">-</strong></div>
+        <div><span>Arrivée est.</span><strong id="sheetEta">-</strong></div>
         <div><span>Vitesse</span><strong id="sheetSpeed">0 km/h</strong></div>
-        <div><span>Dernière maj</span><strong id="sheetUpdated">à l’instant</strong></div>
       </div>
-      <p class="sheet-addr" id="sheetAddr">12 Rue des Lilas, Casablanca</p>
       <div class="sheet-actions">
-        <button id="sheetDir"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M234.35,129,152,152,129,234.35a8,8,0,0,1-15.21.27l-65.28-176A8,8,0,0,1,58.63,48.46l176,65.28A8,8,0,0,1,234.35,129Z" opacity="0.2"/><path d="M237.33,106.21,61.41,41l-.16-.05A16,16,0,0,0,40.9,61.25a1,1,0,0,0,.05.16l65.26,175.92A15.77,15.77,0,0,0,121.28,248h.3a15.77,15.77,0,0,0,15-11.29l.06-.2,21.84-78,78-21.84.2-.06a16,16,0,0,0,.62-30.38ZM149.84,144.3a8,8,0,0,0-5.54,5.54L121.3,232l-.06-.17L56,56l175.82,65.22.16.06Z"/></svg>Itinéraire</button>
-        <button id="sheetMsg"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,128A96,96,0,0,1,79.93,211.11h0L42.54,223.58a8,8,0,0,1-10.12-10.12l12.47-37.39h0A96,96,0,1,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-4-1.08,7.85,7.85,0,0,0-2.53.42L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm12-88a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm-44,0a12,12,0,1,1-12-12A12,12,0,0,1,96,128Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,128Z"/></svg>Écrire</button>
-        <button id="sheetCall"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.94,182.08A48.33,48.33,0,0,1,168,224,136,136,0,0,1,32,88,48.33,48.33,0,0,1,73.92,40.06a8,8,0,0,1,8.3,4.8l21.13,47.2a8,8,0,0,1-.66,7.53L81.32,125a7.93,7.93,0,0,0-.54,7.81c8.27,16.93,25.77,34.22,42.75,42.41a7.92,7.92,0,0,0,7.83-.59l25-21.3a8,8,0,0,1,7.59-.69l47.16,21.13A8,8,0,0,1,215.94,182.08Z" opacity="0.2"/><path d="M144.27,45.93a8,8,0,0,1,9.8-5.66,86.22,86.22,0,0,1,61.66,61.66,8,8,0,0,1-5.66,9.8A8.23,8.23,0,0,1,208,112a8,8,0,0,1-7.73-5.94,70.35,70.35,0,0,0-50.33-50.33A8,8,0,0,1,144.27,45.93Zm-2.33,41.8c13.79,3.68,22.65,12.54,26.33,26.33A8,8,0,0,0,176,120a8.23,8.23,0,0,0,2.07-.27,8,8,0,0,0,5.66-9.8c-5.12-19.16-18.5-32.54-37.66-37.66a8,8,0,1,0-4.13,15.46Zm81.94,95.35A56.26,56.26,0,0,1,168,232C88.6,232,24,167.4,24,88A56.26,56.26,0,0,1,72.92,32.12a16,16,0,0,1,16.62,9.52l21.12,47.15,0,.12A16,16,0,0,1,109.39,104c-.18.27-.37.52-.57.77L88,129.45c7.49,15.22,23.41,31,38.83,38.51l24.34-20.71a8.12,8.12,0,0,1,.75-.56,16,16,0,0,1,15.17-1.4l.13.06,47.11,21.11A16,16,0,0,1,223.88,183.08Zm-15.88-2s-.07,0-.11,0h0l-47-21.05-24.35,20.71a8.44,8.44,0,0,1-.74.56,16,16,0,0,1-15.75,1.14c-18.73-9.05-37.4-27.58-46.46-46.11a16,16,0,0,1,1-15.7,6.13,6.13,0,0,1,.57-.77L96,95.15l-21-47a.61.61,0,0,1,0-.12A40.2,40.2,0,0,0,40,88,128.14,128.14,0,0,0,168,216,40.21,40.21,0,0,0,208,181.07Z"/></svg>Appeler</button>
-        <button id="sheetHist"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z" opacity="0.2"/><path d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/></svg>Trajet</button>
-        <button id="sheetDevice"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M192,56V200H64V56Z" opacity="0.2"/><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"/></svg>Appareil</button>
+        <button id="sheetMsg" type="button"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-chat"></use></svg>Écrire</button>
+        <button id="sheetCall" type="button"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-phone"></use></svg>Appeler</button>
+        <button id="sheetDir" type="button"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-compass"></use></svg>Naviguer</button>
       </div>
     </div>
 
@@ -524,7 +524,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=435" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=436" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24a80,80,0,0,0-80,80c0,72,80,128,80,128s80-56,80-128A80,80,0,0,0,128,24Zm0,112a32,32,0,1,1,32-32A32,32,0,0,1,128,136Z" opacity="0.2"/><path d="M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z"/></svg></span>
       <h3>Modifier le lieu</h3>
@@ -656,7 +656,7 @@
 <div class="modal hidden" id="addMemberModal">
   <div class="modal-card me-card2 am-card">
     <div class="me-head am-head">
-      <img src="logo.png?v=435" alt="Zely Live" class="am-logo">
+      <img src="logo.png?v=436" alt="Zely Live" class="am-logo">
       <span class="am-head-sep"></span>
       <h3>Qui voulez-vous ajouter ?</h3>
       <button class="sheet-close me-close" data-close="addMemberModal">×</button>
@@ -811,7 +811,7 @@
   <div class="modal-card set-card2 zset">
     <div class="zset-head">
       <button type="button" class="zset-back" id="zBackBtn" aria-label="Retour au menu précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
-      <span class="zset-brand"><img src="logo.png?v=435" alt="Zely Live"></span>
+      <span class="zset-brand"><img src="logo.png?v=436" alt="Zely Live"></span>
       <span class="zset-title">Réglages</span>
       <button class="me-close zset-close" data-close="settingsModal" type="button" aria-label="Fermer">×</button>
     </div>
@@ -1067,7 +1067,7 @@
           </span>
         </label>
         <label class="field-label" id="meBirthdayBlock" style="margin-top:8px">
-          <img class="bd-banner-mini" src="birthday-banner.png?v=435" alt="Anniversaire">
+          <img class="bd-banner-mini" src="birthday-banner.png?v=436" alt="Anniversaire">
           <span class="me-bday-row">
             <select id="meBirthDay" class="field" aria-label="Jour de naissance"><option value="">Jour</option></select>
             <select id="meBirthMonth" class="field" aria-label="Mois de naissance"><option value="">Mois</option></select>
@@ -1137,7 +1137,7 @@
 <div class="modal hidden" id="welcomeModal">
   <div class="modal-card welcome-card">
     <button type="button" class="welcome-x" id="welcomeClose" aria-label="Fermer"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z" opacity="0.2"/><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
-    <img class="welcome-img" src="welcome.jpg?v=435" alt="Bienvenue sur Zely Live">
+    <img class="welcome-img" src="welcome.jpg?v=436" alt="Bienvenue sur Zely Live">
     <h3 class="welcome-title">Bienvenue sur Zely Live ! </h3>
     <p class="welcome-text">Votre famille est maintenant connectée. Partagez votre position en toute sécurité, retrouvez vos proches sur la carte et restez en contact à tout moment.</p>
     <button type="button" class="primary-btn wide" id="welcomeOk">Commencer</button>
@@ -1256,7 +1256,7 @@
   <script>try{if(localStorage.getItem('zely_token'))document.getElementById('authGate').classList.add('restoring');}catch(e){}</script>
   <div class="auth-card">
     <div class="auth-logo">
-      <img class="auth-logo-img" src="logo.png?v=435" alt="Zely Live" width="2160" height="728" fetchpriority="high" style="width:min(320px,84vw);height:auto;max-width:380px">
+      <img class="auth-logo-img" src="logo.png?v=436" alt="Zely Live" width="2160" height="728" fetchpriority="high" style="width:min(320px,84vw);height:auto;max-width:380px">
     </div>
 
     <!-- Étape 1 : Connexion (Parent ou Membre) ou Création de compte -->
@@ -1343,8 +1343,8 @@
   </div>
 </div>
 
-<script src="js/leaflet.js?v=435"></script>
-<script src="js/leaflet-rotate.js?v=435"></script>
-<script src="js/app.js?v=435"></script>
+<script src="js/leaflet.js?v=436"></script>
+<script src="js/leaflet-rotate.js?v=436"></script>
+<script src="js/app.js?v=436"></script>
 </body>
 </html>

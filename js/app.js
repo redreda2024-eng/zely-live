@@ -558,7 +558,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=435" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=436" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -603,16 +603,6 @@ function updateNotifPrompt(){
   let dismissed=false; try{ dismissed=localStorage.getItem('zely_notif_dismiss')==='1'; }catch(e){}
   const need=('Notification' in window) && Notification.permission!=='granted' && !!authToken && !dismissed;
   el.classList.toggle('hidden',!need);
-  // Pastille d'etat visible sur la carte (diagnostic notifications)
-  const chip=$('#notifStateChip');
-  if(chip){
-    const p=('Notification' in window)?Notification.permission:'unsupported';
-    chip.classList.remove('hidden');
-    chip.classList.toggle('ok',p==='granted');
-    chip.classList.toggle('ko',p==='denied');
-    const t=chip.querySelector('.notif-chip-txt');
-    if(t) t.textContent = p==='granted' ? 'Notifications ON' : (p==='denied' ? 'Notifications BLOQUÉES' : 'Notifications à activer');
-  }
 }
 window._lastPushAt=0;
 async function pushDiag(){
@@ -881,18 +871,16 @@ function posAgeText(m){
   if(age<60) return 'il y a '+Math.round(age)+' min';
   return 'il y a '+Math.round(age/60*10)/10+' h';
 }
-function statusText(m){
-  if(m.posUnknown) return 'Position inconnue — pas encore de signal';
-  if(m.real){
-    const age=posAgeMin(m);
-    const stale=age!=null&&age>15;
-    return `${stale?'Dernière position connue':'GPS en direct'} · ${posAgeText(m)}${m.geoAccuracy?' · précision ±'+m.geoAccuracy+' m':''}${!navigator.onLine?' · hors ligne':''}`;
-  }
-  if(m.offline) return `Téléphone éteint · dernière position : ${addrFor(m.pos.lat,m.pos.lng)}`;
-  if(m.paused){ const p=nearestPlaceName(m.pos.lat,m.pos.lng); return p?`À ${p.name}`:'Arrêté'; }
-  if(m.mode==='conduit') return `En conduite · ${Math.round(m.speed)} km/h`;
-  return `En route · ${Math.round(m.speed)} km/h`;
+function areaText(m){
+  if(!m) return '';
+  if(m.hiddenFromMe) return 'Masqué sur la carte';
+  if(m.posUnknown||!m.pos) return 'Position inconnue';
+  if(m.real && m.realAddr) return shortArea(m.realAddr);
+  const near=nearestPlaceName(m.pos.lat,m.pos.lng);
+  if(near) return near.name;
+  return shortArea(addrOf(m)) || 'Position indisponible';
 }
+function statusText(m){ return areaText(m); }
 function battTxt(m){ return (m.battery==null||m.battery===undefined)?'n.d.':(m.battery+'%'); }
 function battBarHtml(m){
   if(m.battery==null||m.battery===undefined) return '<span class="batt-bar unknown"><i style="width:100%"></i></span>';
@@ -916,7 +904,7 @@ function renderMembers(){
       <div class="m-avatar" style="--c:${m.color}">${avatarInner(m)}<span class="dot ${dotCls}"></span></div>
       <div class="m-main">
         <div class="m-name">${m.name} <span class="m-rel">${m.rel}</span></div>
-        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}${m.offline?'':' · '+shortArea(addrOf(m))}</div>
+        <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}</div>
       </div>
       <div class="m-meta">
         <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
@@ -1100,21 +1088,16 @@ function selectMember(id, fly=false){
 }
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
-  $('#sheetStatus').textContent=statusText(m);
-  const battAge = m.batteryAt ? Math.max(0, Math.round((Date.now()-m.batteryAt)/60000)) : null;
-  const battSrc = m.batterySource==='raccourci' ? 'raccourci' : (m.batterySource==='manuel' ? 'manuel' : (m.batterySource==='gps' ? 'GPS' : ''));
-  const battAgeTxt = (battAge!=null&&battAge>=60) ? Math.round(battAge/60)+' h' : '';
-  const battSub = [battSrc, battAgeTxt].filter(Boolean).join(' · ');
-  const bEl=$('#sheetBattery');
-  bEl.classList.toggle('low', m.battery!=null && m.battery<=20);
-  bEl.innerHTML = (m.battery==null||m.battery===undefined)
-    ? uiIcon('battery')+'<b>n.d.</b>'
-    : uiIcon('battery')+'<b>'+m.battery+'%</b>'+(battSub?'<small>'+escHtml(battSub)+'</small>':'');
-  $('#sheetBattery').title = (m.battery==null||m.battery===undefined)
-    ? 'Aucun niveau reçu. Sur iPhone, le niveau se saisit dans Réglages → Batterie de mon téléphone.'
-    : 'Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue')+(m.batterySource==='manuel'?' (saisie manuelle sur iPhone)':'');
+  $('#sheetStatus').textContent=areaText(m);
+  const avBatt=$('#sheetAvBatt');
+  if(avBatt){
+    const na=(m.battery==null||m.battery===undefined);
+    avBatt.textContent=na?'n.d.':m.battery+'%';
+    avBatt.classList.toggle('low', !na && m.battery<=20);
+    avBatt.title=na?'Niveau de batterie inconnu':('Batterie : '+m.battery+'%'+(m.batteryAt?' · mise à jour '+new Date(m.batteryAt).toLocaleString('fr-FR'):''));
+  }
   const you=MEMBERS[0];
-  if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='—'; $('#sheetEta').textContent='—'; $('#sheetSpeed').textContent='—'; }
+  if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='-'; $('#sheetEta').textContent='-'; $('#sheetSpeed').textContent='-'; }
   else{
     const d=haversine(m.pos,you.pos);
     $('#sheetDist').textContent=fmtDist(d);
@@ -1122,9 +1105,6 @@ function updateSheet(){
     $('#sheetEta').textContent=m.paused?'Déjà ici':('~'+etaMin+' min');
     $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   }
-  $('#sheetUpdated').textContent = m.offline ? `éteint depuis ~${Math.max(1,Math.round((m.offlineSec||0)/60))} min` : posAgeText(m);
-  $('#sheetAddr').innerHTML=uiIcon('pin')+'<span>'+escHtml(shortArea(addrOf(m)))+'</span>';
-  const sd=$('#sheetDevice'); if(sd) sd.innerHTML=uiIcon(deviceIconName(m.device))+'<span>'+escHtml(deviceLabel(m.device))+'</span>';
 }
 
 /* ---------------- Fiche rapide : tap sur une photo/marqueur ---------------- */
@@ -2313,7 +2293,7 @@ function smsPositionText(kind){
   const you=MEMBERS[0];
   const coords=you.pos.lat.toFixed(6)+', '+you.pos.lng.toFixed(6);
   const head=kind==='sos'?'SOS Zely Live — j’ai besoin d’aide.':'Zely Live — voici ma position.';
-  return head+' '+coords+' · '+mapsLinkOf(you.pos.lat,you.pos.lng)+' · '+nowLabel()+(you.geoAccuracy?' (précision ±'+you.geoAccuracy+' m)':'');
+  return head+' '+coords+' - '+mapsLinkOf(you.pos.lat,you.pos.lng)+' - '+nowLabel();
 }
 function setSmsHref(sel,kind){ const a=$(sel); if(a) a.href='sms:?&body='+encodeURIComponent(smsPositionText(kind)); }
 
@@ -2443,6 +2423,7 @@ function callMemberPhone(m){
 const _quickCallBtn=$('#quickCall');
 if(_quickCallBtn) _quickCallBtn.onclick=e=>{ if(e) e.stopPropagation(); const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
 $('#sheetClose').onclick=e=>{ if(e) e.stopPropagation(); $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
+const _sheetEdit=$('#sheetEdit'); if(_sheetEdit) _sheetEdit.onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(m) openMemberEditForMember(m); };
 const _quickCloseBtn=$('#quickClose');
 if(_quickCloseBtn) _quickCloseBtn.addEventListener('click',e=>{ if(e){ e.stopPropagation(); e.preventDefault(); } hideQuickMember(); }); // v369 : le clic ne doit jamais traverser vers la carte/marqueur derriere
 $('#quickDetails').onclick=()=>{
@@ -2974,7 +2955,6 @@ $('#sheetMsg').onclick=()=>{
   $('#chatInput').focus();
 };
 $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
-$('#sheetHist').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return; if(m.posUnknown){ toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; } histSel.value=m.id; switchView('historique'); };
 
 /* Trajets contrôles */
 histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); histResetHours(); renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
@@ -3288,7 +3268,7 @@ function tick(){
   }
   $('#meBattery').textContent='▰ '+battTxt(you);
   const meStrong=$('#meCard strong');
-  if(meStrong) meStrong.textContent = you.real ? 'Position GPS en direct' : (np?`Vous êtes à ${np.name}`:'Vous êtes en déplacement');
+  if(meStrong) meStrong.textContent = you.real ? 'Votre position' : (np?`Vous êtes à ${np.name}`:'Vous êtes en déplacement');
   const meSub=$('#meSub'); if(meSub) meSub.textContent=addrOf(you)+' · '+nowLabel();
   // expiration bulle
   if(state.bubble && Date.now()>state.bubble.expiresAt){ state.bubble=null; $('#bubbleBanner').classList.add('hidden'); toast('Mode Bulle expiré','Position précise visible à nouveau.'); }
@@ -4563,7 +4543,7 @@ $('#btnSaveCircleName').onclick=async()=>{
   toast('Famille renommée',`« ${name} » est enregistré pour toute la famille.`);
 };
 let renamingMemberId=null;
-$('#sheetDevice').onclick=()=>{
+$('#sheetInfo').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   const d=m.device;
   if(!d){ toast('Appareil de '+m.fn,'Aucune information reçue pour le moment (position jamais envoyée depuis cet appareil).'); return; }
@@ -4647,7 +4627,7 @@ function renderMembersView(){
     const battLabel=m.hiddenFromMe?'n.d.':battTxt(m);
     const battPct=(m.hiddenFromMe||_batt==null)?0:Math.max(0,Math.min(100,+_batt));
     const distTxt=m.hiddenFromMe?'position masquée':(isYou?'0 m de vous':((m.posUnknown||!m.pos||!youPos)?'position inconnue':fmtDist(haversine(m.pos,youPos))+' de vous'));
-    const subTxt=m.hiddenFromMe?'Masqué sur la carte':(m.posUnknown||!m.pos?'Position inconnue':statusText(m));
+    const subTxt=areaText(m);
     const row=document.createElement('div');
     row.className='fam-row'+(state.selected===m.id?' selected':'')+(battLow?' low-batt':'');
     row.dataset.memberId=m.id;
