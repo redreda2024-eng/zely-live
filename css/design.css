@@ -636,3 +636,92 @@ html body #agendaEventModal #btnAgendaDelete.ag-del{order:3!important;grid-colum
 html body #agendaEventModal #btnAgendaDelete.ag-del.hidden,
 html body #agendaEventModal #btnAgendaSave.ag-save.hidden,
 html body #agendaEventModal #agEventModalCancel.ag-cancel.hidden{display:none!important}
+
+/* ================= v433 : Toutes les fenetres - champs blancs simples, accents verts, coherent avec Agenda ================= */
+/* 1. Champs de formulaire partout : blancs, bordure fine, texte fonce, focus vert */
+:root body :is(.field,#chatInput,.circle-select,.am-prefix-sel,.search-box,input[type="text"],input[type="tel"],input[type="password"],input[type="number"],input[type="date"],input[type="email"],input[type="datetime-local"],input[type="time"],input[type="search"],select,textarea){
+  background:#FFFFFF!important;background-color:#FFFFFF!important;background-image:none!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  border:1.5px solid #D5E2DC!important;border-radius:12px!important;
+  box-shadow:none!important;font-size:16px!important;font-weight:600!important;font-family:inherit!important;
+  min-height:48px!important;padding:10px 13px!important;box-sizing:border-box!important;opacity:1!important;
+}
+:root body :is(.field,#chatInput,.circle-select,.am-prefix-sel,.search-box,input[type="text"],input[type="tel"],input[type="password"],input[type="number"],input[type="date"],input[type="email"],input[type="datetime-local"],input[type="time"],input[type="search"],select,textarea):focus{
+  border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.14)!important;outline:none!important;background:#FFFFFF!important;
+}
+:root body input::placeholder,:root body textarea::placeholder{color:#8A949D!important;-webkit-text-fill-color:#8A949D!important;font-weight:500!important;opacity:1!important}
+:root body option{color:#111B21!important;background:#FFFFFF!important}
+:root body textarea{min-height:96px!important;resize:vertical!important}
+/* Barres de recherche (conteneur + champ) */
+:root body :is(.search-row,.search-box){background:#FFFFFF!important;border:1.5px solid #D5E2DC!important;border-radius:12px!important;box-shadow:none!important;color:#111B21!important;min-height:48px!important;box-sizing:border-box!important}
+:root body :is(.search-row,.search-box) input{background:transparent!important;background-color:transparent!important;border:none!important;box-shadow:none!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;padding:0 6px!important;min-height:0!important;font-weight:600!important}
+:root body :is(.search-row,.search-box) input:focus{box-shadow:none!important;border:none!important}
+/* Champ de discussion */
+html body #chatView .chat-form input,html body #chatForm #chatInput{background:#FFFFFF!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;border:1.5px solid #D5E2DC!important;border-radius:99px!important;font-weight:600!important}
+html body #chatView .chat-form input:focus,html body #chatForm #chatInput:focus{border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.14)!important}
+html body #chatView .chat-form button,html body #chatForm button{background:#008069!important;background-image:none!important;color:#FFFFFF!important;border:0!important}
+/* Champs desactives (lecture seule) : gris tres clair lisible */
+:root body :is(input,select,textarea):disabled{background:#F4F6F5!important;color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important;border-color:#E2E8E6!important;opacity:1!important}
+/* 2. Libelles : discrets et lisibles, icones vertes */
+html body .field-label,html body .modal .field-label,html body #settingsModal .field-label,html body #settingsModal .zcard-pad .field-label,html body #app #panel .view .field-label,html body .ag-field>span{
+  color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important;font-size:14px!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;
+}
+html body .field-label>svg,html body .field-label>svg.lx,html body .ag-field>span>svg,html body .ag-field>span>svg.lx{color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body :focus-visible{outline:3px solid rgba(0,128,105,.45)!important;outline-offset:2px!important}
+/* 3. Boutons et controles bleus restants -> vert Zely */
+html body :is(.modal,.sheet) :is(.me-photo-btn,.am-gen-btn,.save-btn,.primary-btn),html body #addMemberModal .me-photo-btn,html body #memberEditModal .me-photo-btn{
+  background:#008069!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border:0!important;border-radius:14px!important;min-height:48px!important;box-shadow:0 4px 12px rgba(0,128,105,.22)!important;font-weight:800!important;
+}
+html body :is(.modal,.sheet) :is(.me-remove-btn,.ghost-btn),html body #memberEditModal .me-remove-btn{
+  background:#FFFFFF!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1.5px solid #CFE6DC!important;border-radius:14px!important;min-height:48px!important;box-shadow:none!important;font-weight:700!important;
+}
+html body #settingsModal .zset-back{background:#FFFFFF!important;background-image:none!important;color:#008069!important;border:1.5px solid #CFE6DC!important;box-shadow:0 4px 12px rgba(0,128,105,.14)!important}
+html body #settingsModal .zset-back svg{color:#008069!important;stroke:#008069!important}
+html body #settingsModal .zset-close{background:transparent!important;color:#FFFFFF!important}
+/* Types de lieu, choix exclusifs, onglets de visibilite : vert quand selectionne */
+html body .place-type{background:#FFFFFF!important;color:#111B21!important;border:1.5px solid #D5E2DC!important;border-radius:12px!important;min-height:52px!important;font-weight:800!important}
+html body .place-type.active{background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border-color:#008069!important;box-shadow:0 4px 12px rgba(0,128,105,.2)!important}
+html body .me-sexe-pill input:checked+span{background:#008069!important;background-image:none!important;border-color:#008069!important;color:#FFFFFF!important;box-shadow:0 4px 12px rgba(0,128,105,.2)!important}
+html body .vis-tab,html body .set-side-btn{background:#FFFFFF!important;color:#3B4A4A!important;border:1.5px solid #D5E2DC!important;border-radius:12px!important}
+html body .vis-tab.active,html body .set-side-btn.active{background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;border-color:#008069!important}
+html body #memberEditModal .me-vis-grid .member-check,html body .pm-members .member-check,html body #memberEditModal .me-vis-grid .me-vis{background:#F7FAF9!important;border:1.5px solid #D5E2DC!important;border-radius:12px!important;color:#111B21!important}
+html body #memberEditModal .me-vis-grid .member-check:has(input:checked),html body .pm-members .member-check:has(input:checked){background:#E7FCE3!important;border-color:#008069!important;box-shadow:none!important}
+/* 4. Trajets : controles verts au lieu du bleu */
+html body #app #panel .view[data-view="historique"] .badge-sim{background:#E7FCE3!important;color:#008069!important;border:1px solid #CFE6DC!important;border-radius:99px!important}
+html body #app #panel .view[data-view="historique"] #histTime{color:#667781!important}
+html body #app #panel .view[data-view="historique"] .section-title,
+html body #app #panel .view[data-view="lieux"] .section-title,
+html body #app #panel .view[data-view="alertes"] .section-title,
+html body #app #panel .view[data-view="messages"] .section-title{background:#E7FCE3!important;border:1px solid #CFE6DC!important;color:#008069!important}
+html body #app #panel .view[data-view="historique"] .section-title .count,
+html body #app #panel .view[data-view="lieux"] .section-title .count,
+html body #app #panel .view[data-view="alertes"] .section-title .count,
+html body #app #panel .view[data-view="messages"] .section-title .count{background:#008069!important;color:#FFFFFF!important}
+html body #app #panel .view[data-view="historique"] .tl-range{color:#667781!important}
+html body #app #panel .hist-day,html body #app #panel .hist-days button,html body .hist-days button,html body .hist-day{background:#FFFFFF!important;border:1.5px solid #D5E2DC!important;color:#3B4A4A!important;border-radius:12px!important}
+html body #app #panel .hist-day.active,html body #app #panel .hist-days button.active,html body .hist-days button.active,html body .hist-day.active{background:#008069!important;border-color:#008069!important;color:#FFFFFF!important}
+html body #app #panel .hist-day.active b,html body #app #panel .hist-days button.active b{color:#FFFFFF!important}
+html body #app #panel .view[data-view="historique"] .hist-hour-val,html body .hist-hours .hist-hour-val{color:#008069!important;background:#FFFFFF!important;border:1.5px solid #D5E2DC!important;border-radius:10px!important}
+html body #app #panel .view[data-view="historique"] .hist-hour-summary,html body .hist-hours .hist-hour-summary{background:#008069!important;background-image:none!important;color:#FFFFFF!important;border-radius:99px!important}
+html body #app #panel .view[data-view="historique"] .hist-hour-summary *{color:#FFFFFF!important}
+html body .dual-track{background:#D5E2DC!important}
+html body .dual-fill{background:#008069!important}
+html body .dual-range input[type="range"]::-webkit-slider-thumb{background:#008069!important;border:3px solid #FFFFFF!important;box-shadow:0 0 0 2px #008069!important}
+html body .dual-range input[type="range"]::-moz-range-thumb{background:#008069!important;border:3px solid #FFFFFF!important;box-shadow:0 0 0 2px #008069!important}
+html body #histRangeResult .hist-res-btn{background:#FFFFFF!important;border:1.5px solid #CFE6DC!important;color:#008069!important;border-radius:12px!important}
+html body .hist-stats>*,html body .hist-stats div{background:#F7FAF9!important;border:1px solid #E9EDEF!important;color:#111B21!important;border-radius:14px!important}
+html body .hist-stats b{color:#111B21!important}
+html body .hist-stats span{color:#667781!important}
+html body .tl-item{border-bottom:1px solid #E9EDEF!important;color:#111B21!important}
+html body .tl-item time,html body .tl-trip>time{color:#008069!important}
+html body .tl-trip:hover,html body .tl-trip.active{background:#F1F8F4!important}
+/* 5. Boites de code provisoire, boutons et valeurs bleus restants -> vert / clair */
+html body #newCodeModal .prov-box,html body #addMemberModal .prov-box,html body .modal .prov-box{background:#F7FAF9!important;background-image:none!important;border:1.5px solid #D5E2DC!important;border-radius:16px!important;color:#111B21!important;box-shadow:none!important}
+html body #newCodeModal .prov-box .prov-label,html body #addMemberModal .prov-box .prov-label,html body .modal .prov-box .prov-label{color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important;opacity:1!important;letter-spacing:.08em!important}
+html body #newCodeModal .prov-box strong,html body #addMemberModal .prov-box strong,html body .modal .prov-box strong{color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body #newCodeModal .prov-box span,html body #addMemberModal .prov-box span,html body .modal .prov-box span{color:#667781!important;-webkit-text-fill-color:#667781!important;opacity:1!important}
+html body .pm-locate,html body #placeMembersModal .pm-locate{background:#FFFFFF!important;background-image:none!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1.5px solid #CFE6DC!important;border-radius:12px!important;box-shadow:none!important;font-weight:800!important}
+html body .pm-locate svg,html body #placeMembersModal .pm-locate svg{color:#008069!important}
+html body .pm-radius-val,html body #placeMembersModal .pm-radius-val{background:#E7FCE3!important;color:#008069!important;-webkit-text-fill-color:#008069!important;border:1px solid #CFE6DC!important;border-radius:10px!important;font-weight:800!important}
+html body .me-remove-btn svg,html body #memberEditModal .me-remove-btn svg{color:#008069!important}
+html body #memberEditModal .bd-banner-mini{display:none!important}
