@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=447" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=448" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2527,6 +2527,21 @@ function navArrowFor(st){
   if(md==='slight right') return '↗';
   return '↑';
 }
+function navArrowIcon(ch){
+  const c=ch||'↑';
+  const S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+  const icons={
+    '↑':'<path d="M12 20V5"/><path d="M6 11l6-6 6 6"/>',
+    '↰':'<path d="M19 20v-7a5 5 0 0 0-5-5H5"/><path d="M10 3 5 8l5 5"/>',
+    '↱':'<path d="M5 20v-7a5 5 0 0 1 5-5h9"/><path d="M14 3l5 5-5 5"/>',
+    '↖':'<path d="M19 19 6 6"/><path d="M6 14V6h8"/>',
+    '↗':'<path d="M5 19 18 6"/><path d="M10 6h8v8"/>',
+    '↩':'<path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M12 15l5 5 5-5"/>',
+    '↻':'<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
+    '⚑':'<path d="M6 21V4"/><path d="M6 5h11l-3 4 3 4H6"/>'
+  };
+  return S+(icons[c]||icons['↑'])+'</svg>';
+}
 function navInstructionFor(st){
   const t=st.type||'', md=st.modifier||'', name=st.name||'';
   const on=name?(' sur '+name):'';
@@ -2568,13 +2583,13 @@ function navSetPanel(d){
   set('#navDest','Vers '+ns.destName);
   const totalSteps=(ns.steps&&ns.steps.length)||1;
   set('#navStepBadge', ns.arrived?('Arrivé'):(((ns.showStep||0)+1)+' / '+totalSteps));
-  set('#navArrow', ns.arrow||'↑');
+  const arrEl=document.getElementById('navArrow'); if(arrEl) arrEl.innerHTML=navArrowIcon(ns.arrow);
   set('#navInstruction', ns.instruction||'');
   set('#navDistance', ns.distanceTxt||'');
   set('#navRemain', ns.remainTxt||'');
   set('#navEta', ns.etaTxt||'');
   const ma=document.getElementById('navMiniArrow'), mt=document.getElementById('navMiniText');
-  if(ma) ma.textContent=ns.arrow||'↑';
+  if(ma) ma.innerHTML=navArrowIcon(ns.arrow);
   if(mt) mt.textContent=ns.arrived?'Arrivé · détail':(ns.distanceTxt?('Guidage · '+ns.distanceTxt):'Guidage');
 }
 function navUpdateInstruction(forceSpeak){
@@ -2878,7 +2893,7 @@ async function startRouteTo(to, destName, nearLabel){
   navShowPanel(NAV_PANEL_AUTO_MS);
   const rb=$('#routeBanner'); if(rb) rb.classList.add('hidden');
   $('#navInstruction').textContent='Recherche de l’itinéraire…'; $('#navDistance').textContent='';
-  $('#navDest').textContent='Vers '+destName; $('#navArrow').textContent='↑';
+  $('#navDest').textContent='Vers '+destName; const arr0=document.getElementById('navArrow'); if(arr0) arr0.innerHTML=navArrowIcon('↑');
   const voiceBtn=$('#navVoiceBtn'); if(voiceBtn){ voiceBtn.innerHTML=uiIcon('volume')+'<span>Voix</span>'; voiceBtn.classList.remove('off'); }
   let res=null;
   try{ res=await navFetchRoute(from,to); }catch(e){}

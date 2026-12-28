@@ -1448,3 +1448,12 @@ html body.nav-zen #navMini .nav-mini-arrow,html body.nav-zen #navMini #navMiniTe
   html body.nav-zen #navPanel{left:10px!important;right:10px!important;top:calc(env(safe-area-inset-top, 0px) + 10px)!important;max-height:calc(100dvh - 96px)!important;overflow-y:auto!important}
   html body.nav-zen #navMini{top:calc(env(safe-area-inset-top, 0px) + 10px)!important;max-width:calc(100% - 110px)!important;left:auto!important;right:64px!important;transform:none!important}
 }
+
+/* ================= v448 : fleches de navigation en icones SVG nettes, parfaitement centrees et bien visibles ================= */
+html body .nav-arrow{width:60px!important;height:60px!important;padding:0!important;border-radius:18px!important;display:grid!important;place-items:center!important;line-height:0!important;font-size:0!important;overflow:hidden!important}
+html body .nav-arrow svg{display:block!important;width:34px!important;height:34px!important;margin:auto!important;flex:0 0 auto!important}
+html body #navMini .nav-mini-arrow{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:24px!important;height:24px!important;font-size:0!important;line-height:0!important}
+html body #navMini .nav-mini-arrow svg{display:block!important;width:22px!important;height:22px!important;margin:auto!important}
+html body.nav-zen #navPanel .nav-arrow{width:60px!important;height:60px!important;min-width:60px!important;background:#008069!important;color:#FFFFFF!important;display:grid!important;place-items:center!important}
+html body.nav-zen #navPanel .nav-arrow svg{width:34px!important;height:34px!important;stroke:#FFFFFF!important}
+html body.nav-zen #navMini .nav-mini-arrow svg{stroke:#008069!important}
