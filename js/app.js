@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=461" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=462" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1540,9 +1540,9 @@ function renderHistOverlays(){
       '<h4 class="htd-title">'+escHtml(tr.from)+' → '+escHtml(tr.to)+'</h4>'+
       '<div class="htd-row"><span>Départ</span><b>'+fmtTime(tr.t0)+' · '+escHtml(tr.from)+'</b></div>'+
       '<div class="htd-row"><span>Arrivée</span><b>'+fmtTime(tr.t1)+' · '+escHtml(tr.to)+'</b></div>'+
-      '<div class="htd-row"><span>⏱ Trajet</span><b>'+fmtDurMs(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())+' · '+fmtDist(tr.dist)+'</b></div>'+
+      '<div class="htd-row"><span><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-clock"></use></svg>Trajet</span><b>'+fmtDurMs(new Date(tr.t1).getTime()-new Date(tr.t0).getTime())+' · '+fmtDist(tr.dist)+'</b></div>'+
       '<div class="htd-row"><span>Vitesse</span><b>moy. '+fmtKmh(tr.vavg)+' · max '+fmtKmh(tr.vmax)+'</b></div>'+
-      (stayedMs!=null?'<div class="htd-row"><span>⏳ Temps resté à '+escHtml(tr.to)+'</span><b>'+fmtDurMs(stayedMs)+'</b></div>':'');
+      (stayedMs!=null?'<div class="htd-row"><span><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-clock"></use></svg>Temps resté à '+escHtml(tr.to)+'</span><b>'+fmtDurMs(stayedMs)+'</b></div>':'');
     const xc=$('#htdClose'); if(xc) xc.onclick=()=>hideTripDetail();
     clearHoverLine();
     const segPts=pts.slice(tr.i0||0,(tr.i1||0)+1).map(p=>[p.lat,p.lng]);
@@ -1875,8 +1875,12 @@ function switchView(name, opts){
   if(name==='membres'){ renderMembersView(); }
   setTimeout(()=>map.invalidateSize(),80);
 }
-$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined)); // v404 : Carte masque le panneau-liste
-$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined));
+function _navCarteDepuisTrajets(target){
+  // v462 : dans Trajets, toucher Carte ne ferme plus la page ; seule la fleche retour la quitte.
+  return (target==='accueil' && currentViewName()==='historique');
+}
+$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); }); // v404 : Carte masque le panneau-liste
+$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); });
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 const _btnMapPlus=$('#btnMapPlus'); if(_btnMapPlus) _btnMapPlus.onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };
