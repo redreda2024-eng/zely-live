@@ -197,6 +197,12 @@ function displayPos(m){
   if(p) return {lat:+p.lat,lng:+p.lng,place:p};
   return {lat:m.pos.lat,lng:m.pos.lng,place:null};
 }
+function memberIsOnline(m){
+  if(!m||m.hiddenFromMe||m.posUnknown||!m.pos||m.offline) return false;
+  const t=+m.updatedAt||0;
+  if(!t) return false;
+  return (Date.now()-t)<=120000;
+}
 function displayDist(a,b){
   const pa=displayPos(a), pb=displayPos(b);
   if(!pa||!pb) return null;
@@ -381,8 +387,9 @@ function pinIcon(m, opts={}){
   const label = m.offline ? 'éteint'
     : stale ? (age<60 ? 'il y a '+age+' min' : 'il y a '+(Math.round(age/6)/10)+' h')
     : initial; // v363 : plus de batterie sur la photo de la carte (le niveau reste dans Famille)
+  const online = memberIsOnline(m);
   return L.divIcon({ className:'', iconSize:[42,48], iconAnchor:[21+(+opts.dx||0),48],
-    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
+    html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}${online?' is-online':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div>${online?'<span class="pin-online-dot online-dot"></span>':''}<div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
   html:`<div class="pin-obj" title="${o.name}">${uiIcon('tag')}</div>` }); }
@@ -609,7 +616,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=474" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=475" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -988,10 +995,11 @@ function renderRail(){
   if(keepLoc && keepLoc.parentElement===rail) rail.removeChild(keepLoc);
   rail.innerHTML='';
   MEMBERS.filter(m=>inCircle(m)&&!m.hiddenFromMe).forEach(m=>{
-    const b=document.createElement('button'); b.className='rail-btn'+(m.posUnknown?' unknown':''); b.style.setProperty('--c',m.color);
+    const b=document.createElement('button'); const _on=memberIsOnline(m); b.className='rail-btn'+(m.posUnknown?' unknown':'')+(_on?' is-online':''); b.style.setProperty('--c',m.color);
     const _bat=(m.battery==null||m.battery===undefined||isNaN(parseFloat(m.battery)))?null:Math.max(0,Math.min(100,parseFloat(m.battery)));
     const _batHtml=_bat==null?'':`<span class="rb-batt${_bat<=20?' low':''}">${Math.round(_bat)}%</span>`; // v451 : batterie (%xx) seulement sur la colonne d'avatars laterale
     b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=avatarInner(m)+_batHtml;
+    if(_on){ const _dot=document.createElement('span'); _dot.className='online-dot'; _dot.setAttribute('aria-hidden','true'); b.appendChild(_dot); }
     b.onclick=()=>railSelectMember(m.id); rail.appendChild(b);
   });
   // Bouton « Ma position » : cercle bleu dans la même colonne que les photos de la famille
@@ -1188,6 +1196,9 @@ function sheetStillText(m){
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=areaText(m);
+  const _sheetAv=$('#sheetAvatar'); const _sheetOn=memberIsOnline(m);
+  if(_sheetAv) _sheetAv.classList.toggle('is-online',_sheetOn);
+  const _sheetDot=$('#sheetAvDot'); if(_sheetDot) _sheetDot.classList.toggle('hidden',!_sheetOn);
   const avBatt=$('#sheetAvBatt');
   if(avBatt){
     const na=(m.battery==null||m.battery===undefined);
@@ -1348,7 +1359,7 @@ function openPlaceBubble(p){
     const wx=document.getElementById('zmbWeather'), wt=document.getElementById('zmbTime'), mb=document.getElementById('zmbMeteo');
     weatherFor({pos:{lat:+p.lat,lng:+p.lng}}).then(w=>{
       if(!w) return;
-      if(wx&&wx.isConnected) wx.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°C</span>';
+      if(wx&&wx.isConnected) wx.textContent=w.t+'°C';
       if(wt&&wt.isConnected){
         const _lat=+p.lat,_lng=+p.lng, _addr=String(p.address||'');
         const inMorocco=((_lat>=20.5&&_lat<=36.2&&_lng>=-17.5&&_lng<=-0.8)||/maroc|morocco|المغرب/i.test(_addr));
