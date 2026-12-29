@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=451" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=452" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1120,6 +1120,38 @@ function selectMember(id, fly=false){
   }
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
 }
+function sheetStillText(m){
+  if(!m||m.posUnknown||!m.pos) return '-';
+  const now=Date.now();
+  const spd=+m.speed||0;
+  const hist=Array.isArray(m.history)?m.history:[];
+  if(spd>=5) return 'En déplacement';
+  for(let i=hist.length-1;i>=0;i--){
+    const h=hist[i]; if(!h||h.lat==null) continue;
+    const t=new Date(h.t).getTime();
+    if(!Number.isFinite(t)) continue;
+    if(now-t>180000) break;
+    if(haversine(h,m.pos)>150) return 'En déplacement';
+  }
+  let since=null;
+  const TH=100;
+  for(let i=hist.length-1;i>=0;i--){
+    const h=hist[i]; if(!h||h.lat==null) continue;
+    const t=new Date(h.t).getTime();
+    if(!Number.isFinite(t)||t>now+60000) continue;
+    if(haversine(h,m.pos)<=TH){ since=t; }
+    else break;
+  }
+  if(since==null){
+    const u=+m.updatedAt||0;
+    since=(u>0&&u<=now+60000)?u:now;
+  }
+  const mins=Math.max(0,Math.floor((now-since)/60000));
+  if(mins<1) return "à l'instant";
+  if(mins<60) return mins+'min';
+  const h=Math.floor(mins/60), r=mins%60;
+  return h+'h '+String(r).padStart(2,'0')+'min';
+}
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=areaText(m);
@@ -1135,8 +1167,7 @@ function updateSheet(){
   else{
     const d=haversine(m.pos,you.pos);
     $('#sheetDist').textContent=fmtDist(d);
-    const etaMin = m.paused?0:Math.max(1,Math.round(d/((m.speed||35)/3.6)/60));
-    $('#sheetEta').textContent=m.paused?'Déjà ici':('~'+etaMin+' min');
+    $('#sheetEta').textContent=sheetStillText(m);
     $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   }
 }
@@ -1543,7 +1574,7 @@ function exitHist(){
   if(histHitLine){ map.removeLayer(histHitLine); histHitLine=null; }
   const ht=$('#histMapTip'); if(ht) ht.classList.add('hidden');
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
-  $('#btnPlayHist').textContent='▶ Afficher sur carte';
+  $('#btnPlayHist').textContent='Afficher sur carte';
   MEMBERS.forEach(m=>{ if(markers[m.id]) markers[m.id].setLatLng([m.pos.lat,m.pos.lng]); });
   renderMembers();
 }
@@ -3072,7 +3103,7 @@ $('#btnPlayHist').onclick=()=>{
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||MEMBERS[0];
   state.histIdx=0;
   state.histPlaying=true;
-  $('#btnPlayHist').textContent='▶ Afficher sur carte';
+  $('#btnPlayHist').textContent='Afficher sur carte';
   state._keepHist=true;
   if(m) state.focusId=m.id; // ne pas recentrer sur soi au retour carte (surtout sur telephone)
   switchView('accueil');
@@ -3360,7 +3391,7 @@ function tick(){
   // lecture historique
   if(state.histPlaying && state.histMode){
     state.histIdx=Math.min(100,state.histIdx+50);
-    if(state.histIdx>=100){ state.histPlaying=false; $('#btnPlayHist').textContent='▶ Afficher sur carte'; }
+    if(state.histIdx>=100){ state.histPlaying=false; $('#btnPlayHist').textContent='Afficher sur carte'; }
   }
 }
 

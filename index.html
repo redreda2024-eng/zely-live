@@ -9,18 +9,18 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Zely Live — Family Safety & GPS</title>
-<link rel="preload" as="image" href="logo.png?v=451">
+<link rel="preload" as="image" href="logo.png?v=452">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="zely-icon-192.png?v=451" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="zely-touch-icon-180.png?v=451">
+<link rel="icon" href="zely-icon-192.png?v=452" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="zely-touch-icon-180.png?v=452">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/leaflet.css?v=451">
-<link rel="stylesheet" href="css/styles.css?v=451">
-<link rel="stylesheet" href="css/luxe.css?v=451">
-<link rel="stylesheet" href="css/simple.css?v=451">
-<link rel="stylesheet" href="css/design.css?v=451">
+<link rel="stylesheet" href="css/leaflet.css?v=452">
+<link rel="stylesheet" href="css/styles.css?v=452">
+<link rel="stylesheet" href="css/luxe.css?v=452">
+<link rel="stylesheet" href="css/simple.css?v=452">
+<link rel="stylesheet" href="css/design.css?v=452">
 
 </head>
 <body class="map-clean">
@@ -85,7 +85,7 @@
 </svg>
 <div id="splash">
   <div class="splash-logo-wrap">
-    <img id="splashLogo" src="logo.png?v=451" alt="Zely Live" fetchpriority="high">
+    <img id="splashLogo" src="logo.png?v=452" alt="Zely Live" fetchpriority="high">
     <div class="splash-orbit-ring" aria-hidden="true"><i></i></div>
   </div>
 </div>
@@ -102,18 +102,17 @@
 </div>
 <div id="app" class="map-full">
   <div id="alwaysBrand" aria-hidden="true">
-    <img src="logo.png?v=451" alt="Zely Live">
+    <img src="logo.png?v=452" alt="Zely Live">
     <span class="always-version" id="alwaysVersion">v245</span>
   </div>
   <!-- ============ PANNEAU ============ -->
   <aside id="panel">
     <header class="brandbar">
       <div class="logo">
-        <img class="brand-logo" src="logo.png?v=451" alt="Zely Live" width="2160" height="728" style="height:72px;width:auto;max-width:300px">
+        <img class="brand-logo" src="logo.png?v=452" alt="Zely Live" width="2160" height="728" style="height:72px;width:auto;max-width:300px">
         <span class="brand-version" id="brandVersion">v234</span>
       </div>
       <button class="icon-btn" id="btnHeaderSettings" title="Retour au menu précédent" aria-label="Retour au menu précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
-      <button class="icon-btn" id="btnHeaderBell" title="Alertes"><svg class="" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,192H48a8,8,0,0,1-6.88-12C47.71,168.6,56,147.81,56,112a72,72,0,0,1,144,0c0,35.82,8.3,56.6,14.9,68A8,8,0,0,1,208,192Z" opacity="0.2"/><path d="M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0ZM208,184c-10.64-18.27-16-42.49-16-72a64,64,0,0,0-128,0c0,29.52-5.38,53.74-16,72Z"/></svg><b class="nav-badge hidden" id="headerAlertBadge">0</b></button>
       <button class="icon-btn" id="btnFamilleClose" type="button" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
     <button id="btnTopMore" class="top-more-btn" type="button" aria-label="Plus de sections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Plus</button>
@@ -192,13 +191,11 @@
       <!-- HISTORIQUE -->
       <section class="view" data-view="historique">
         <div class="view-head"><h2>Trajets</h2><span class="badge-sim">7 jours · Famille</span></div>
+        <div id="histTime" class="hist-date">Aujourd'hui · 08:00</div>
         <label class="field-label">Membre
           <select id="histMember" class="field"></select>
         </label>
-        <div class="hist-controls">
-          <button class="primary-btn" id="btnPlayHist">Afficher sur carte</button>
-          <span id="histTime">Aujourd’hui · 08:00</span>
-        </div>
+        <div class="field-label hist-when-label">Quand</div>
         <div class="hist-days" id="histDays" role="group" aria-label="Jour à afficher"></div>
         <div class="hist-hours">
           <div class="hist-dual-line">
@@ -212,7 +209,10 @@
             <span class="hist-hour-val" id="histHourVal">24 h</span>
           </div>
           <div class="hist-hour-summary" id="histHourSummary">0 h → 24 h</div>
-          <button type="button" id="histRangeOk" class="primary-btn hist-ok-btn">OK</button>
+          <div class="hist-actions">
+            <button class="primary-btn" id="btnPlayHist" type="button">Afficher sur carte</button>
+            <button type="button" id="histRangeOk" class="primary-btn hist-ok-btn">OK</button>
+          </div>
         </div>
         <div id="histRangeResult" class="hist-res-btns hidden"></div>
         <div class="hist-stats" id="histStats"></div>
@@ -318,6 +318,7 @@
     <button id="navMini" class="hidden" type="button" aria-label="Afficher les instructions de navigation">
       <span class="nav-mini-arrow" id="navMiniArrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg></span><span id="navMiniText">Guidage</span>
     </button>
+    <button class="icon-btn" id="btnHeaderBell" type="button" title="Alertes" aria-label="Alertes"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#zi-bell"></use></svg><b class="nav-badge hidden" id="headerAlertBadge">0</b></button>
     <button id="mapCompass" type="button" title="Boussole — touchez pour remettre le nord en haut" aria-label="Boussole">
       <svg viewBox="0 0 40 40" aria-hidden="true">
         <circle cx="20" cy="20" r="17" fill="#F1FAF6" stroke="#CFE6DC" stroke-width="1.5"/>
@@ -364,7 +365,7 @@
       <button id="btnMapPlus" aria-label="Plus de sections" title="Famille, Lieux, Messages, Trajets"><span>+</span>Plus</button>
       <div id="mapPlusMenu">
         <div class="mp-head">
-          <img src="logo.png?v=451" alt="Zely Live">
+          <img src="logo.png?v=452" alt="Zely Live">
           <button type="button" id="mpClose" aria-label="Fermer le menu"><svg class="" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z" opacity="0.2"/><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
         </div>
         <div class="mp-ver" id="mpVersion">Zely Live</div>
@@ -426,7 +427,7 @@
       </div>
       <div class="sheet-grid">
         <div><span>Distance</span><strong id="sheetDist">-</strong></div>
-        <div><span>Arrivée est.</span><strong id="sheetEta">-</strong></div>
+        <div><span>Sur lieu depuis</span><strong id="sheetEta">-</strong></div>
         <div><span>Vitesse</span><strong id="sheetSpeed">0 km/h</strong></div>
       </div>
       <div class="sheet-actions">
@@ -525,7 +526,7 @@
 <div class="modal hidden" id="placeMembersModal">
   <div class="modal-card pm-card2">
     <div class="me-head pm-head">
-      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=451" alt="zelylive"></span>
+      <span class="pm-logo"><img class="pm-logo-img" src="/logo.png?v=452" alt="zelylive"></span>
       <span class="pm-head-sep"></span>
       <span class="pm-head-pin"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24a80,80,0,0,0-80,80c0,72,80,128,80,128s80-56,80-128A80,80,0,0,0,128,24Zm0,112a32,32,0,1,1,32-32A32,32,0,0,1,128,136Z" opacity="0.2"/><path d="M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z"/></svg></span>
       <h3>Modifier le lieu</h3>
@@ -657,7 +658,7 @@
 <div class="modal hidden" id="addMemberModal">
   <div class="modal-card me-card2 am-card">
     <div class="me-head am-head">
-      <img src="logo.png?v=451" alt="Zely Live" class="am-logo">
+      <img src="logo.png?v=452" alt="Zely Live" class="am-logo">
       <span class="am-head-sep"></span>
       <h3>Qui voulez-vous ajouter ?</h3>
       <button class="sheet-close me-close" data-close="addMemberModal">×</button>
@@ -812,7 +813,7 @@
   <div class="modal-card set-card2 zset">
     <div class="zset-head">
       <button type="button" class="zset-back" id="zBackBtn" aria-label="Retour au menu précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
-      <span class="zset-brand"><img src="logo.png?v=451" alt="Zely Live"></span>
+      <span class="zset-brand"><img src="logo.png?v=452" alt="Zely Live"></span>
       <span class="zset-title">Réglages</span>
       <button class="me-close zset-close" data-close="settingsModal" type="button" aria-label="Fermer">×</button>
     </div>
@@ -1163,7 +1164,7 @@
 <div class="modal hidden" id="welcomeModal">
   <div class="modal-card welcome-card">
     <button type="button" class="welcome-x" id="welcomeClose" aria-label="Fermer"><svg class="lx" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z" opacity="0.2"/><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
-    <img class="welcome-img" src="welcome.jpg?v=451" alt="Bienvenue sur Zely Live">
+    <img class="welcome-img" src="welcome.jpg?v=452" alt="Bienvenue sur Zely Live">
     <h3 class="welcome-title">Bienvenue sur Zely Live ! </h3>
     <p class="welcome-text">Votre famille est maintenant connectée. Partagez votre position en toute sécurité, retrouvez vos proches sur la carte et restez en contact à tout moment.</p>
     <button type="button" class="primary-btn wide" id="welcomeOk">Commencer</button>
@@ -1282,7 +1283,7 @@
   <script>try{if(localStorage.getItem('zely_token'))document.getElementById('authGate').classList.add('restoring');}catch(e){}</script>
   <div class="auth-card">
     <div class="auth-logo">
-      <img class="auth-logo-img" src="logo.png?v=451" alt="Zely Live" width="2160" height="728" fetchpriority="high" style="width:min(320px,84vw);height:auto;max-width:380px">
+      <img class="auth-logo-img" src="logo.png?v=452" alt="Zely Live" width="2160" height="728" fetchpriority="high" style="width:min(320px,84vw);height:auto;max-width:380px">
     </div>
 
     <!-- Étape 1 : Connexion (Parent ou Membre) ou Création de compte -->
@@ -1369,8 +1370,8 @@
   </div>
 </div>
 
-<script src="js/leaflet.js?v=451"></script>
-<script src="js/leaflet-rotate.js?v=451"></script>
-<script src="js/app.js?v=451"></script>
+<script src="js/leaflet.js?v=452"></script>
+<script src="js/leaflet-rotate.js?v=452"></script>
+<script src="js/app.js?v=452"></script>
 </body>
 </html>
