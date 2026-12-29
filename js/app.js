@@ -197,8 +197,18 @@ function displayPos(m){
   if(p) return {lat:+p.lat,lng:+p.lng,place:p};
   return {lat:m.pos.lat,lng:m.pos.lng,place:null};
 }
+let selfNetDown=false, selfLoggedOut=false;
+try{ selfLoggedOut=/[?&]deconnecte=/.test(location.search); }catch(e){}
 function memberIsOnline(m){
-  if(!m||m.hiddenFromMe||m.posUnknown||!m.pos||m.offline) return false;
+  if(!m||m.hiddenFromMe) return false;
+  if(m.id==='vous'){
+    // v476 : moi = en ligne tant que l'application est connectee et que je ne me suis pas deconnecte
+    if(selfLoggedOut) return false;
+    if(typeof navigator!=='undefined' && navigator.onLine===false) return false;
+    if(selfNetDown) return false;
+    return true;
+  }
+  if(m.posUnknown||!m.pos||m.offline) return false;
   const t=+m.updatedAt||0;
   if(!t) return false;
   return (Date.now()-t)<=120000;
@@ -616,7 +626,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=475" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=476" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3672,7 +3682,7 @@ function deviceLabel(d){
   return (d.platform||'Appareil')+(d.browser?' · '+d.browser:'');
 }
 function getToken(){ return authToken; }
-function setToken(t){ authToken=t; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} try{ if(window.ZelyNative) ZelyNative.setToken(t||''); }catch(e){} }
+function setToken(t){ authToken=t; if(t) selfLoggedOut=false; try{ if(t) localStorage.setItem(LS_TOKEN,t); else localStorage.removeItem(LS_TOKEN); }catch(e){} try{ if(window.ZelyNative) ZelyNative.setToken(t||''); }catch(e){} }
 async function apiFetch(path,method,body){
   const r=await fetch(path,{method:method||'GET',headers:{'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));
@@ -3699,6 +3709,7 @@ async function loadFamily(){
   if(!authToken) return;
   try{
     const {members,circle,trackers}=await apiFetch('/api/family');
+    selfNetDown=false;
     syncServerTrackers(trackers||[]);
     if(circle&&circle.name){ circleNames.famille=circle.name; try{ saveJSON('zely_circle_names',circleNames); }catch(e){} }
     const self=members.find(a=>a.id===state.myAccountId)||members.find(a=>phoneDigits(a.phone)===phoneDigits(state.session&&state.session.phone));
@@ -3795,7 +3806,8 @@ async function loadFamily(){
     }
   }catch(e){
     if(e&&e.status===401&&!window.__zelyAuthOut){ window.__zelyAuthOut=true; try{ toast('Session expirée','Reconnectez-vous pour recharger la famille.'); }catch(_){} logout(); }
-    /* sinon serveur injoignable : on garde l'état actuel */
+    else if(!selfLoggedOut){ selfNetDown=true; }
+    /* sinon serveur injoignable : on garde l'état actuel et on s'affiche hors ligne */
   }
 }
 async function loadPlacesServer(){
@@ -4064,6 +4076,7 @@ function enterApp(message){
   if(message) toast(message[0], message[1]||'');
 }
 function logout(){
+  selfLoggedOut=true; selfNetDown=false;
   const oldToken=authToken;
   try{ stopRealSync(); }catch(e){}
   try{ if(typeof clearRoute==='function') clearRoute(); }catch(e){}
