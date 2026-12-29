@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=463" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=464" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3111,7 +3111,9 @@ $('#btnPlayHist').onclick=()=>{
   $('#btnPlayHist').textContent='Afficher sur carte';
   state._keepHist=true;
   if(m) state.focusId=m.id; // ne pas recentrer sur soi au retour carte (surtout sur telephone)
-  switchView('accueil');
+  // v464 : garder exactement le meme affichage (la fenetre Trajets reste visible, on ne revient plus a l'accueil)
+  state.histMode=true;
+  renderHistOverlays();
   state._keepHist=false;
   setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
   // Cadrer la carte sur le trajet du jour pour qu'il soit toujours visible (telephone et PC)
