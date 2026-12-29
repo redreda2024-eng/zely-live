@@ -113,7 +113,7 @@ const OBJECTS = [];
 
 /* ---------------- État ---------------- */
 const state = {
-  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100, histDay:null, histHour:24, histHourStart:0,
+  circle:'famille', selected:null, histMode:false, histPlaying:false, histIdx:100, histDay:null, histHour:24, histHourStart:0, histPlaceId:null,
   bubble:null, // {radiusKm, expiresAt}
   alerts:[], unread:0, unreadMsg:0, chat:[], chatTo:'all', reply:null, settings:{sound:true,battery:true,driving:true,arriveAlerts:true,leaveAlerts:true,perimeterAlerts:true,perimeterKm:2,phoneOffAlerts:true},
   pickingPlace:false, placePos:null, placeGeo:null, trail:null, accountAddr:null, pickingAddr:false,
@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=467" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=468" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1027,6 +1027,7 @@ function drawPlaces(){
     const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
       html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})})
       .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(rad)}`);
+    mk.on('click',()=>{ if(state.histMode){ try{ mk.closePopup(); }catch(e){} histTogglePlaceFilter(p); } });
     layers.push(mk);
     // v368 racine du bug : le GROUPE est ajoute a la carte (pas chaque calque) — retirer le groupe retire vraiment tout.
     placeLayers[p.id]=L.layerGroup(layers).addTo(map); placeMarkers[p.id]=mk;
@@ -1254,7 +1255,7 @@ function syncMarkers(){
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
       markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
-      markers[m.id].on('click',()=>quickSelectMember(m.id));
+      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { quickSelectMember(m.id); } });
     } else {
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
@@ -1284,6 +1285,22 @@ function syncMarkers(){
 
 /* ---------------- Trajets ---------------- */
 const histSel=$('#histMember');
+function histSelectMemberFilter(id){
+  const m=MEMBERS.find(x=>x.id===id); if(!m||!histSel) return;
+  state.histPlaceId=null;
+  if(![...histSel.options].some(o=>o.value===id)) fillHistMembers();
+  histSel.value=id;
+  state.histDay=histDayKey(new Date()); histResetHours();
+  renderHistDays(); renderHistOverlays();
+  try{ loadHistoryForSelected().catch(()=>{}); }catch(e){}
+  try{ toast('Historique', (m.fn||m.name)+' seulement'); }catch(e){}
+}
+function histTogglePlaceFilter(p){
+  if(!p) return;
+  state.histPlaceId = (state.histPlaceId===p.id) ? null : p.id;
+  renderHistDays(); renderHistOverlays();
+  try{ toast('Historique', state.histPlaceId ? ('Lieu : '+p.name) : 'Tous les lieux'); }catch(e){}
+}
 function histDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function updateHistDualFill(){
   const hr=histHourRange();
@@ -1388,7 +1405,8 @@ function renderHistOverlays(){
   const m=MEMBERS.find(x=>x.id===histSel.value)||MEMBERS[0];
   const dayKey=state.histDay||histDayKey(new Date());
   const hr=histHourRange();
-  const dayPts=m.history.filter(h=>{
+  const placeFilter = state.histPlaceId ? (places||[]).find(x=>x.id===state.histPlaceId) : null;
+  const allRaw=m.history.filter(h=>{
     const d=new Date(h.t);
     if(histDayKey(d)!==dayKey) return false;
     const mins=d.getHours()*60+d.getMinutes();
@@ -1396,8 +1414,10 @@ function renderHistOverlays(){
   });
   // Points du jour : dedupliques (meme instant) et tries chronologiquement (affichage stable)
   const seenT=new Set();
-  const pts=dayPts.filter(h=>{ const t=new Date(h.t).getTime(); if(seenT.has(t)) return false; seenT.add(t); return true; })
+  const allDayPts=allRaw.filter(h=>{ const t=new Date(h.t).getTime(); if(seenT.has(t)) return false; seenT.add(t); return true; })
     .sort((a,b)=>new Date(a.t).getTime()-new Date(b.t).getTime());
+  // v468 : si un lieu est touche en mode Trajets, n'afficher que l'historique de ce lieu
+  const pts=placeFilter ? allDayPts.filter(h=>haversine(h,placeFilter)<=placeFilter.radius) : allDayPts;
   // Saut GPS impossible (ex. telephone rallume ailleurs) : a exclure des distances/vitesses
   const isJump=(a,b)=>{ const dt=(new Date(b.t).getTime()-new Date(a.t).getTime())/1000; const d=haversine(a,b); return dt>0 && d>300 && d/dt>70; };
   const idx=Math.round(state.histIdx/100*Math.max(0,pts.length-1));
@@ -1473,7 +1493,30 @@ function renderHistOverlays(){
   const tl=$('#histTimeline');
   const hourShown=hr.end;
   const hourStartShown=hr.start;
-  tl.innerHTML=`<h3 class="section-title">Trajets du ${dayLabel}<small class="tl-range"> · ${hourStartShown} h – ${hourShown} h</small></h3>`;
+  // v468 : lieu touche en mode Trajets -> n'afficher que les passages / l'historique de ce lieu
+  if(placeFilter){
+    tl.innerHTML=`<h3 class="section-title">Historique de ${escHtml(placeFilter.name)}<small class="tl-range"> · ${dayLabel} · ${hourStartShown} h - ${hourShown} h</small></h3>`;
+    const visits=[]; let cur=null;
+    allDayPts.forEach(pt=>{
+      if(haversine(pt,placeFilter)<=placeFilter.radius){ if(!cur){ cur={a:pt,b:pt}; visits.push(cur); } else { cur.b=pt; } }
+      else { cur=null; }
+    });
+    if(!visits.length){
+      const empty=document.createElement('div'); empty.className='tl-empty';
+      empty.textContent='Aucun passage enregistré à '+placeFilter.name+' sur cette plage horaire.';
+      tl.appendChild(empty); return;
+    }
+    visits.forEach(v=>{
+      const dur=Math.max(0,new Date(v.b.t).getTime()-new Date(v.a.t).getTime());
+      const mn=Math.round(dur/60000);
+      const durTxt=mn<60?mn+' min':Math.floor(mn/60)+' h'+(mn%60?' '+String(mn%60).padStart(2,'0')+' min':'');
+      const d=document.createElement('div'); d.className='tl-item tl-trip';
+      d.innerHTML=`<time>${fmtTime(v.a.t)}</time><span class="tl-main"><b>${escHtml(placeFilter.name)}</b><small>arrivée ${fmtTime(v.a.t)} · départ ${fmtTime(v.b.t)} · temps resté ${durTxt}</small></span>`;
+      tl.appendChild(d);
+    });
+    return;
+  }
+  tl.innerHTML=`<h3 class="section-title">Trajets du ${dayLabel}<small class="tl-range"> · ${hourStartShown} h - ${hourShown} h</small></h3>`;
   if(!pts.length){
     const empty=document.createElement('div'); empty.className='tl-empty';
     empty.textContent='Aucune position enregistrée sur ce jour / cette plage horaire.';
@@ -1569,7 +1612,7 @@ function clearHistTripHover(){
   if(histHoverLine){ map.removeLayer(histHoverLine); histHoverLine=null; }
 }
 function exitHist(){
-  state.histMode=false; state.histPlaying=false;
+  state.histMode=false; state.histPlaying=false; state.histPlaceId=null;
   document.body.classList.remove('hist-zen'); const _hzExit=$('#histZenExit'); if(_hzExit) _hzExit.classList.add('hidden');
   clearHistTripHover();
   if(histHitLine){ map.removeLayer(histHitLine); histHitLine=null; }
@@ -3079,7 +3122,7 @@ $('#sheetMsg').onclick=()=>{
 $('#sheetCall').onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
 
 /* Trajets contrôles */
-histSel.onchange=()=>{ state.histDay=histDayKey(new Date()); histResetHours(); renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
+histSel.onchange=()=>{ state.histPlaceId=null; state.histDay=histDayKey(new Date()); histResetHours(); renderHistDays(); renderHistOverlays(); loadHistoryForSelected().catch(()=>{}); };
 async function loadHistoryForSelected(){
   const m=MEMBERS.find(x=>x.id===(histSel&&histSel.value))||null;
   if(!m||!m.serverId||!authToken) return;

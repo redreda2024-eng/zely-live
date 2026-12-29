@@ -2171,3 +2171,16 @@ html body #app #panel#panel#panel .brandbar #btnFamilleClose{display:none!import
   html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body select,html body textarea{min-height:48px!important;font-size:16px!important}
   html body .primary-btn,html body .ghost-btn,html body .save-btn{min-height:48px!important}
 }
+
+/* ================= v468 : telephone mode Trajets - bouton texte "Fermer mode trajets" + toucher lieu/membre filtre l'historique ================= */
+html body #histZenExit.hist-zen-exit{
+  width:auto!important;height:44px!important;min-width:0!important;min-height:44px!important;
+  padding:0 14px!important;border-radius:999px!important;
+  font-size:13px!important;font-weight:600!important;color:#008069!important;letter-spacing:0!important;
+  white-space:nowrap!important;line-height:1!important;
+}
+@media (max-width:899px){
+  html body.hist-zen #histZenExit.hist-zen-exit:not(.hidden){
+    display:flex!important;align-items:center!important;justify-content:center!important;
+  }
+}
