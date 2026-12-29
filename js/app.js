@@ -609,7 +609,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=473" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=474" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1340,7 +1340,7 @@ function openPlaceBubble(p){
   // v472 : sur un vrai clic (tactile/souris), Leaflet ferme la bulle via closeOnClick juste avant le clic du marqueur : ne pas la rouvrir
   if(lastClosedBubble && lastClosedBubble.kind==='place' && lastClosedBubble.key===p.id && Date.now()-lastClosedBubble.at<400){ lastClosedBubble=null; return; }
   hideQuickMember(); closeMapBubble();
-  const html='<div class="zmb zmb-place"><div class="zmb-meteo" id="zmbMeteo" hidden><span class="zmb-weather" id="zmbWeather"></span><span class="zmb-localtime" id="zmbTime"></span></div><strong>'+escHtml(p.name)+'</strong><span>'+escHtml(p.address||addrFor(p.lat,p.lng))+'</span><button type="button" class="zmb-btn" id="zmbNav">Naviguer vers</button></div>';
+  const html='<div class="zmb zmb-place"><div class="zmb-title"><strong>'+escHtml(p.name)+'</strong><span class="zmb-meteo" id="zmbMeteo" hidden><span class="zmb-weather" id="zmbWeather"></span><span class="zmb-localtime" id="zmbTime"></span></span></div><span>'+escHtml(p.address||addrFor(p.lat,p.lng))+'</span><button type="button" class="zmb-btn" id="zmbNav">Naviguer vers</button></div>';
   const pb=L.popup({className:'zely-map-bubble place-bubble',closeButton:true,autoClose:true,closeOnClick:true,offset:[0,-16],maxWidth:280})
     .setLatLng([p.lat,p.lng]).setContent(html).openOn(map);
   mapBubble=pb; mapBubbleKind='place'; mapBubbleKey=p.id;
@@ -1348,7 +1348,7 @@ function openPlaceBubble(p){
     const wx=document.getElementById('zmbWeather'), wt=document.getElementById('zmbTime'), mb=document.getElementById('zmbMeteo');
     weatherFor({pos:{lat:+p.lat,lng:+p.lng}}).then(w=>{
       if(!w) return;
-      if(wx&&wx.isConnected) wx.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>';
+      if(wx&&wx.isConnected) wx.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°C</span>';
       if(wt&&wt.isConnected){
         const _lat=+p.lat,_lng=+p.lng, _addr=String(p.address||'');
         const inMorocco=((_lat>=20.5&&_lat<=36.2&&_lng>=-17.5&&_lng<=-0.8)||/maroc|morocco|المغرب/i.test(_addr));

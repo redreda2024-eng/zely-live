@@ -2217,7 +2217,9 @@ html body .zely-map-bubble .zmb .zmb-btn:hover{background:#006F5C!important}
 }
 
 /* ================= v472 : bulle membre avec batterie % + meteo devant le nom du lieu ================= */
-html body .zely-map-bubble .zmb .zmb-meteo{display:flex!important;align-items:center!important;gap:6px!important;margin:0 0 2px!important;min-width:0!important;padding-right:22px!important}
+html body .zely-map-bubble .zmb .zmb-title{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;padding-right:22px!important}
+html body .zely-map-bubble .zmb .zmb-title strong{padding-right:0!important;flex:0 1 auto!important;min-width:0!important}
+html body .zely-map-bubble .zmb .zmb-meteo{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0!important;min-width:0!important;flex:0 0 auto!important}
 html body .zely-map-bubble .zmb .zmb-meteo[hidden]{display:none!important}
 html body .zely-map-bubble .zmb .zmb-weather{display:inline-flex!important;align-items:center!important;gap:3px!important;flex:0 0 auto!important;font-size:13px!important;font-weight:600!important;color:#008069!important;line-height:1!important}
 html body .zely-map-bubble .zmb .zmb-weather:empty{display:none!important}
