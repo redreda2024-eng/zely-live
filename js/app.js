@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=464" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=466" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1570,6 +1570,7 @@ function clearHistTripHover(){
 }
 function exitHist(){
   state.histMode=false; state.histPlaying=false;
+  document.body.classList.remove('hist-zen'); const _hzExit=$('#histZenExit'); if(_hzExit) _hzExit.classList.add('hidden');
   clearHistTripHover();
   if(histHitLine){ map.removeLayer(histHitLine); histHitLine=null; }
   const ht=$('#histMapTip'); if(ht) ht.classList.add('hidden');
@@ -1862,6 +1863,7 @@ function switchView(name, opts){
   }
   if(name && !['accueil','menu','alertes'].includes(name)) state.lastView=name;
   $$('.view').forEach(v=>v.classList.toggle('active', v.dataset.view===name));
+  if(name!=='historique'){ document.body.classList.remove('hist-zen'); const _hzBtn=$('#histZenExit'); if(_hzBtn) _hzBtn.classList.add('hidden'); }
   $$('#bottomNav button,#mapNav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
   $('#app').classList.add('map-full'); // la carte reste toujours en plein écran ; les autres vues s'ouvrent en fenêtre centrée
   const mp=$('#mapPlusMenu'); if(mp&&name==='accueil') mp.classList.remove('open');
@@ -3115,6 +3117,11 @@ $('#btnPlayHist').onclick=()=>{
   state.histMode=true;
   renderHistOverlays();
   state._keepHist=false;
+  // v465 : sur telephone uniquement, Afficher sur carte = trajets en plein ecran sur la carte + bouton X pour quitter
+  if(window.matchMedia && window.matchMedia('(max-width:899px)').matches){
+    document.body.classList.add('hist-zen');
+    const hz=$('#histZenExit'); if(hz) hz.classList.remove('hidden');
+  }
   setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },80);
   // Cadrer la carte sur le trajet du jour pour qu'il soit toujours visible (telephone et PC)
   setTimeout(()=>{
@@ -3129,7 +3136,15 @@ $('#btnPlayHist').onclick=()=>{
       try{ map.setView([pts[0].lat,pts[0].lng],15,{animate:false}); }catch(e){}
     }
   },150);
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },320);
 };
+// v465 : quitter le mode trajets plein ecran (telephone) et revenir a la fenetre Trajets
+const exitHistZen=()=>{
+  document.body.classList.remove('hist-zen');
+  const hz=$('#histZenExit'); if(hz) hz.classList.add('hidden');
+  setTimeout(()=>{ try{ map.invalidateSize(); renderHistOverlays(); }catch(e){} },80);
+};
+const _histZenExit=$('#histZenExit'); if(_histZenExit) _histZenExit.onclick=exitHistZen;
 // Appui sur la carte (hors lecture) ou sur l'onglet Carte : efface les trajets affiches
 map.on('click',()=>{
   if(Date.now()-(state._histTipAt||0)<700) return; // consultation d'un point du trajet : ne pas quitter ni recentrer

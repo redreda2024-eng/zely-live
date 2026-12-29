@@ -2070,3 +2070,51 @@ html body #histTripDetail .htd-close::before{
   html body #settingsModal#settingsModal .zset-body{padding:0!important;background:#FFFFFF!important}
   html body #settingsModal#settingsModal .zset-page:not(.hidden) .zcard{border-radius:0!important}
 }
+
+/* ================= v465 : Trajets sur telephone - Afficher sur carte = carte plein ecran + bouton X pour quitter ================= */
+html body #histZenExit.hist-zen-exit{
+  display:none!important;position:fixed!important;
+  top:calc(env(safe-area-inset-top,0px) + 12px)!important;right:12px!important;
+  width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+  z-index:1800!important;padding:0!important;border-radius:50%!important;
+  align-items:center!important;justify-content:center!important;
+  background:#FFFFFF!important;color:#111B21!important;
+  border:1.5px solid #D5E2DC!important;box-shadow:0 6px 18px rgba(17,27,33,.22)!important;
+}
+html body #histZenExit.hist-zen-exit .ui-ic{width:22px!important;height:22px!important;margin:0!important}
+@media (max-width:899px){
+  html body.hist-zen #histZenExit.hist-zen-exit:not(.hidden){display:flex!important}
+  html body.hist-zen #app #panel#panel#panel{display:none!important}
+  html body.hist-zen #app #avatarRail#avatarRail{display:none!important}
+  html body.hist-zen #app #btnLocateMe{display:none!important}
+  html body.hist-zen #app #btnMapBell{display:none!important}
+  html body.hist-zen #app #msgBubbleBtn{display:none!important}
+  html body.hist-zen #app #gpsChip{display:none!important}
+  html body.hist-zen #app #mapNav{display:none!important}
+  html body.hist-zen #app::before{display:none!important}
+  html body.hist-zen #app.map-full #mapwrap,
+  html body.hist-zen #mapwrap{
+    position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;
+    width:auto!important;height:auto!important;border-radius:0!important;
+  }
+  html body.hist-zen #mapwrap #map{width:100%!important;height:100%!important;border-radius:0!important}
+  html body.hist-zen #mapwrap .leaflet-control-zoom{bottom:18px!important;right:12px!important}
+}
+
+/* ================= v466 : telephone - la bande verte du haut est remplacee par le logo Zely Live seulement ================= */
+@media (max-width:899px){
+  html body #app::before{
+    content:""!important;
+    position:fixed!important;left:12px!important;right:auto!important;
+    top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+    width:136px!important;height:46px!important;
+    padding:0!important;margin:0!important;
+    background:transparent!important;background-color:transparent!important;
+    background-image:url("/logo.png?v=466")!important;background-repeat:no-repeat!important;
+    background-position:left center!important;background-size:contain!important;
+    border-radius:10px!important;box-shadow:0 4px 14px rgba(17,27,33,.16)!important;
+    color:transparent!important;font-size:0!important;line-height:0!important;
+    z-index:1090!important;
+  }
+  html body.hist-zen #app:has(#panel .view.active[data-view="historique"])::before{display:block!important}
+}
