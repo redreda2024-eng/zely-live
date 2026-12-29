@@ -1809,3 +1809,170 @@ html body:has(#moreSheet:not(.hidden)):not(:has(.modal:not(.hidden):not(#moreShe
 html body:has(#moreSheet:not(.hidden)):not(:has(.modal:not(.hidden):not(#moreSheet))) #mapwrap #mapRotate:not(.hidden){
   display:flex!important;
 }
+
+/* ================= v455 : menu Zely Live - en-tete identique aux autres pages (fleche a gauche, Zely Live a droite, 64 px) + coins de fenetres carres ================= */
+html body #moreSheet#moreSheet#moreSheet .more-head{
+  height:64px!important;min-height:64px!important;max-height:64px!important;
+  padding:0 16px!important;margin:0!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
+  background:#008069!important;background-image:none!important;overflow:hidden!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-head-txt{
+  order:9!important;margin-left:auto!important;min-width:0!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;gap:1px!important;
+  text-align:right!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-head h3{
+  margin:0!important;font-size:21px!important;font-weight:700!important;line-height:1.15!important;letter-spacing:0!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;white-space:nowrap!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-head p{
+  margin:0!important;font-size:11.5px!important;font-weight:500!important;line-height:1.25!important;
+  color:rgba(255,255,255,.86)!important;-webkit-text-fill-color:rgba(255,255,255,.86)!important;white-space:nowrap!important;
+}
+html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{
+  order:0!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  background-color:transparent!important;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='3.2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%2012H4M11%205l-7%207%207%207'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:24px 24px!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;line-height:0!important;
+  position:relative!important;overflow:visible!important;
+}
+/* Coins des fenetres carres (plus de coins arrondis) */
+html body .modal .modal-card,
+html body #moreSheet#moreSheet#moreSheet .modal-card.more-card{
+  border-radius:0!important;
+}
+
+/* ================= v456 : page Trajets - moins de gras (polices plus legeres, plus elegantes) ================= */
+html body #app #panel .view[data-view="historique"] .view-head h2{font-weight:700!important}
+html body #app #panel .view[data-view="historique"] .hist-day span{font-weight:500!important}
+html body #app #panel .view[data-view="historique"] .hist-day b{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .hist-hour-val{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .hist-hour-summary{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] #btnPlayHist{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] #histRangeOk{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .hist-stats b{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] #histTimeline .section-title{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .tl-trip>time{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .tl-trip .tl-main b{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .tl-trip .tl-main small{font-weight:400!important}
+html body #app #panel .view[data-view="historique"] .tl-empty{font-weight:400!important}
+html body #app #panel .view[data-view="historique"] .badge-sim{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] .field-label{font-weight:600!important}
+html body #app #panel .view[data-view="historique"] #histMember{font-weight:500!important}
+
+/* ================= v457 : Se deconnecter tout en bas des Reglages et mis en valeur (bouton rouge plein) ================= */
+html body #settingsModal#settingsModal .zcard-account{
+  margin:18px 0 4px!important;padding:0!important;
+  background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+}
+html body #settingsModal#settingsModal .zcard-pad .zlogout{margin-top:16px!important}
+html body #settingsModal#settingsModal .zlogout,
+html body #settingsModal#settingsModal .zcard-account .zlogout{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+  width:100%!important;min-height:54px!important;height:54px!important;margin:0!important;padding:0 18px!important;box-sizing:border-box!important;
+  background:#D92D20!important;background-image:none!important;border:0!important;border-radius:14px!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:16.5px!important;font-weight:600!important;line-height:1!important;
+  box-shadow:0 6px 16px rgba(217,45,32,.28)!important;cursor:pointer!important;
+}
+html body #settingsModal#settingsModal .zlogout svg,
+html body #settingsModal#settingsModal .zcard-account .zlogout svg{
+  width:22px!important;height:22px!important;min-width:22px!important;color:#FFFFFF!important;stroke:#FFFFFF!important;flex:0 0 auto!important;
+}
+html body #settingsModal#settingsModal .zlogout:hover,
+html body #settingsModal#settingsModal .zlogout:active,
+html body #settingsModal#settingsModal .zcard-account .zlogout:hover,
+html body #settingsModal#settingsModal .zcard-account .zlogout:active{
+  background:#B42318!important;color:#FFFFFF!important;
+}
+
+/* ================= v458 : cercle autour des photos de la colonne laterale : vert et plus fin ================= */
+html body #app #avatarRail#avatarRail .rail-btn{
+  border-style:solid!important;
+  border-color:#008069!important;
+  border-width:1.5px!important;
+}
+html body #app #avatarRail#avatarRail .rail-btn.unknown{
+  border-color:#008069!important;border-width:1.5px!important;
+}
+
+/* ================= v459 : fiche membre - boutons info (i) et stylo sur la meme ligne, sous la croix X ================= */
+html body #memberSheet .sheet-head{
+  display:grid!important;
+  grid-template-columns:auto minmax(0,1fr)!important;
+  grid-template-areas:"av id" "act act"!important;
+  align-items:center!important;
+  column-gap:11px!important;
+  row-gap:8px!important;
+  padding-right:0!important;
+}
+html body #memberSheet .sheet-av-wrap{grid-area:av!important;align-self:center!important}
+html body #memberSheet .sheet-id{grid-area:id!important;min-width:0!important;align-self:center!important;padding-right:54px!important}
+html body #memberSheet .sheet-head-actions{
+  grid-area:act!important;
+  justify-self:end!important;
+  align-self:center!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:6px!important;
+  margin:0!important;
+  padding:0!important;
+}
+html body #memberSheet .sheet-head-actions .sheet-round-btn{
+  flex:0 0 auto!important;
+  margin:0!important;
+  vertical-align:middle!important;
+}
+@media (max-width:900px){
+  html body #memberSheet .sheet-head{column-gap:9px!important;row-gap:7px!important}
+  html body #memberSheet .sheet-id{padding-right:52px!important}
+  html body #memberSheet .sheet-head-actions{gap:5px!important}
+}
+
+/* ================= v460 : coins carres pour toutes les fenetres + Se deconnecter colle en bas de la page Reglages ================= */
+html body :is(#moreSheet,#settingsModal,#memberEditModal,#agendaEventModal,#agDayInfoModal,#placeModal,#placeSearchModal,#placeMembersModal,#bubbleModal,#shareModal,#addMemberModal,#newChatModal,#newCodeModal,#forwardModal,#familyNameModal,#renameModal,#renameMemberModal,#welcomeModal,#onboardModal,#todayModal,#geoConsentModal,#forgotModal,#resetApproveModal,#authGate,#gcModal) .modal-card.modal-card.modal-card,
+html body :is(#agendaEventModal,#agDayInfoModal) .ag-modal-card.ag-modal-card.ag-modal-card{
+  border-radius:0!important;
+}
+html body #settingsModal #setPageHome{flex:1 1 auto!important}
+html body #settingsModal #setPageHome .zcard-account{margin-top:auto!important}
+
+/* ================= v461 : coins carres garantis pour toutes les fenetres ================= */
+/* Specificite renforcee : les feuilles simple.css et luxe.css utilisent
+   html body :is(.modal-card, ..., #app.map-full #panel:has(...)) dont la specificite
+   vaut (2,4,2) a cause du argument #app.map-full #panel. Il faut donc 3 ids + 4 classes. */
+html body #moreSheet#moreSheet#moreSheet .modal-card.modal-card.modal-card.modal-card,
+html body #settingsModal#settingsModal#settingsModal .modal-card.modal-card.modal-card.modal-card,
+html body #memberEditModal#memberEditModal#memberEditModal .modal-card.modal-card.modal-card.modal-card,
+html body #agendaEventModal#agendaEventModal#agendaEventModal .modal-card.modal-card.modal-card.modal-card,
+html body #agDayInfoModal#agDayInfoModal#agDayInfoModal .modal-card.modal-card.modal-card.modal-card,
+html body #placeModal#placeModal#placeModal .modal-card.modal-card.modal-card.modal-card,
+html body #placeSearchModal#placeSearchModal#placeSearchModal .modal-card.modal-card.modal-card.modal-card,
+html body #placeMembersModal#placeMembersModal#placeMembersModal .modal-card.modal-card.modal-card.modal-card,
+html body #bubbleModal#bubbleModal#bubbleModal .modal-card.modal-card.modal-card.modal-card,
+html body #shareModal#shareModal#shareModal .modal-card.modal-card.modal-card.modal-card,
+html body #addMemberModal#addMemberModal#addMemberModal .modal-card.modal-card.modal-card.modal-card,
+html body #newChatModal#newChatModal#newChatModal .modal-card.modal-card.modal-card.modal-card,
+html body #newCodeModal#newCodeModal#newCodeModal .modal-card.modal-card.modal-card.modal-card,
+html body #forwardModal#forwardModal#forwardModal .modal-card.modal-card.modal-card.modal-card,
+html body #familyNameModal#familyNameModal#familyNameModal .modal-card.modal-card.modal-card.modal-card,
+html body #renameModal#renameModal#renameModal .modal-card.modal-card.modal-card.modal-card,
+html body #renameMemberModal#renameMemberModal#renameMemberModal .modal-card.modal-card.modal-card.modal-card,
+html body #welcomeModal#welcomeModal#welcomeModal .modal-card.modal-card.modal-card.modal-card,
+html body #onboardModal#onboardModal#onboardModal .modal-card.modal-card.modal-card.modal-card,
+html body #todayModal#todayModal#todayModal .modal-card.modal-card.modal-card.modal-card,
+html body #geoConsentModal#geoConsentModal#geoConsentModal .modal-card.modal-card.modal-card.modal-card,
+html body #forgotModal#forgotModal#forgotModal .modal-card.modal-card.modal-card.modal-card,
+html body #resetApproveModal#resetApproveModal#resetApproveModal .modal-card.modal-card.modal-card.modal-card,
+html body #authGate#authGate#authGate .modal-card.modal-card.modal-card.modal-card,
+html body #gcModal#gcModal#gcModal .modal-card.modal-card.modal-card.modal-card,
+html body #agendaEventModal#agendaEventModal#agendaEventModal .ag-modal-card.ag-modal-card.ag-modal-card.ag-modal-card,
+html body #agDayInfoModal#agDayInfoModal#agDayInfoModal .ag-modal-card.ag-modal-card.ag-modal-card.ag-modal-card{
+  border-radius:0!important;
+}
