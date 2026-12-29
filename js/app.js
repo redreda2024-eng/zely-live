@@ -609,7 +609,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=471" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=472" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1327,22 +1327,42 @@ function syncMarkers(){
 /* ---------------- Trajets ---------------- */
 const histSel=$('#histMember');
 /* v470 : bulle d'information sur la carte (membre : 5 s, lieu : bouton Naviguer vers) */
-let mapBubble=null, memberBubbleTimer=null, mapBubbleKind=null, mapBubbleKey=null;
+let mapBubble=null, memberBubbleTimer=null, mapBubbleKind=null, mapBubbleKey=null, lastClosedBubble=null;
 function closeMapBubble(){
   if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; }
   if(mapBubble){ try{ map.closePopup(mapBubble); }catch(e){} mapBubble=null; }
   mapBubbleKind=null; mapBubbleKey=null;
 }
-map.on('popupclose',e=>{ if(mapBubble && e.popup===mapBubble){ mapBubble=null; mapBubbleKind=null; mapBubbleKey=null; if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; } } });
+map.on('popupclose',e=>{ if(mapBubble && e.popup===mapBubble){ lastClosedBubble={kind:mapBubbleKind,key:mapBubbleKey,at:Date.now()}; mapBubble=null; mapBubbleKind=null; mapBubbleKey=null; if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; } } });
 function openPlaceBubble(p){
   if(!p) return;
   if(mapBubble && mapBubbleKind==='place' && mapBubbleKey===p.id){ closeMapBubble(); return; }
+  // v472 : sur un vrai clic (tactile/souris), Leaflet ferme la bulle via closeOnClick juste avant le clic du marqueur : ne pas la rouvrir
+  if(lastClosedBubble && lastClosedBubble.kind==='place' && lastClosedBubble.key===p.id && Date.now()-lastClosedBubble.at<400){ lastClosedBubble=null; return; }
   hideQuickMember(); closeMapBubble();
-  const html='<div class="zmb zmb-place"><strong>'+escHtml(p.name)+'</strong><span>'+escHtml(p.address||addrFor(p.lat,p.lng))+'</span><button type="button" class="zmb-btn" id="zmbNav">Naviguer vers</button></div>';
+  const html='<div class="zmb zmb-place"><div class="zmb-head"><span class="zmb-weather" id="zmbWeather"></span><span class="zmb-localtime" id="zmbTime"></span><strong>'+escHtml(p.name)+'</strong></div><span>'+escHtml(p.address||addrFor(p.lat,p.lng))+'</span><button type="button" class="zmb-btn" id="zmbNav">Naviguer vers</button></div>';
   const pb=L.popup({className:'zely-map-bubble place-bubble',closeButton:true,autoClose:true,closeOnClick:true,offset:[0,-16],maxWidth:280})
     .setLatLng([p.lat,p.lng]).setContent(html).openOn(map);
   mapBubble=pb; mapBubbleKind='place'; mapBubbleKey=p.id;
-  setTimeout(()=>{ const btn=document.getElementById('zmbNav'); if(btn) btn.onclick=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } closeMapBubble(); try{ showRouteToPlace(p); }catch(err){} }; },0);
+  setTimeout(()=>{ const btn=document.getElementById('zmbNav'); if(btn) btn.onclick=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } closeMapBubble(); try{ showRouteToPlace(p); }catch(err){} };
+    const wx=document.getElementById('zmbWeather'), wt=document.getElementById('zmbTime');
+    weatherFor({pos:{lat:+p.lat,lng:+p.lng}}).then(w=>{
+      if(!w) return;
+      if(wx&&wx.isConnected) wx.innerHTML=uiIcon(w.ic)+'<span>'+w.t+'°</span>';
+      if(wt&&wt.isConnected){
+        const _lat=+p.lat,_lng=+p.lng, _addr=String(p.address||'');
+        const inMorocco=((_lat>=20.5&&_lat<=36.2&&_lng>=-17.5&&_lng<=-0.8)||/maroc|morocco|المغرب/i.test(_addr));
+        if(!inMorocco){
+          let hhmm='';
+          try{
+            if(w.tz) hhmm=new Intl.DateTimeFormat('fr-FR',{timeZone:w.tz,hour:'2-digit',minute:'2-digit'}).format(new Date());
+            else if(w.offset!=null){ const d=new Date(Date.now()+w.offset*1000); hhmm=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); }
+          }catch(e){}
+          if(hhmm) wt.textContent=hhmm;
+        }
+      }
+    });
+  },0);
 }
 function railSelectMember(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
@@ -1357,7 +1377,7 @@ function railSelectMember(id){
   const _sp=displayPos(m)||m.pos;
   const zoom=Math.max(map.getZoom(),15);
   try{ map.flyTo([_sp.lat,_sp.lng],zoom,{duration:.45}); }catch(e){ try{ map.setView([_sp.lat,_sp.lng],zoom); }catch(_){} }
-  const html='<div class="zmb zmb-member"><span>'+escHtml(areaText(m))+'</span><em>Sur place : '+escHtml(sheetStillText(m))+'</em></div>';
+  const html='<div class="zmb zmb-member"><span>'+escHtml(areaText(m))+'</span><em>Sur place : '+escHtml(sheetStillText(m))+'</em><span class="zmb-batt">Batterie : '+escHtml(battTxt(m))+'</span></div>';
   const pb=L.popup({className:'zely-map-bubble member-bubble',closeButton:false,autoClose:true,closeOnClick:true,offset:[0,-50],maxWidth:260})
     .setLatLng([_sp.lat,_sp.lng]).setContent(html).openOn(map);
   mapBubble=pb; mapBubbleKind='member'; mapBubbleKey=id;
@@ -3791,7 +3811,7 @@ async function weatherFor(m){
     if(!r.ok) return null;
     const j=await r.json(); const cur=j.current||{};
     if(cur.temperature_2m==null) return null;
-    const w={t:Math.round(cur.temperature_2m),ic:WMO_IC[cur.weather_code]||'thermometer'};
+    const w={t:Math.round(cur.temperature_2m),ic:WMO_IC[cur.weather_code]||'thermometer',tz:j.timezone||null,offset:(j.utc_offset_seconds!=null?+j.utc_offset_seconds:null)};
     _weatherCache[key]={t:Date.now(),w};
     return w;
   }catch(e){ return null; }
