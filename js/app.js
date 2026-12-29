@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=469" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=470" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -959,7 +959,7 @@ function renderRail(){
     const _bat=(m.battery==null||m.battery===undefined||isNaN(parseFloat(m.battery)))?null:Math.max(0,Math.min(100,parseFloat(m.battery)));
     const _batHtml=_bat==null?'':`<span class="rb-batt${_bat<=20?' low':''}">${Math.round(_bat)}%</span>`; // v451 : batterie (%xx) seulement sur la colonne d'avatars laterale
     b.title=m.name+(m.posUnknown?' · position inconnue':''); b.innerHTML=avatarInner(m)+_batHtml;
-    b.onclick=()=>quickSelectMember(m.id); rail.appendChild(b);
+    b.onclick=()=>railSelectMember(m.id); rail.appendChild(b);
   });
   // Bouton « Ma position » : cercle bleu dans la même colonne que les photos de la famille
   if(keepLoc){ keepLoc.classList.add('rail-locate'); rail.appendChild(keepLoc); }
@@ -1006,7 +1006,7 @@ function renderPlaces(){
     card.onclick=e=>{
       if(e.target.closest('button,input,label')) return;
       map.flyTo([p.lat,p.lng],15);
-      setTimeout(()=>{ const mk=placeMarkers[p.id]; if(mk) mk.openPopup(); },700);
+      setTimeout(()=>{ openPlaceBubble(p); },700);
     };
     wrap.appendChild(card);
   });
@@ -1025,9 +1025,8 @@ function drawPlaces(){
       layers.push(c);
     }
     const mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
-      html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})})
-      .bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.address||addrFor(p.lat,p.lng))}<br>Rayon ${fmtRadius(rad)}`);
-    mk.on('click',()=>{ if(state.histMode){ try{ mk.closePopup(); }catch(e){} histTogglePlaceFilter(p); } });
+      html:`<div class="place-wrap"><div class="place-marker"><i>${placeIconSvg(p.icon)}</i></div><div class="place-label">${escHtml(p.name)}</div></div>`})});
+    mk.on('click',()=>{ if(state.histMode){ histTogglePlaceFilter(p); } else { openPlaceBubble(p); } });
     layers.push(mk);
     // v368 racine du bug : le GROUPE est ajoute a la carte (pas chaque calque) — retirer le groupe retire vraiment tout.
     placeLayers[p.id]=L.layerGroup(layers).addTo(map); placeMarkers[p.id]=mk;
@@ -1181,6 +1180,7 @@ function hideQuickMember(){
 }
 function quickSelectMember(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
+  try{ closeMapBubble(); }catch(e){}
   state.selected=id; state.focusId=id;
   renderMembers();
   fillQuickMember(m);
@@ -1255,7 +1255,7 @@ function syncMarkers(){
     const bubbled = m.id==='vous' && state.bubble;
     if(!markers[m.id]){
       markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
-      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { quickSelectMember(m.id); } });
+      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { closeMapBubble(); quickSelectMember(m.id); } });
     } else {
       markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
@@ -1285,6 +1285,40 @@ function syncMarkers(){
 
 /* ---------------- Trajets ---------------- */
 const histSel=$('#histMember');
+/* v470 : bulle d'information sur la carte (membre : 5 s, lieu : bouton Naviguer vers) */
+let mapBubble=null, memberBubbleTimer=null;
+function closeMapBubble(){
+  if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; }
+  if(mapBubble){ try{ map.closePopup(mapBubble); }catch(e){} mapBubble=null; }
+}
+map.on('popupclose',e=>{ if(mapBubble && e.popup===mapBubble){ mapBubble=null; if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; } } });
+function openPlaceBubble(p){
+  if(!p) return;
+  hideQuickMember(); closeMapBubble();
+  const html='<div class="zmb zmb-place"><strong>'+escHtml(p.name)+'</strong><span>'+escHtml(p.address||addrFor(p.lat,p.lng))+'</span><button type="button" class="zmb-btn" id="zmbNav">Naviguer vers</button></div>';
+  const pb=L.popup({className:'zely-map-bubble place-bubble',closeButton:true,autoClose:true,closeOnClick:true,offset:[0,-16],maxWidth:280})
+    .setLatLng([p.lat,p.lng]).setContent(html).openOn(map);
+  mapBubble=pb;
+  setTimeout(()=>{ const btn=document.getElementById('zmbNav'); if(btn) btn.onclick=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } closeMapBubble(); try{ showRouteToPlace(p); }catch(err){} }; },0);
+}
+function railSelectMember(id){
+  const m=MEMBERS.find(x=>x.id===id); if(!m) return;
+  hideQuickMember(); closeMapBubble();
+  state.selected=id; state.focusId=id; renderMembers();
+  try{
+    Object.keys(markers).forEach(k=>{ if(markers[k]&&markers[k].setZIndexOffset) markers[k].setZIndexOffset(k===id?1000:0); });
+    if(markers[id]) markers[id].setZIndexOffset(1000);
+  }catch(e){}
+  if(m.posUnknown||!m.pos){ toast('Position inconnue', (m.fn||m.name)+' n\'a encore envoyé aucune position.'); return; }
+  const zoom=Math.max(map.getZoom(),15);
+  try{ map.flyTo([m.pos.lat,m.pos.lng],zoom,{duration:.45}); }catch(e){ try{ map.setView([m.pos.lat,m.pos.lng],zoom); }catch(_){} }
+  const html='<div class="zmb zmb-member"><span>'+escHtml(areaText(m))+'</span><em>Sur place : '+escHtml(sheetStillText(m))+'</em></div>';
+  const pb=L.popup({className:'zely-map-bubble member-bubble',closeButton:false,autoClose:true,closeOnClick:true,offset:[0,-50],maxWidth:260})
+    .setLatLng([m.pos.lat,m.pos.lng]).setContent(html).openOn(map);
+  mapBubble=pb;
+  if(memberBubbleTimer) clearTimeout(memberBubbleTimer);
+  memberBubbleTimer=setTimeout(()=>{ if(mapBubble===pb){ try{ map.closePopup(pb); }catch(e){} mapBubble=null; } memberBubbleTimer=null; },5000);
+}
 function histSelectMemberFilter(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m||!histSel) return;
   state.histPlaceId=null;

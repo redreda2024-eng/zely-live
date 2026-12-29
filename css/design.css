@@ -2184,3 +2184,34 @@ html body #histZenExit.hist-zen-exit{
     display:flex!important;align-items:center!important;justify-content:center!important;
   }
 }
+
+/* ================= v470 : bulles d'information sur la carte (membre 5 s / lieu + bouton Naviguer vers) ================= */
+html body .zely-map-bubble .leaflet-popup-content-wrapper{
+  border-radius:14px!important;background:#FFFFFF!important;background-image:none!important;color:#111B21!important;
+  border:1px solid #D5E2DC!important;box-shadow:0 10px 28px rgba(17,27,33,.24)!important;padding:0!important;
+}
+html body .zely-map-bubble .leaflet-popup-content{
+  margin:10px 12px!important;min-width:0!important;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif!important;
+  line-height:1.35!important;text-align:left!important;
+}
+html body .zely-map-bubble .leaflet-popup-tip{background:#FFFFFF!important;box-shadow:none!important}
+html body .zely-map-bubble .leaflet-popup-close-button{
+  width:28px!important;height:28px!important;top:2px!important;right:2px!important;
+  color:#008069!important;font-size:20px!important;line-height:28px!important;font-weight:400!important;
+}
+html body .zely-map-bubble .zmb{display:flex!important;flex-direction:column!important;gap:3px!important;max-width:236px!important;min-width:0!important;text-align:left!important}
+html body .zely-map-bubble .zmb strong{display:block!important;font-size:15px!important;font-weight:600!important;color:#111B21!important;line-height:1.25!important;padding-right:22px!important;overflow-wrap:anywhere!important}
+html body .zely-map-bubble .zmb span{display:block!important;font-size:13px!important;font-weight:400!important;color:#667781!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+html body .zely-map-bubble .zmb em{display:block!important;font-style:normal!important;font-size:13px!important;font-weight:600!important;color:#008069!important;line-height:1.3!important}
+html body .zely-map-bubble .zmb .zmb-btn{
+  margin-top:8px!important;width:100%!important;min-height:44px!important;padding:8px 12px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  background:#008069!important;background-image:none!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  border:0!important;border-radius:12px!important;font-size:13.5px!important;font-weight:600!important;line-height:1.1!important;
+  box-shadow:none!important;cursor:pointer!important;touch-action:manipulation!important;
+}
+html body .zely-map-bubble .zmb .zmb-btn:hover{background:#006F5C!important}
+@media (max-width:899px){
+  html body .zely-map-bubble .leaflet-popup-content-wrapper{border-radius:14px!important}
+  html body .zely-map-bubble .zmb{max-width:220px!important}
+}
