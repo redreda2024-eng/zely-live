@@ -166,9 +166,41 @@ function addrFor(lat,lng){
   return 'Casablanca · en déplacement';
 }
 function nearestPlaceName(lat,lng){
+  // v471 : les lieux enregistres par la famille passent avant les anciens POIS fixes
   let best=null,bd=1e9;
+  if(Array.isArray(places)) for(const p of places){
+    if(!p||!Number.isFinite(+p.lat)||!Number.isFinite(+p.lng)) continue;
+    const d=haversine({lat,lng},{lat:+p.lat,lng:+p.lng});
+    if(d<=Math.max(placeRadiusMeters(p),80) && d<bd){ bd=d; best={name:p.name,lat:+p.lat,lng:+p.lng,id:p.id,icon:p.icon}; }
+  }
+  if(best) return best;
   for(const p of Object.values(POIS)){ const d=haversine({lat,lng},p); if(d<bd){bd=d;best=p;} }
   return bd<400 ? best : null;
+}
+/* v471 : deux membres dans le meme lieu enregistre (ex. la meme maison) sont affiches au meme endroit.
+   Le GPS de chaque telephone derive de quelques metres : on rattache l'affichage au lieu enregistre
+   (rayon du lieu, au moins 60 m pour absorber cette derive) sans modifier les positions reelles/historique. */
+function memberSnapPlace(m){
+  if(!m||!m.pos||m.posUnknown||!Array.isArray(places)||!places.length) return null;
+  let best=null,bd=1e9;
+  for(const p of places){
+    if(!p||!Number.isFinite(+p.lat)||!Number.isFinite(+p.lng)) continue;
+    const d=haversine(m.pos,{lat:+p.lat,lng:+p.lng});
+    const r=Math.max(placeRadiusMeters(p),80);
+    if(d<=r && d<bd){ bd=d; best=p; }
+  }
+  return best;
+}
+function displayPos(m){
+  if(!m||!m.pos) return null;
+  const p=memberSnapPlace(m);
+  if(p) return {lat:+p.lat,lng:+p.lng,place:p};
+  return {lat:m.pos.lat,lng:m.pos.lng,place:null};
+}
+function displayDist(a,b){
+  const pa=displayPos(a), pb=displayPos(b);
+  if(!pa||!pb) return null;
+  return haversine(pa,pb);
 }
 function placeAFrame(name){
   const n=String(name||'').toLowerCase();
@@ -349,7 +381,7 @@ function pinIcon(m, opts={}){
   const label = m.offline ? 'éteint'
     : stale ? (age<60 ? 'il y a '+age+' min' : 'il y a '+(Math.round(age/6)/10)+' h')
     : initial; // v363 : plus de batterie sur la photo de la carte (le niveau reste dans Famille)
-  return L.divIcon({ className:'', iconSize:[42,48], iconAnchor:[21,48],
+  return L.divIcon({ className:'', iconSize:[42,48], iconAnchor:[21+(+opts.dx||0),48],
     html:`<div class="pin"><div class="pin-avatar${m.id==='vous'?' me':''}${bub}${m.offline?' offline':''}${stale?' stale':''}" style="--c:${m.color}" title="${stale?'Dernière position connue':''}"><span class="pin-init">${initial}</span>${avatarInner(m,true)}</div><div class="pin-label${stale?' stale-label':''}">${label}</div></div>` });
 }
 function objIcon(o){ return L.divIcon({ className:'', iconSize:[34,34], iconAnchor:[17,17],
@@ -577,7 +609,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=470" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=471" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -886,9 +918,10 @@ function posAgeText(m){
   if(!m||m.posUnknown) return 'position inconnue';
   if(!m.real) return 'position déclarée (sans GPS)';
   const age=posAgeMin(m);
-  if(age==null||age<2) return 'à l’instant';
-  if(age<60) return 'il y a '+Math.round(age)+' min';
-  return 'il y a '+Math.round(age/60*10)/10+' h';
+  if(age==null||age<2) return 'Sur place : à l’instant';
+  if(age<60) return 'Sur place : '+Math.round(age)+' min';
+  const h=Math.round(age/60*10)/10;
+  return 'Sur place : '+String(h).replace('.',',')+' h';
 }
 function areaText(m){
   if(!m) return '';
@@ -926,7 +959,7 @@ function renderMembers(){
         <div class="m-status ${isDriving?'driving':''} ${m.offline?'offline':''}">${statusText(m)}</div>
       </div>
       <div class="m-meta">
-        <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(haversine(m.pos, MEMBERS[0].pos))+' de vous'}</span>
+        <span>${m.posUnknown||!m.pos?'position inconnue':fmtDist(displayDist(m,MEMBERS[0])||0)+' de vous'}</span>
         <span>${battTxt(m)}</span>
         ${battBarHtml(m)}
       </div>`;
@@ -1165,8 +1198,8 @@ function updateSheet(){
   const you=MEMBERS[0];
   if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='-'; $('#sheetEta').textContent='-'; $('#sheetSpeed').textContent='-'; }
   else{
-    const d=haversine(m.pos,you.pos);
-    $('#sheetDist').textContent=fmtDist(d);
+    const d=displayDist(m,you);
+    $('#sheetDist').textContent=d==null?'-':fmtDist(d);
     $('#sheetEta').textContent=sheetStillText(m);
     $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
   }
@@ -1209,10 +1242,11 @@ function quickSelectMember(id){
       dy=Math.max(80, Math.min(size.y-80, cardTop-80));
     }
     const sx=size.x/2-dx, sy=size.y/2-dy;
-    const pt=map.project([m.pos.lat,m.pos.lng], zoom);
+    const _sp=displayPos(m)||m.pos;
+    const pt=map.project([_sp.lat,_sp.lng], zoom);
     const target=map.unproject(pt.add([sx,sy]), zoom);
     map.flyTo(target, zoom, {duration:.7});
-  }catch(e){ if(m.pos) map.flyTo([m.pos.lat,m.pos.lng], Math.max(map.getZoom(),15), {duration:.7}); }
+  }catch(e){ const _sp2=displayPos(m)||m.pos; if(_sp2) map.flyTo([_sp2.lat,_sp2.lng], Math.max(map.getZoom(),15), {duration:.7}); }
 }
 function fillQuickMember(m){
   if(!m) m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
@@ -1228,7 +1262,7 @@ function fillQuickMember(m){
     qBatt.title=(m.battery==null)?'':('Dernière mise à jour : '+(m.batteryAt?new Date(m.batteryAt).toLocaleString('fr-FR'):'inconnue'));
   }
   const you=MEMBERS[0];
-  $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance —':fmtDist(haversine(m.pos,you.pos));
+  $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance -':fmtDist(displayDist(m,you)||0);
   $('#quickUpdated').textContent=m.offline?('hors ligne depuis ~'+Math.max(1,Math.round((m.offlineSec||0)/60))+' min'):posAgeText(m);
   // Meteo seulement : le quartier et la ville sont deja dans le statut, sans details techniques.
   const qAddrEl=$('#quickAddr');
@@ -1250,21 +1284,28 @@ function memberOutsideControlledPlaces(m){
 }
 /* ---------------- Marqueurs ---------------- */
 function syncMarkers(){
+  // v471 : regrouper les membres rattaches au meme lieu (positions GPS derivees)
+  const snapGroups={};
+  MEMBERS.forEach(m=>{ if(!inCircle(m)||m.hiddenFromMe||m.posUnknown||!m.pos||memberOutsideControlledPlaces(m)) return; const sp=displayPos(m); if(sp&&sp.place){ const k=String(sp.place.id||sp.place.name); (snapGroups[k]=snapGroups[k]||[]).push(m.id); } });
   MEMBERS.forEach(m=>{
     if(!inCircle(m)||m.hiddenFromMe||m.posUnknown||!m.pos||memberOutsideControlledPlaces(m)){ if(markers[m.id]){ map.removeLayer(markers[m.id]); delete markers[m.id]; } if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; } return; }
     const bubbled = m.id==='vous' && state.bubble;
+    const sp=displayPos(m);
+    let dx=0;
+    if(sp&&sp.place){ const k=String(sp.place.id||sp.place.name); const grp=snapGroups[k]||[m.id]; const i=Math.max(0,grp.indexOf(m.id)); dx=(i-(grp.length-1)/2)*44; }
+    const mpos=[sp?sp.lat:m.pos.lat, sp?sp.lng:m.pos.lng];
     if(!markers[m.id]){
-      markers[m.id]=L.marker([m.pos.lat,m.pos.lng],{icon:pinIcon(m)}).addTo(map);
-      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { closeMapBubble(); quickSelectMember(m.id); } });
+      markers[m.id]=L.marker(mpos,{icon:pinIcon(m,{dx})}).addTo(map);
+      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { const _q=$('#quickMember'); if(_q && !_q.classList.contains('hidden') && state.selected===m.id){ hideQuickMember(); } else { closeMapBubble(); quickSelectMember(m.id); } } });
     } else {
-      markers[m.id].setLatLng([m.pos.lat,m.pos.lng]);
-      markers[m.id].setIcon(pinIcon(m,{bubble:bubbled}));
+      markers[m.id].setLatLng(mpos);
+      markers[m.id].setIcon(pinIcon(m,{bubble:bubbled,dx}));
     }
     // Famille de position d'une personne : rayon choisi par l'utilisateur (defaut 30 m) ; la precision GPS reelle reste inchangee dans les donnees
     if(m.real && m.geoAccuracy!=null && +m.geoAccuracy>0){
       const r=personCircleRadiusM();
-      if(!accCircles[m.id]){ accCircles[m.id]=L.circle([m.pos.lat,m.pos.lng],{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
-      else { accCircles[m.id].setLatLng([m.pos.lat,m.pos.lng]); accCircles[m.id].setRadius(r); }
+      if(!accCircles[m.id]){ accCircles[m.id]=L.circle(mpos,{radius:r,color:m.color||'#0aa877',weight:1.5,fillColor:m.color||'#0aa877',fillOpacity:.10}).addTo(map); }
+      else { accCircles[m.id].setLatLng(mpos); accCircles[m.id].setRadius(r); }
     } else if(accCircles[m.id]){ map.removeLayer(accCircles[m.id]); delete accCircles[m.id]; }
   });
   OBJECTS.forEach(o=>{
@@ -1286,23 +1327,26 @@ function syncMarkers(){
 /* ---------------- Trajets ---------------- */
 const histSel=$('#histMember');
 /* v470 : bulle d'information sur la carte (membre : 5 s, lieu : bouton Naviguer vers) */
-let mapBubble=null, memberBubbleTimer=null;
+let mapBubble=null, memberBubbleTimer=null, mapBubbleKind=null, mapBubbleKey=null;
 function closeMapBubble(){
   if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; }
   if(mapBubble){ try{ map.closePopup(mapBubble); }catch(e){} mapBubble=null; }
+  mapBubbleKind=null; mapBubbleKey=null;
 }
-map.on('popupclose',e=>{ if(mapBubble && e.popup===mapBubble){ mapBubble=null; if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; } } });
+map.on('popupclose',e=>{ if(mapBubble && e.popup===mapBubble){ mapBubble=null; mapBubbleKind=null; mapBubbleKey=null; if(memberBubbleTimer){ clearTimeout(memberBubbleTimer); memberBubbleTimer=null; } } });
 function openPlaceBubble(p){
   if(!p) return;
+  if(mapBubble && mapBubbleKind==='place' && mapBubbleKey===p.id){ closeMapBubble(); return; }
   hideQuickMember(); closeMapBubble();
   const html='<div class="zmb zmb-place"><strong>'+escHtml(p.name)+'</strong><span>'+escHtml(p.address||addrFor(p.lat,p.lng))+'</span><button type="button" class="zmb-btn" id="zmbNav">Naviguer vers</button></div>';
   const pb=L.popup({className:'zely-map-bubble place-bubble',closeButton:true,autoClose:true,closeOnClick:true,offset:[0,-16],maxWidth:280})
     .setLatLng([p.lat,p.lng]).setContent(html).openOn(map);
-  mapBubble=pb;
+  mapBubble=pb; mapBubbleKind='place'; mapBubbleKey=p.id;
   setTimeout(()=>{ const btn=document.getElementById('zmbNav'); if(btn) btn.onclick=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } closeMapBubble(); try{ showRouteToPlace(p); }catch(err){} }; },0);
 }
 function railSelectMember(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
+  if(mapBubble && mapBubbleKind==='member' && mapBubbleKey===id){ closeMapBubble(); return; }
   hideQuickMember(); closeMapBubble();
   state.selected=id; state.focusId=id; renderMembers();
   try{
@@ -1310,14 +1354,15 @@ function railSelectMember(id){
     if(markers[id]) markers[id].setZIndexOffset(1000);
   }catch(e){}
   if(m.posUnknown||!m.pos){ toast('Position inconnue', (m.fn||m.name)+' n\'a encore envoyé aucune position.'); return; }
+  const _sp=displayPos(m)||m.pos;
   const zoom=Math.max(map.getZoom(),15);
-  try{ map.flyTo([m.pos.lat,m.pos.lng],zoom,{duration:.45}); }catch(e){ try{ map.setView([m.pos.lat,m.pos.lng],zoom); }catch(_){} }
+  try{ map.flyTo([_sp.lat,_sp.lng],zoom,{duration:.45}); }catch(e){ try{ map.setView([_sp.lat,_sp.lng],zoom); }catch(_){} }
   const html='<div class="zmb zmb-member"><span>'+escHtml(areaText(m))+'</span><em>Sur place : '+escHtml(sheetStillText(m))+'</em></div>';
   const pb=L.popup({className:'zely-map-bubble member-bubble',closeButton:false,autoClose:true,closeOnClick:true,offset:[0,-50],maxWidth:260})
-    .setLatLng([m.pos.lat,m.pos.lng]).setContent(html).openOn(map);
-  mapBubble=pb;
+    .setLatLng([_sp.lat,_sp.lng]).setContent(html).openOn(map);
+  mapBubble=pb; mapBubbleKind='member'; mapBubbleKey=id;
   if(memberBubbleTimer) clearTimeout(memberBubbleTimer);
-  memberBubbleTimer=setTimeout(()=>{ if(mapBubble===pb){ try{ map.closePopup(pb); }catch(e){} mapBubble=null; } memberBubbleTimer=null; },5000);
+  memberBubbleTimer=setTimeout(()=>{ if(mapBubble===pb){ try{ map.closePopup(pb); }catch(e){} mapBubble=null; mapBubbleKind=null; mapBubbleKey=null; } memberBubbleTimer=null; },5000);
 }
 function histSelectMemberFilter(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m||!histSel) return;
@@ -4822,7 +4867,8 @@ function renderMembersView(){
   const q=(($('#searchInput')||{}).value||'').toLowerCase().trim();
   const parent=isParentLike();
   const addBtn=$('#btnAddMemberFromView'); if(addBtn) addBtn.classList.toggle('hidden',!parent);
-  const youPos=MEMBERS[0]&&MEMBERS[0].pos;
+  const _youDp=displayPos(MEMBERS[0]);
+  const youPos=_youDp?{lat:_youDp.lat,lng:_youDp.lng}:(MEMBERS[0]&&MEMBERS[0].pos);
   // Ne pas reconstruire la liste (et faire bouger l'affichage) si rien n'a change.
   const sig=JSON.stringify([q,parent,state.selected,MEMBERS.filter(inCircle).map(m=>[
     m.id,m.name,m.fn,m.rel,m.hiddenFromMe,m.offline,m.paused,m.speed>=40,m.posUnknown,
@@ -4842,7 +4888,8 @@ function renderMembersView(){
     const battLow=_batt!=null&&_batt<=20;
     const battLabel=m.hiddenFromMe?'n.d.':battTxt(m);
     const battPct=(m.hiddenFromMe||_batt==null)?0:Math.max(0,Math.min(100,+_batt));
-    const distTxt=m.hiddenFromMe?'position masquée':(isYou?'0 m de vous':((m.posUnknown||!m.pos||!youPos)?'position inconnue':fmtDist(haversine(m.pos,youPos))+' de vous'));
+    const _dp=displayPos(m);
+    const distTxt=m.hiddenFromMe?'position masquée':(isYou?'0 m de vous':((m.posUnknown||!m.pos||!youPos)?'position inconnue':(_dp?fmtDist(haversine({lat:_dp.lat,lng:_dp.lng},youPos))+' de vous':fmtDist(haversine(m.pos,youPos))+' de vous')));
     const subTxt=areaText(m);
     const row=document.createElement('div');
     row.className='fam-row'+(state.selected===m.id?' selected':'')+(battLow?' low-batt':'');
