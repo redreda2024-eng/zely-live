@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=468" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=469" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1893,9 +1893,10 @@ let _viewHistory=[], _viewFromPlus=false;
 function currentViewName(){ const v=document.querySelector('#panel .view.active'); return (v&&v.dataset.view)||'accueil'; }
 function goBackToPreviousMenu(){
   const cur=currentViewName();
+  const phone=!!(window.matchMedia&&window.matchMedia('(max-width:899px)').matches);
   if(_viewFromPlus){ _viewFromPlus=false; switchView('accueil',{skipHistory:true,clean:true}); openModal('moreSheet'); return; } // v409 : retour au menu Plus sur carte plein ecran par defaut
-  while(_viewHistory.length){ const prev=_viewHistory.pop(); if(prev&&prev!==cur){ switchView(prev,{skipHistory:true}); return; } }
-  switchView('accueil',{skipHistory:true});
+  while(_viewHistory.length){ const prev=_viewHistory.pop(); if(prev&&prev!==cur){ switchView(prev,{skipHistory:true,clean: phone&&prev==='accueil'}); return; } }
+  switchView('accueil',{skipHistory:true,clean:phone});
 }
 function switchView(name, opts){
   document.body.classList.toggle('map-clean', !!(opts&&opts.clean&&name==='accueil')); // v404 : bouton Carte = panneau masque, carte plein ecran (visages a droite conserves)
