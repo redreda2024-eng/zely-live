@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=462" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=463" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1912,6 +1912,7 @@ document.addEventListener('click',e=>{
   const app=$('#app'); if(!app||!app.classList.contains('map-full')) return;
   const active=document.querySelector('.view.active');
   if(!active||active.dataset.view==='accueil') return;
+  if(active.dataset.view==='historique') return; // v463 : toucher la carte garde la page Trajets ouverte
   if(document.querySelector('.modal:not(.hidden)')) return;
   if(e.target.closest('#panel')||e.target.closest('.modal')||e.target.closest('#quickMember')||e.target.closest('#memberSheet')||e.target.closest('#msgMenu')||e.target.closest('#mapPlusMenu')||e.target.closest('#toasts')||e.target.closest('#splash')) return;
   switchView('accueil');
@@ -3130,6 +3131,7 @@ $('#btnPlayHist').onclick=()=>{
 // Appui sur la carte (hors lecture) ou sur l'onglet Carte : efface les trajets affiches
 map.on('click',()=>{
   if(Date.now()-(state._histTipAt||0)<700) return; // consultation d'un point du trajet : ne pas quitter ni recentrer
+  if(currentViewName()==='historique') return; // v463 : toucher la carte ne ferme plus Trajets (seule la fleche retour le fait)
   if(state.histMode && !state.histPlaying && !state.pickingPlace && !state.pickingAddr){ exitHist(); }
 });
 $('#qaHistory').onclick=()=>switchView('historique');
