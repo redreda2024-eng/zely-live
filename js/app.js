@@ -577,7 +577,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=466" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=467" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4772,7 +4772,7 @@ function renderMembersView(){
     row.innerHTML=`
       <div class="fam-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</div>
       <div class="fam-main">
-        <div class="fam-name">${escHtml(m.fn||m.name)}</div>
+        <div class="fam-name">${escHtml(isYou ? 'Vous' : (m.fn||m.name))}</div>
         <div class="fam-sub">${escHtml(subTxt)}</div>
       </div>
       <div class="fam-side">

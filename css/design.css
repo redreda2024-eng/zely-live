@@ -2118,3 +2118,56 @@ html body #histZenExit.hist-zen-exit .ui-ic{width:22px!important;height:22px!imp
   }
   html body.hist-zen #app:has(#panel .view.active[data-view="historique"])::before{display:block!important}
 }
+
+/* ================= v467 : page Famille = liste compacte demandee (sans bouton +, avatars 52, textes gris, barre 34 px) + fleche retour active ================= */
+html body #btnAddMemberFromView#btnAddMemberFromView{display:none!important}
+html body #membersViewList .fam-row{padding:12px 16px!important;min-height:76px!important;gap:14px!important}
+html body #membersViewList .fam-av{
+  width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;flex:0 0 52px!important;
+  font-size:17px!important;box-shadow:0 0 0 2px #E7FCE3!important;
+}
+html body #membersViewList .fam-name{font-size:16px!important;font-weight:400!important;color:#111B21!important}
+html body #membersViewList .fam-sub{font-size:13px!important;font-weight:400!important;color:#5B6B6B!important}
+html body #membersViewList .fam-side{gap:4px!important;max-width:46%!important}
+html body #membersViewList .fam-dist{font-size:13px!important;font-weight:500!important;color:#3B4A4A!important}
+html body #membersViewList .fam-batt-txt{font-size:13px!important;font-weight:500!important;color:#3B4A4A!important}
+html body #membersViewList .fam-bar{width:34px!important;height:6px!important;border-radius:4px!important;background:#E6ECEA!important}
+html body #membersViewList .fam-bar i{background:#25D366!important}
+html body #app #panel#panel#panel .brandbar #btnHeaderSettings{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+}
+html body #app #panel#panel#panel .brandbar #btnFamilleClose{display:none!important}
+
+/* ================= v467 : telephone - ecran tactile plus facile a utiliser (zones tactiles 44 px, defilement fluide, pas de delai) ================= */
+@media (max-width:899px){
+  html body button,html body [role="button"],html body a,html body label.switch,html body select,html body input,html body textarea,
+  html body .fam-row,html body .member-card,html body .tl-trip,html body .hist-day,html body .menu-card{
+    touch-action:manipulation!important;-webkit-tap-highlight-color:rgba(0,128,105,.14)!important;
+  }
+  html body button,html body .fam-row,html body .member-card,html body .tl-trip,html body #bottomNav button,html body .menu-card{
+    -webkit-user-select:none!important;user-select:none!important;
+  }
+  html body #views,html body .modal-card,html body #settingsModal .zset-body,html body #panel{
+    -webkit-overflow-scrolling:touch!important;
+  }
+  /* fiche membre : boutons (i) et stylo plus grands et faciles a toucher */
+  html body #memberSheet .sheet-round-btn{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+  html body #memberSheet .sheet-round-btn .ui-ic{width:20px!important;height:20px!important}
+  html body #memberSheet .sheet-id{padding-right:56px!important}
+  /* interrupteurs Reglages : toute la hauteur de la ligne est tactile */
+  html body #settingsModal .zrow .zswitch,html body .switch{min-height:44px!important;align-items:center!important}
+  html body #settingsModal .zrow .zswitch{height:44px!important}
+  /* jours et trajets : lignes plus faciles a toucher */
+  html body .hist-day,html body #histDays button{min-height:48px!important;padding-top:6px!important;padding-bottom:6px!important}
+  html body .tl-trip{min-height:64px!important;padding-top:8px!important;padding-bottom:8px!important}
+  /* croix, retour, cloche, zoom : 44 px minimum */
+  html body .icon-btn,html body .geo-modal-x,html body .sheet-close,html body .me-close,html body .q-close,html body .zset-close,html body .htd-close{min-width:44px!important;min-height:44px!important}
+  html body #histTripDetail .htd-close{width:44px!important;height:44px!important;top:8px!important;right:8px!important}
+  html body #histTripDetail .htd-title{margin-right:54px!important}
+  html body #app .leaflet-control-zoom a,html body #mapwrap .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:26px!important}
+  /* fiche rapide */
+  html body #quickMember .q-actions button{min-height:48px!important}
+  /* champs et boutons principaux : 48 px de haut */
+  html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body select,html body textarea{min-height:48px!important;font-size:16px!important}
+  html body .primary-btn,html body .ghost-btn,html body .save-btn{min-height:48px!important}
+}
