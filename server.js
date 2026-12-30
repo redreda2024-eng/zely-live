@@ -653,6 +653,10 @@ async function handleApi(req,res,url){
     if(req.method==='POST' && route==='/api/auth/logout'){
       const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
       if(token) delete DB.tokens[crypto.createHash('sha256').update(token).digest('hex')];
+      // v502 : une deconnexion revoque toutes les sessions du compte (plus aucun onglet ne peut reinscrire le push)
+      if(me && DB.tokens){
+        Object.keys(DB.tokens).forEach(k=>{ const v=DB.tokens[k]; const aid=(v&&typeof v==='object')?v.a:v; if(aid===me.id) delete DB.tokens[k]; });
+      }
       // v497/v498 : plus aucun push apres deconnexion ; l'endpoint de CE navigateur est retire de tous les comptes
       try{
         const b=await readBody(req); const endpoint=String((b&&b.endpoint)||'');
