@@ -656,7 +656,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=515" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=516" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4651,9 +4651,9 @@ async function showWelcome(){ if(typeof window._showWelcome==='function') return
 let parentAuthMode='signup';
 let signupStep=1, signupLang='fr';
 const SIGNUP_I18N={
-  fr:{s1:'Votre compte Parent',h1:'Commençons par votre identité.',s2:'Sécurisez votre compte',h2:'Un mot de passe et votre date d’anniversaire.',s3:'Dernière étape',h3:'Ajoutez une photo pour que vos proches vous reconnaissent.',steps:'Étape X sur 3',next:'Continuer',create:'Créer mon compte',pwd:'✓ 6 caractères minimum',req:'Les champs sans « facultatif » sont obligatoires.'},
-  en:{s1:'Your Parent account',h1:'Let’s start with your identity.',s2:'Secure your account',h2:'A password and your birthday.',s3:'Last step',h3:'Add a photo so your loved ones recognize you.',steps:'Step X of 3',next:'Continue',create:'Create my account',pwd:'✓ 6 characters minimum',req:'Fields without “optional” are required.'},
-  ar:{s1:'حسابك كولي',h1:'لنبدأ بهويتك.',s2:'أمّن حسابك',h2:'كلمة مرور وتاريخ ميلادك.',s3:'الخطوة الأخيرة',h3:'أضف صورة ليتعرف عليك أقاربك.',steps:'الخطوة X من 3',next:'متابعة',create:'إنشاء حسابي',pwd:'✓ 6 أحرف على الأقل',req:'الحقول بدون «اختياري» إلزامية.'}
+  fr:{s1:'Votre compte Parent',h1:'Commençons par votre identité.',s2:'Sécurisez votre compte',h2:'Un mot de passe et votre date d’anniversaire.',s3:'Confirmation',h3:'Vérifiez vos informations puis créez votre compte.',steps:'Étape X sur 3',next:'Continuer',create:'Créer mon compte',pwd:'✓ 6 caractères minimum',req:'Les champs sans « facultatif » sont obligatoires.'},
+  en:{s1:'Your Parent account',h1:'Let’s start with your identity.',s2:'Secure your account',h2:'A password and your birthday.',s3:'Confirmation',h3:'Check your information and create your account.',steps:'Step X of 3',next:'Continue',create:'Create my account',pwd:'✓ 6 characters minimum',req:'Fields without “optional” are required.'},
+  ar:{s1:'حسابك كولي',h1:'لنبدأ بهويتك.',s2:'أمّن حسابك',h2:'كلمة مرور وتاريخ ميلادك.',s3:'التأكيد',h3:'تحقق من معلوماتك ثم أنشئ حسابك.',steps:'الخطوة X من 3',next:'متابعة',create:'إنشاء حسابي',pwd:'✓ 6 أحرف على الأقل',req:'الحقول بدون «اختياري» إلزامية.'}
 };
 function phoneWithDial(dialId, inputId){
   const dial=($('#'+dialId)||{}).value||'212';
@@ -4680,6 +4680,18 @@ function showSignupStep(n){
   const ph=$('#signupPwdHint'); if(ph) ph.textContent=L.pwd;
   const rn=$('#signupRequiredNote'); if(rn) rn.textContent=L.req;
   const bb=$('#parentBackBtn'); if(bb) bb.style.display=parentAuthMode==='login'?'none':'inline-flex';
+  if(signupStep===3){ fillSignupSummary(); }
+}
+function fillSignupSummary(){
+  try{
+    const prenom=($('#acctPrenom')?.value||'').trim(), nom=($('#acctNom')?.value||'').trim();
+    const sn=$('#signupSumName'); if(sn) sn.textContent=[prenom,nom].filter(Boolean).join(' ')||'—';
+    const dial=($('#acctDial')?.value||'212'); const num=($('#parentPhone')?.value||'').replace(/\D/g,'').replace(/^0/,'');
+    const sp=$('#signupSumPhone'); if(sp) sp.textContent=num?('+'+dial+' '+num):'—';
+    const d=($('#acctBirthDay')?.value||''), ms=$('#acctBirthMonth'); const m=ms?ms.value:'';
+    const mName=(ms&&ms.selectedOptions&&ms.selectedOptions[0])?ms.selectedOptions[0].textContent:'';
+    const sb=$('#signupSumBirth'); if(sb) sb.textContent=(d&&m)?(d+' '+mName):'—';
+  }catch(e){}
 }
 function signupValidateStep(){
   if(signupStep===1){
@@ -4941,6 +4953,7 @@ $('#parentBackBtn').onclick=()=>{
   const b2=$('#signupNext2'); if(b2) b2.onclick=()=>{ if(signupValidateStep()) showSignupStep(3); };
   const bk2=$('#signupBack2'); if(bk2) bk2.onclick=()=>showSignupStep(1);
   const bk3=$('#signupBack3'); if(bk3) bk3.onclick=()=>showSignupStep(2);
+  $$('.signup-edit').forEach(b=>b.onclick=()=>showSignupStep(+b.dataset.editStep||1));
   const lb=$('#signupLangBtn'); if(lb) lb.onclick=()=>{ const order=['fr','en','ar']; signupLang=order[(order.indexOf(signupLang)+1)%order.length]; const lc=$('#signupLangCode'); if(lc) lc.textContent=signupLang.toUpperCase(); lb.setAttribute('aria-label','Choisir la langue ('+signupLang.toUpperCase()+')'); showSignupStep(signupStep); };
 })();
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>{
