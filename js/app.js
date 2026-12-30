@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=538" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=539" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1176,6 +1176,29 @@ function renderDrivers(){
 }
 
 /* ---------------- Fiche membre ---------------- */
+function memberTodaySteps(m){
+  if(!m||!m.pos) return null;
+  const dayKey=histDayKey(new Date());
+  const hist=Array.isArray(m.history)?m.history:[];
+  const seen=new Set();
+  const pts=hist.filter(h=>{
+    const d=new Date(h.t); if(histDayKey(d)!==dayKey) return false;
+    const t=d.getTime(); if(seen.has(t)) return false; seen.add(t); return true;
+  }).sort((a,b)=>new Date(a.t).getTime()-new Date(b.t).getTime());
+  let walk=0;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1], b=pts[i];
+    const d=haversine(a,b);
+    const dt=(new Date(b.t).getTime()-new Date(a.t).getTime())/1000;
+    if(dt<=0) continue;
+    if(d>300 && d/dt>70) continue;
+    if(d>=200) continue;
+    const v=d/dt;
+    if(v>=0.3 && v<=3) walk+=d;
+  }
+  const stride=(m.age!=null&&m.age<12)?0.5:0.75;
+  return Math.round(walk/stride);
+}
 function selectMember(id, fly=false){
   state.selected=id; state.focusId=id;
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
@@ -1269,12 +1292,13 @@ function updateSheet(){
     avBatt.title=na?'Niveau de batterie inconnu':('Batterie : '+m.battery+'%'+(m.batteryAt?' · mise à jour '+new Date(m.batteryAt).toLocaleString('fr-FR'):''));
   }
   const you=MEMBERS[0];
-  if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='-'; $('#sheetEta').textContent='-'; $('#sheetSpeed').textContent='-'; }
+  const stepsEl=$('#sheetSteps');
+  if(m.posUnknown||!m.pos){ $('#sheetDist').textContent='-'; $('#sheetEta').textContent='-'; if(stepsEl) stepsEl.textContent='-'; }
   else{
     const d=displayDist(m,you);
     $('#sheetDist').textContent=d==null?'-':fmtDist(d);
     $('#sheetEta').textContent=sheetStillText(m);
-    $('#sheetSpeed').textContent=Math.round(m.speed||0)+' km/h';
+    if(stepsEl){ const st=memberTodaySteps(m); stepsEl.textContent=(st==null?'-':st.toLocaleString('fr-FR')+' pas'); }
   }
 }
 
@@ -1295,7 +1319,7 @@ function quickSelectMember(id){
   const bar=q.querySelector('.q-timer');
   if(bar){ bar.style.animation='none'; void bar.offsetWidth; bar.style.animation=''; }
   if(quickTimer) clearTimeout(quickTimer);
-  quickTimer=setTimeout(hideQuickMember,10000);
+  quickTimer=setTimeout(hideQuickMember,5000);
   if(!m.pos){ toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
   // v438 : la carte est affichee a droite (ou en bas sur telephone) sans recouvrir le membre
   try{
@@ -1655,19 +1679,24 @@ function renderHistOverlays(){
       ? p.t.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
       : dayLabel+' · '+hr.start+' h – '+hr.end+' h');
   const todayPts=pts;
-  let dist=0, walkDist=0;
+  let dist=0, walkDist=0, speedDist=0, speedTime=0, vmax=0;
   for(let i=1;i<todayPts.length;i++){
     const dSeg=haversine(todayPts[i-1],todayPts[i]);
     const t0=new Date(todayPts[i-1].t).getTime(), t1=new Date(todayPts[i].t).getTime();
     const dt=(t1-t0)/1000;
     if(isJump(todayPts[i-1],todayPts[i])) continue; // saut ignore : distance et pas stables
     dist+=dSeg;
-    if(dt>0 && dSeg<200){ const v=dSeg/dt; if(v>=0.3&&v<=3) walkDist+=dSeg; }
+    if(dt>0 && dSeg<200){
+      const v=dSeg/dt;
+      if(v>=0.3&&v<=3) walkDist+=dSeg;
+      if(v>=0.3 && v*3.6<220){ speedDist+=dSeg; speedTime+=dt; if(v*3.6>vmax) vmax=v*3.6; }
+    }
   }
   const stride=(m.age!=null&&m.age<12)?0.5:0.75;
   const steps=Math.round(walkDist/stride);
   const kcal=Math.round((walkDist/1000)*68);
-  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>${dayKey===histDayKey(new Date())?'aujourd’hui':dayLabel.toLowerCase()}</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
+  const vavg=speedTime>0?(speedDist/speedTime*3.6):0;
+  $('#histStats').innerHTML=`<div><b>${fmtDist(dist)}</b><span>${dayKey===histDayKey(new Date())?'aujourd’hui':dayLabel.toLowerCase()}</span></div><div><b>${steps.toLocaleString('fr-FR')} pas</b><span>~${kcal} kcal estimées</span></div><div><b>${vavg?Math.round(vavg)+' km/h':'—'}</b><span>${vmax?'vitesse · max '+Math.round(vmax)+' km/h':'vitesse'}</span></div><div><b>${battTxt(m)}</b><span>batterie</span></div>`;
   // Trajets de la journee, limites au jour choisi et aux heures selectionnees
   const tl=$('#histTimeline');
   const hourShown=hr.end;
