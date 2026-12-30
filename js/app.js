@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=479" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=480" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1189,11 +1189,11 @@ function sheetStillText(m){
   const spd=+m.speed||0;
   const hist=Array.isArray(m.history)?m.history:[];
   if(spd>=5) return 'En déplacement';
-  // v478 : sur un lieu enregistre, la duree vient de l'historique serveur (7 jours) :
+  // v478/v480 : sur un lieu enregistre, la duree vient de l'historique serveur (7 jours) :
   // elle reste juste meme si l'application vient d'etre ouverte (ex. Maison depuis hier).
-  const atPlace=memberSnapPlace(m);
+  // Le serveur ne renseigne placeSince que si la position actuelle est bien sur le lieu.
   const psince=+m.placeSince;
-  if(atPlace && Number.isFinite(psince) && psince>0 && psince<=now+60000){
+  if(Number.isFinite(psince) && psince>0 && psince<=now+60000){
     return fmtDwellMins(Math.max(0,Math.floor((now-psince)/60000)));
   }
   for(let i=hist.length-1;i>=0;i--){

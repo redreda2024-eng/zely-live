@@ -2271,3 +2271,23 @@ html body #memberSheet .sheet-avatar.is-online{
 html body #memberSheet .sheet-online-dot{
   position:absolute!important;top:-3px!important;right:-3px!important;z-index:8!important;
 }
+
+/* ================= v480 : barre de progression sous le logo au demarrage (style WhatsApp) ================= */
+html body #splash{ row-gap:26px!important; }
+html body #splash .splash-bar{
+  display:block!important; position:relative!important;
+  width:min(230px,64vw)!important; height:4px!important;
+  border-radius:99px!important; background:rgba(255,255,255,.28)!important;
+  overflow:hidden!important; pointer-events:none!important;
+  box-shadow:0 1px 6px rgba(0,0,0,.20)!important;
+}
+html body #splash .splash-bar i{
+  display:block!important; height:100%!important; width:42%!important;
+  border-radius:99px!important; background:#FFFFFF!important;
+  box-shadow:0 0 8px rgba(255,255,255,.55)!important;
+  animation:splashBar 1.2s cubic-bezier(.45,.05,.55,.95) infinite!important;
+}
+@media (max-width:640px){
+  html body #splash{ row-gap:22px!important; }
+  html body #splash .splash-bar{ width:min(200px,64vw)!important; height:4px!important; }
+}
