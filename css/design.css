@@ -3391,3 +3391,8 @@ html body #authGate#authGate.signup-mode .signup-edit:hover{background:#E1F4EC!i
 html body #authGate#authGate.signup-mode #signupStep3 .photo-row{margin-top:2px!important}
 html body #authGate#authGate.signup-mode #signupStep3 .auth-section-title{margin:4px 0 6px!important}
 html body #authGate#authGate.signup-mode #signupStep3 #btnParentSendOtp{margin-top:2px!important}
+
+/* v517 : masquer le recapitulatif inscription sur la page Connexion */
+html body #authGate#authGate:not(.signup-mode) .signup-summary{display:none!important}
+html body #authGate#authGate:not(.signup-mode) #signupStep3 .pwd-wrap,
+html body #authGate#authGate:not(.signup-mode) #signupStep3 .signup-summary{display:none!important}
