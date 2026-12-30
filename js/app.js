@@ -631,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=490" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=492" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2130,8 +2130,9 @@ $('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(
 /* ---------------- Modals ---------------- */
 function openModal(id){ $('#'+id).classList.remove('hidden'); }
 function closeModal(id){ $('#'+id).classList.add('hidden'); }
-$$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else closeModal(b.dataset.close); });
-$$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else m.classList.add('hidden'); } }));
+$$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else if(b.dataset.close==='navConfirmModal') cancelNavConfirm(); else closeModal(b.dataset.close); });
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else { if(m.id==='navConfirmModal') _pendingNav=null; m.classList.add('hidden'); } } }));
+(()=>{ const ok=$('#navConfirmOk'); if(ok) ok.onclick=confirmNavConfirm; })();
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnHeaderSettings').onclick=()=>{ goBackToPreviousMenu(); }; // v398 : bouton du haut = retour au menu precedent (pas quitter vers la carte)
 $('#btnFamilleClose').onclick=()=>{ switchView('accueil',{clean:true}); }; // v418 : croix de fermeture de la page Famille
@@ -3161,19 +3162,36 @@ async function startRouteTo(to, destName, nearLabel){
     }catch(e){}
   }
 }
+let _pendingNav=null;
+function askNavConfirm(to, destName, nearLabel){
+  _pendingNav={to,destName,nearLabel};
+  const txt=$('#navConfirmText');
+  if(txt) txt.textContent='Voulez-vous commencer la navigation vers '+destName+' ?';
+  openModal('navConfirmModal');
+  try{ const ok=$('#navConfirmOk'); if(ok) ok.focus(); }catch(e){}
+}
+function cancelNavConfirm(){
+  _pendingNav=null;
+  closeModal('navConfirmModal');
+}
+function confirmNavConfirm(){
+  const p=_pendingNav; _pendingNav=null;
+  closeModal('navConfirmModal');
+  if(p) startRouteTo(p.to,p.destName,p.nearLabel);
+}
 async function showRouteTo(m){
   const you=MEMBERS[0];
   if(!m||!you||!you.pos) return;
   if(m.posUnknown||!m.pos){ toast('Position inconnue', m.fn+' n’a encore envoyé aucune position.'); return; }
   const name=m.fn||m.name||'destination';
-  return startRouteTo({lat:m.pos.lat,lng:m.pos.lng}, name, name);
+  askNavConfirm({lat:m.pos.lat,lng:m.pos.lng}, name, name);
 }
 async function showRouteToPlace(p){
   if(!p||typeof p.lat!=='number'||typeof p.lng!=='number'){ toast('Lieu introuvable','Ce lieu n’a pas de position enregistrée.'); return; }
   try{ closeModal('placeMembersModal'); }catch(e){}
   showOnlyMap();
   const name=p.name||'ce lieu';
-  return startRouteTo({lat:p.lat,lng:p.lng}, name, name);
+  askNavConfirm({lat:p.lat,lng:p.lng}, name, name);
 }
 function stopNavigation(){
   const ns=navState; navState=null;

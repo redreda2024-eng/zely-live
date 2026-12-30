@@ -2585,3 +2585,25 @@ html body:not(.nav-on) #app #mapwrap #btnHeaderBell#btnHeaderBell{top:8px!import
     top:calc(env(safe-area-inset-top,0px) + 8px)!important;right:10px!important;
   }
 }
+
+
+/* ================= v491 : telephone - zoom + Ma position colles en bas a droite au-dessus de la barre, sans chevauchement ================= */
+@media (max-width:899px){
+  html body.map-clean #app .leaflet-bottom.leaflet-right{bottom:8px!important}
+  html body #app #avatarRail#avatarRail #btnLocateMe.rail-locate{
+    right:11px!important;bottom:calc(176px + env(safe-area-inset-bottom,0px))!important;
+    width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+    border-radius:13px!important;
+  }
+}
+
+
+/* ================= v492 : fenetre de confirmation du trajet avant de demarrer la navigation ================= */
+html body #navConfirmModal#navConfirmModal#navConfirmModal .modal-card.modal-card.modal-card.modal-card{border-radius:0!important}
+html body #navConfirmModal .modal-card{padding:18px 18px 0!important;max-width:440px!important;display:flex!important;flex-direction:column!important}
+html body #navConfirmModal h3{margin:0 46px 6px 0!important;font-size:20px!important;font-weight:700!important;line-height:1.2!important;color:#111B21!important}
+html body #navConfirmModal .hint{margin:0 0 12px!important;font-size:13.5px!important;line-height:1.45!important;color:#667781!important}
+html body #navConfirmModal .nav-confirm-actions{display:flex!important;gap:9px!important;margin:0!important;padding:8px 0 calc(14px + env(safe-area-inset-bottom,0px))!important;width:100%!important}
+html body #navConfirmModal .nav-confirm-actions button{flex:1 1 0!important;min-height:48px!important;height:48px!important;padding:0 10px!important;font-size:14px!important;font-weight:600!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+html body #navConfirmModal #navConfirmOk{background:#008069!important;color:#FFFFFF!important;border:0!important;box-shadow:0 3px 9px rgba(0,128,105,.22)!important}
+html body #navConfirmModal #navConfirmCancel{background:#FFFFFF!important;color:#008069!important;border:1.5px solid #CFE6DC!important}
