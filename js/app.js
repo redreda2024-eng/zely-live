@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=535" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=534" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4656,9 +4656,9 @@ async function showWelcome(){ if(typeof window._showWelcome==='function') return
 let parentAuthMode='signup';
 let signupStep=1, signupLang='fr';
 const SIGNUP_I18N={
-  fr:{s1:'Votre compte Parent',h1:'Commençons par votre identité.',s2:'Sécurisez votre compte',h2:'Un mot de passe et votre date d’anniversaire.',s3:'Confirmation',h3:'Vérifiez vos informations puis créez votre compte.',steps:'Étape X sur 3',names:['Identité','Sécurité','Confirmation'],next:'Continuer',create:'Créer mon compte',pwd:'✓ 6 caractères minimum',req:'Les champs sans « facultatif » sont obligatoires.'},
-  en:{s1:'Your Parent account',h1:'Let’s start with your identity.',s2:'Secure your account',h2:'A password and your birthday.',s3:'Confirmation',h3:'Check your information and create your account.',steps:'Step X of 3',names:['Identity','Security','Confirmation'],next:'Continue',create:'Create my account',pwd:'✓ 6 characters minimum',req:'Fields without “optional” are required.'},
-  ar:{s1:'حسابك كولي',h1:'لنبدأ بهويتك.',s2:'أمّن حسابك',h2:'كلمة مرور وتاريخ ميلادك.',s3:'التأكيد',h3:'تحقق من معلوماتك ثم أنشئ حسابك.',steps:'الخطوة X من 3',names:['الهوية','الأمان','التأكيد'],next:'متابعة',create:'إنشاء حسابي',pwd:'✓ 6 أحرف على الأقل',req:'الحقول بدون «اختياري» إلزامية.'}
+  fr:{s1:'Votre compte Parent',h1:'Commençons par votre identité.',s2:'Sécurisez votre compte',h2:'Un mot de passe et votre date d’anniversaire.',s3:'Confirmation',h3:'Vérifiez vos informations puis créez votre compte.',steps:'Étape X sur 3',next:'Continuer',create:'Créer mon compte',pwd:'✓ 6 caractères minimum',req:'Les champs sans « facultatif » sont obligatoires.'},
+  en:{s1:'Your Parent account',h1:'Let’s start with your identity.',s2:'Secure your account',h2:'A password and your birthday.',s3:'Confirmation',h3:'Check your information and create your account.',steps:'Step X of 3',next:'Continue',create:'Create my account',pwd:'✓ 6 characters minimum',req:'Fields without “optional” are required.'},
+  ar:{s1:'حسابك كولي',h1:'لنبدأ بهويتك.',s2:'أمّن حسابك',h2:'كلمة مرور وتاريخ ميلادك.',s3:'التأكيد',h3:'تحقق من معلوماتك ثم أنشئ حسابك.',steps:'الخطوة X من 3',next:'متابعة',create:'إنشاء حسابي',pwd:'✓ 6 أحرف على الأقل',req:'الحقول بدون «اختياري» إلزامية.'}
 };
 function phoneWithDial(dialId, inputId){
   const dial=($('#'+dialId)||{}).value||'212';
@@ -4676,7 +4676,7 @@ function showSignupStep(n){
   [1,2,3].forEach(i=>{ const el=$('#signupStep'+i); if(el) el.classList.toggle('hidden', i!==signupStep); });
   const segs=document.querySelectorAll('#authStepParentPhone .signup-progress span');
   segs.forEach((s,i)=>s.classList.toggle('on', i<signupStep));
-  const lab=$('#signupStepLabel'); if(lab){ const nm=(L.names&&L.names[signupStep-1])||''; lab.textContent=(L.steps.replace('X', signupStep)+(nm?' · '+nm:'')); }
+  const lab=$('#signupStepLabel'); if(lab) lab.textContent=L.steps.replace('X', signupStep);
   const t=$('#parentFormTitle');
   if(t){ const title=signupStep===1?L.s1:(signupStep===2?L.s2:L.s3); t.textContent=title; }
   const hint=$('#parentFormHint'); if(hint) hint.textContent=signupStep===1?L.h1:(signupStep===2?L.h2:L.h3);
@@ -4800,7 +4800,6 @@ function forgotStep(n){
   if(s1) s1.classList.toggle('hidden',n!==1);
   if(s2) s2.classList.toggle('hidden',n!==2);
   if(s3) s3.classList.toggle('hidden',n!==3);
-  $$('#forgotProgress span').forEach((el,i)=>el.classList.toggle('on',i===n-1));
   forgotErr('#forgotError',''); forgotErr('#forgotError2',''); forgotErr('#forgotError3','');
 }
 function stopForgotPoll(){ if(_forgotPoll){ clearInterval(_forgotPoll); _forgotPoll=null; } }
@@ -4811,7 +4810,6 @@ $('#btnForgotPwd').onclick=()=>{
   if(np) np.value=''; if(np2) np2.value='';
   stopForgotPoll(); _forgotReqId=null;
   forgotStep(1);
-  setTimeout(()=>{ const fi=$('#forgotPhone'); if(fi) fi.focus(); },140);
   openModal('forgotModal');
   setTimeout(()=>{ if(fp) fp.focus(); },80);
 };
@@ -4913,7 +4911,6 @@ async function submitParentAuth(){
   let fix=null;
   try{ fix=await askLocationPermission(12000); }catch(e){}
   btn.innerHTML=oldTxt;
-  try{ btn.textContent=parentAuthMode==='login'?'Connexion…':'Création du compte…'; }catch(e){}
   try{
     let r;
     if(parentAuthMode==='login'){
@@ -6509,6 +6506,3 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   try{ const mo=new MutationObserver(()=>{ if(!modal.classList.contains('hidden')){ refresh(); showPage('home'); } }); mo.observe(modal,{attributes:true,attributeFilter:['class']}); }catch(e){}
   refresh();
 })();
-
-/* v535 : Echap ferme la fenetre Mot de passe oublie */
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const fm=document.getElementById('forgotModal'); if(fm && !fm.classList.contains('hidden')){ try{ closeModal('forgotModal'); }catch(_){} } } });
