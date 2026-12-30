@@ -406,7 +406,7 @@ async function handleApi(req,res,url){
       const circleId=uid('circle');
       const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
         prenom:String(b.prenom).trim(), nom:String(b.nom||'').trim(), photo:b.photo||null, device:b.device||parseUA(req.headers['user-agent']),
-        address:b.address||null, role:'parent', circleId, relation:'Vous',
+        address:b.address||null, birthDay:(b.birthDay!=null&&Number.isFinite(+b.birthDay))?Math.max(1,Math.min(31,Math.round(+b.birthDay))):null, birthMonth:(b.birthMonth!=null&&Number.isFinite(+b.birthMonth))?Math.max(1,Math.min(12,Math.round(+b.birthMonth))):null, role:'parent', circleId, relation:'Vous',
         age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now(),
         geoConsent:(b.geoConsent&&typeof b.geoConsent==='object')?{country:String(b.geoConsent.country||'XX').slice(0,4),law:String(b.geoConsent.law||'').slice(0,200),acceptedAt:Date.now(),version:'v1'}:null };
       DB.circles[circleId]={ id:circleId, name:'Famille '+(account.nom||account.prenom), ownerId:account.id };

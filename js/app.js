@@ -554,6 +554,14 @@ function updateSysNotifStatus(){
     }).catch(()=>{});
   }
 }
+async function setLoggedOutPushFlag(on){
+  try{
+    const c=await caches.open('zely-session');
+    const key=new URL('/__zely_logged_out__', location.origin).href;
+    if(on) await c.put(key, new Response('1'));
+    else await c.delete(key);
+  }catch(e){}
+}
 let _msgBannerTimer=null, _msgBannerData=null;
 function showMsgBanner(name,text,key){
   const el=$('#msgBanner'); if(!el) return;
@@ -589,6 +597,7 @@ if('serviceWorker' in navigator){
     const d=e.data;
     if(d&&d.type==='PUSH_RESUBSCRIBE'){ try{ subscribePush(); }catch(_){} return; }
     if(!d||d.type!=='sw-push') return;
+    if(!authToken) return; // v499 : deconnecte = aucune banniere/toast/son
     if(d.ts && (Date.now()-Number(d.ts))>5*60*1000) return; // push ancien recu en retard : ignore
     if(d.ts && Number(d.ts)<APP_BOOT_AT) return; // v387 definitif : tout push envoye AVANT l'ouverture de cette page est ignore (pas de rejeu a chaque ouverture)
     try{ loadMessagesServer(lastMsgT||0,lastMsgUpd||0); }catch(e){} // v494 : toujours charger le message recu
@@ -631,7 +640,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=498" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=500" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4222,6 +4231,7 @@ function resubPushIfNeeded(){
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) resubPushIfNeeded(); });
 window.addEventListener('focus',resubPushIfNeeded);
 function enterRealApp(message){
+  setLoggedOutPushFlag(false);
   $('#authGate').classList.add('hidden');
   updateAccountInfo(); updateMeIdentity();
   startRealSync();
@@ -4298,12 +4308,14 @@ function hideSplash(){
 }
 let _logoutPushClean=false;
 async function clearPushWhenLoggedOut(){
-  if(authToken||_logoutPushClean) return; _logoutPushClean=true;
+  if(authToken) return;
+  await setLoggedOutPushFlag(true);
   try{
     if('serviceWorker' in navigator){
       const reg=await navigator.serviceWorker.ready;
       try{ const sub=await reg.pushManager.getSubscription(); if(sub){ try{ await sub.unsubscribe(); }catch(e){} } }catch(e){}
       try{ const list=await reg.getNotifications(); (list||[]).forEach(n=>{ try{ n.close(); }catch(e){} }); }catch(e){}
+      try{ reg.active&&reg.active.postMessage({type:'LOGGED_OUT'}); }catch(e){}
     }
   }catch(e){}
   window._pushSubscribed=false;
@@ -4339,6 +4351,7 @@ async function logout(){
   selfLoggedOut=true; selfNetDown=false;
   const oldToken=authToken;
   const waitMax=(p,ms)=>Promise.race([p, new Promise(r=>setTimeout(r,ms))]);
+  try{ await waitMax(setLoggedOutPushFlag(true), 400); }catch(e){}
   try{ stopRealSync(); }catch(e){}
   try{ if(typeof clearRoute==='function') clearRoute(); }catch(e){}
   // v497 : couper les notifications push tout de suite (serveur + navigateur + notifications affichees)
@@ -4590,15 +4603,22 @@ let parentAuthMode='signup';
 function setParentAuthMode(mode){
   parentAuthMode=mode;
   const login=mode==='login';
-  ['acctPhotoRow','acctNameRow','acctAddrBox','acct18Row','acctGeoConsentRow'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
+  const ag=$('#authGate'); if(ag) ag.classList.toggle('signup-mode',!login);
+  ['acctPhotoRow','acctNameRow','acctBirthRow','acctAddrBox','acct18Row','acctGeoConsentRow'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
   const btn=$('#btnParentSendOtp');
-  if(btn) btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>'+(login?'Se connecter':'Créer mon compte')+'</span>';
+  if(btn) btn.innerHTML=login
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>Se connecter</span>'
+    : '<span>Créer mon compte</span>';
   const sep=$('#authSep'); if(sep) sep.style.display=login?'flex':'none';
   const tog=$('#toggleParentLogin');
-  if(tog) tog.innerHTML=login?'Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — Se connecter';
+  if(tog) tog.innerHTML=login?'Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — <b>Se connecter</b>';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
-  const t=$('#parentFormTitle'); if(t) t.textContent=login?'Connexion':'Créer mon compte Parent';
+  const t=$('#parentFormTitle'); if(t) t.innerHTML=login?'Connexion':'Créer mon compte <span class="auth-title-green">Parent</span>';
   const fp=$('#btnForgotPwd'); if(fp) fp.style.display=login?'':'none';
+  const pp=$('#parentPhone'); if(pp) pp.placeholder=login?'Ex. 06 12 34 56 78':'06 XX XX XX XX';
+  const pw=$('#acctPassword'); if(pw) pw.placeholder=login?'6 caractères minimum':'••••••••';
+  const pr=$('#acctPrenom'); if(pr) pr.placeholder='Votre prénom';
+  const nm=$('#acctNom'); if(nm) nm.placeholder='Votre nom';
   const bb=$('#parentBackBtn'); if(bb){ bb.classList.toggle('hidden',login); bb.style.display=login?'none':''; } // pas de « Retour » sur la page de connexion (1re page)
 }
 /* Mot de passe oublie : code provisoire partage via WhatsApp de l'utilisateur (wa.me, gratuit) */
@@ -4701,6 +4721,12 @@ async function submitParentAuth(){
   if(!phoneValid(phone)){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return; }
   if(password.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return; }
   if(parentAuthMode!=='login'){
+    const prenomV=$('#acctPrenom').value.trim();
+    if(!prenomV){ authError('#parentError','Le prénom est requis.'); $('#acctPrenom').focus(); return; }
+    const bdVal=$('#acctBirthDay')?$('#acctBirthDay').value.trim():'', bmVal=$('#acctBirthMonth')?$('#acctBirthMonth').value.trim():'';
+    if(!/^\d{1,2}$/.test(bdVal)||+bdVal<1||+bdVal>31){ authError('#parentError','Jour de naissance invalide (1 à 31).'); const el=$('#acctBirthDay'); if(el) el.focus(); return; }
+    if(!/^\d{1,2}$/.test(bmVal)||+bmVal<1||+bmVal>12){ authError('#parentError','Mois de naissance invalide (1 à 12).'); const el=$('#acctBirthMonth'); if(el) el.focus(); return; }
+    if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
     // Fenetre de consentement au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('acct',phone);
     if(!okConsent){ authError('#parentError','Consentement de géolocalisation requis pour créer votre compte.'); return; }
@@ -4746,11 +4772,14 @@ async function submitParentAuth(){
         updateAcctAddrSelected();
         address=resolvedAccountAddress();
       }
-      if(!address){ authError('#parentError', acctAddrMode()==='manuelle' ? 'Votre adresse est requise : saisissez-la.' : 'Votre adresse est requise : détectez votre position ou choisissez-la sur la carte.'); return; }
       if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
-      let addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
-      if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
-      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,adult18:true,geoConsent:currentGeoConsentPayload('acct',phone),device:deviceInfo()});
+      let addrObj=null;
+      if(address){
+        addrObj={text:address.text,lat:address.lat!=null?address.lat:null,lng:address.lng!=null?address.lng:null};
+        if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
+      }
+      const birthDay=+$('#acctBirthDay').value, birthMonth=+$('#acctBirthMonth').value;
+      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,birthDay,birthMonth,adult18:true,geoConsent:currentGeoConsentPayload('acct',phone),device:deviceInfo()});
       try{ localStorage.removeItem(LS_ACCOUNT_DRAFT); }catch(e){}
       try{ localStorage.removeItem(LS_OTP); }catch(e){}
     }
@@ -4865,6 +4894,7 @@ $$('input[type=password]').forEach(inp=>{
   inp.addEventListener('blur',()=>{ hidePeek(); inp._prevLen=inp.value.length; });
 });
 $('#btnLogout').onclick=logout;
+const _btnStopPushDevice=$('#btnStopPushDevice'); if(_btnStopPushDevice) _btnStopPushDevice.onclick=async()=>{ try{ await clearPushWhenLoggedOut(); toast('Notifications arrêtées','Cet appareil ne recevra plus de notifications.'); }catch(e){} };
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
 
 /* ----- Membre : numéro + code provisoire (2 h) ----- */

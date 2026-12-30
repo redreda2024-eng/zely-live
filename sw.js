@@ -1,9 +1,9 @@
-/* Zely Live — Service Worker v363 (v498) : demarrage rapide.
+/* Zely Live — Service Worker v365 (v500) : demarrage rapide.
    - Fichiers versionnes (?v=NNN) : cache d'abord (immuables, jamais re-tous les jours telecharges).
    - Page (index) : reseau prioritaire (mise a jour immediate), cache en secours si reseau lent ou absent.
    - verification de mise a jour (/index.html?update-check=) : toujours le reseau frais, jamais le cache.
    - La detection de nouvelle version reste faite par l'app (zelyCheckUpdate), qui force alors le rechargement. */
-const ZELY_CACHE='zely-cache-v498';
+const ZELY_CACHE='zely-cache-v500';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{ const keys=await caches.keys(); await Promise.all(keys.filter(k=>k!==ZELY_CACHE).map(k=>caches.delete(k))); }catch(err){}
@@ -103,6 +103,11 @@ self.addEventListener('notificationclick',e=>{
     actions:isMsg?[{action:'reply',title:'Répondre'},{action:'dismiss',title:'Fermer'}]:[]
   };
   e.waitUntil((async()=>{
+    // v499 : si l'utilisateur est deconnecte sur ce navigateur, aucun push ne doit s'afficher
+    try{
+      const _sc=await caches.open('zely-session');
+      if(await _sc.match(new URL('/__zely_logged_out__', self.location.origin).href)) return;
+    }catch(_){}
     // Push perime (recu en retard a l'ouverture de l'app) : on l'ignore completement.
     if(data.ts && (Date.now()-Number(data.ts))>5*60*1000) return;
     // v387 : anti-rejeu — le meme tag dans la meme minute n'est traite qu'une seule fois
