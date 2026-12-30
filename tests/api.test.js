@@ -479,6 +479,19 @@ test('messages : clientId persiste (anti-doublon envoi/reception)', async () => 
   assert.equal(saved.clientId, 'c-test-1234');
 });
 
+test('deconnexion supprime les abonnements push du compte (v497)', async () => {
+  const su = await api('POST', '/api/auth/signup', { phone: '0677777777', password: 'abc12345', prenom: 'Push', nom: 'Logout', adult18: true });
+  assert.equal(su.status, 201);
+  const tok = su.body.token, id = su.body.account.id;
+  const sub = await api('POST', '/api/push/subscribe', { endpoint: 'https://push.example.test/logout-test', keys: { p256dh: 'x', auth: 'y' } }, tok);
+  assert.equal(sub.status, 200);
+  const lo = await api('POST', '/api/auth/logout', {}, tok);
+  assert.equal(lo.status, 200);
+  await wait(250);
+  const db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  assert.equal((db.subs[id] || []).length, 0, 'plus aucun abonnement push apres deconnexion');
+});
+
 test('push : desabonnement depuis Reglages (v374)', async () => {
   const sub = await api('POST', '/api/push/subscribe', { endpoint: 'https://push.example.test/telephone-test', keys: { p256dh: 'x', auth: 'y' } }, S.tokParent);
   assert.equal(sub.status, 200);

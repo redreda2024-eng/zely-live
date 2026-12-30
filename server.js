@@ -653,6 +653,8 @@ async function handleApi(req,res,url){
     if(req.method==='POST' && route==='/api/auth/logout'){
       const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
       if(token) delete DB.tokens[crypto.createHash('sha256').update(token).digest('hex')];
+      // v497 : apres deconnexion, plus aucun push pour ce compte (abonnements fantomes supprimes)
+      if(me && DB.subs && Array.isArray(DB.subs[me.id])) DB.subs[me.id]=[];
       saveDB(); return json(res,200,{ok:true});
     }
     if(req.method==='POST' && route==='/api/push/test'){

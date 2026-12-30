@@ -631,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=496" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=497" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4322,18 +4322,30 @@ function enterApp(message){
   updateGpsBanner();
   if(message) toast(message[0], message[1]||'');
 }
-function logout(){
+async function logout(){
   selfLoggedOut=true; selfNetDown=false;
   const oldToken=authToken;
+  const waitMax=(p,ms)=>Promise.race([p, new Promise(r=>setTimeout(r,ms))]);
   try{ stopRealSync(); }catch(e){}
   try{ if(typeof clearRoute==='function') clearRoute(); }catch(e){}
-  // Couper les notifications push de ce compte sur cet appareil
+  // v497 : couper les notifications push tout de suite (serveur + navigateur + notifications affichees)
+  try{ await waitMax(unsubscribePush(), 1200); }catch(e){}
   try{
     if('serviceWorker' in navigator){
-      navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(sub=>{ if(sub) sub.unsubscribe().catch(()=>{}); }).catch(()=>{});
+      const reg=await waitMax(navigator.serviceWorker.ready, 800);
+      if(reg){
+        try{ const sub=await waitMax(reg.pushManager.getSubscription(), 500); if(sub) sub.unsubscribe().catch(()=>{}); }catch(e){}
+        try{ const list=await waitMax(reg.getNotifications(), 500); (list||[]).forEach(n=>{ try{ n.close(); }catch(_){} }); }catch(e){}
+      }
     }
   }catch(e){}
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  try{
+    if(oldToken){
+      await waitMax(fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{}), 1000);
+    }
+  }catch(e){}
+  window._pushSubscribed=false;
   setToken(null);
   state.session=null;
   try{
@@ -4342,7 +4354,6 @@ function logout(){
     localStorage.removeItem('zely_places'); // pas d'ancien lieu conserve d'un compte a l'autre
   }catch(e){}
   try{ document.body.classList.remove('nav-on'); }catch(e){}
-  try{ if(oldToken){ fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{}); } }catch(e){}
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   try{ location.replace(location.pathname+'?deconnecte='+Date.now()); }catch(e){ location.href=location.pathname+'?deconnecte='+Date.now(); }
 }
