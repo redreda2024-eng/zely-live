@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=487" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=489" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1566,8 +1566,13 @@ function renderHistOverlays(){
   const idx=Math.round(state.histIdx/100*Math.max(0,pts.length-1));
   const p=pts.length?pts[Math.max(0,Math.min(pts.length-1,idx))]:m.pos;
   const past=pts.slice(0,idx+1).map(x=>[x.lat,x.lng]);
-  if(trailLine){ map.removeLayer(trailLine); }
-  if(past.length>1) trailLine=L.polyline(past,{color:m.color,weight:4,opacity:.75}).addTo(map);
+  if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
+  if(past.length>1){
+    const _case=L.polyline(past,{color:'#FFFFFF',weight:9,opacity:.95});
+    const _line=L.polyline(past,{color:'#008069',weight:5,opacity:.98});
+    trailLine=L.layerGroup([_case,_line]).addTo(map);
+    try{ _case.bringToFront(); _line.bringToFront(); }catch(e){}
+  }
   // Zone tactile invisible sur le trajet : doigt/curseur dessus -> heure (+ lieu si sur place)
   if(histHitLine){ map.removeLayer(histHitLine); histHitLine=null; }
   if(past.length>1){
@@ -1709,9 +1714,14 @@ function renderHistOverlays(){
   });
   const shown=trips.filter(t=>t.dist>=20 || (t.from!=='En déplacement' && t.to!=='En déplacement')).slice(-12);
   if(!shown.length){
-    const empty=document.createElement('div'); empty.className='tl-empty';
-    empty.textContent='Aucun trajet enregistré sur cette plage horaire (position stable sur place).';
-    tl.appendChild(empty);
+    const pA=pts[0], pB=pts[pts.length-1];
+    const plStay=placeAt(pA);
+    const durStay=Math.max(0,new Date(pB.t).getTime()-new Date(pA.t).getTime());
+    const mnStay=Math.round(durStay/60000);
+    const durStayTxt=mnStay<60?mnStay+' min':Math.floor(mnStay/60)+' h'+(mnStay%60?' '+String(mnStay%60).padStart(2,'0')+' min':'');
+    const stay=document.createElement('div'); stay.className='tl-item tl-trip tl-stay';
+    stay.innerHTML='<time>'+fmtTime(pA.t)+'</time><span class="tl-main"><b>Sur place'+(plStay?' à '+escHtml(plStay.name):' (déplacement faible)')+'</b><small>de '+fmtTime(pA.t)+' à '+fmtTime(pB.t)+' · temps resté '+durStayTxt+' · '+pts.length+' position'+(pts.length>1?'s':'')+'</small></span>';
+    tl.appendChild(stay);
     return;
   }
   const fmtDurMs=ms=>{ const mn=Math.round(ms/60000); if(mn<1) return '<1 min'; if(mn<60) return mn+' min'; const h=Math.floor(mn/60), r=mn%60; return h+' h'+(r?' '+String(r).padStart(2,'0')+' min':''); };
@@ -2692,7 +2702,6 @@ function callMemberPhone(m){
 const _quickCallBtn=$('#quickCall');
 if(_quickCallBtn) _quickCallBtn.onclick=e=>{ if(e) e.stopPropagation(); const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
 $('#sheetClose').onclick=e=>{ if(e) e.stopPropagation(); $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
-const _sheetEdit=$('#sheetEdit'); if(_sheetEdit) _sheetEdit.onclick=()=>{ const m=MEMBERS.find(x=>x.id===state.selected); if(m) openMemberEditForMember(m); };
 const _quickCloseBtn=$('#quickClose');
 if(_quickCloseBtn) _quickCloseBtn.addEventListener('click',e=>{ if(e){ e.stopPropagation(); e.preventDefault(); } hideQuickMember(); }); // v369 : le clic ne doit jamais traverser vers la carte/marqueur derriere
 $('#quickDetails').onclick=()=>{
@@ -4990,17 +4999,16 @@ function renderMembersView(){
     const row=document.createElement('div');
     row.className='fam-row'+(state.selected===m.id?' selected':'')+(battLow?' low-batt':'');
     row.dataset.memberId=m.id;
+    const canEditRow=parent||isYou;
     row.innerHTML=`
       <div class="fam-av m-avatar" style="--c:${m.color}">${avatarInner(m)}</div>
       <div class="fam-main">
         <div class="fam-name">${escHtml(isYou ? 'Vous' : (m.fn||m.name))}</div>
         <div class="fam-sub">${escHtml(subTxt)}</div>
       </div>
-      <div class="fam-side">
-        <div class="fam-dist">${escHtml(distTxt)}</div>
-        <div class="fam-batt"><span class="fam-batt-txt">${escHtml(battLabel)}</span><span class="fam-bar"><i style="width:${battPct}%"></i></span></div>
-      </div>`;
-    row.onclick=e=>{ if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
+      ${canEditRow?`<button type="button" class="fam-edit" data-act="edit" title="Modifier ce membre" aria-label="Modifier ce membre">${uiIcon('edit')}</button>`:''}`;
+    row.onclick=e=>{ if(e.target.closest('.fam-edit')) return; if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
+    const famEd=row.querySelector('.fam-edit'); if(famEd) famEd.onclick=e=>{ e.stopPropagation(); openMemberEditForMember(m); };
     if(parent||isYou){
       let _lp=null;
       const start=()=>{ _lp=setTimeout(()=>{ _lp=null; openMemberEditForMember(m); },650); };

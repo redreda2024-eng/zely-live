@@ -2513,3 +2513,49 @@ html body #placeModal .sheet-close{top:10px!important;right:10px!important;width
   html body #agendaEventModal .ag-suggest-chip{min-height:36px!important}
   html body #agendaEventModal .ag-modal-actions button{min-height:46px!important;height:46px!important}
 }
+
+
+/* ================= v488 : telephone - texte fournisseur carte (Leaflet / OpenStreetMap) range dans la barre du bas, carte degagee ================= */
+@media (max-width:899px){
+  html body.map-clean #app #panel#panel#panel #bottomNav{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
+  html body.map-clean #app.map-full #mapwrap{bottom:calc(81px + env(safe-area-inset-bottom,0px))!important}
+  html body.map-clean #mapwrap .leaflet-control-attribution{
+    position:fixed!important;left:auto!important;right:10px!important;top:auto!important;
+    bottom:calc(4px + env(safe-area-inset-bottom,0px))!important;
+    margin:0!important;padding:0!important;background:transparent!important;background-color:transparent!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    color:#667781!important;font-size:9px!important;line-height:1.2!important;white-space:nowrap!important;
+    z-index:1250!important;pointer-events:auto!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+  html body.map-clean #mapwrap .leaflet-control-attribution a{color:#008069!important;text-decoration:none!important}
+}
+
+
+/* ================= v489 : telephone - bouton Fermer mode trajets en bas au centre, croix X hover visible, stylo dans la liste Famille ================= */
+html body #histZenExit.hist-zen-exit{
+  left:50%!important;right:auto!important;top:auto!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 22px)!important;
+  transform:translateX(-50%)!important;
+}
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x):hover{
+  background-color:#008069!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:19px 19px!important;
+  border-color:#006B5A!important;color:#FFFFFF!important;
+}
+html body :is(#quickMember button.q-close,#memberSheet .sheet-close,#settingsModal .zset-close,.modal .me-close,.modal .sheet-close,.modal button.icon-btn[data-close],#btnCloseWindow,.geo-modal-x,.welcome-x):active{
+  background-color:#006B5A!important;
+}
+html body #membersViewList .fam-row .fam-side{display:none!important}
+html body #membersViewList .fam-edit{
+  flex:0 0 auto!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;
+  border:1.5px solid #CFE6DC!important;border-radius:50%!important;background:#F4FBF7!important;background-image:none!important;
+  color:#008069!important;box-shadow:none!important;cursor:pointer!important;
+}
+html body #membersViewList .fam-edit .ui-ic{width:19px!important;height:19px!important;margin:0!important;color:#008069!important;stroke:#008069!important}
+html body #membersViewList .fam-edit:hover{background:#E7FCE3!important;border-color:#008069!important}
+@media (max-width:899px){
+  html body #membersViewList .fam-edit{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+}
