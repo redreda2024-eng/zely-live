@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=482" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=483" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1041,10 +1041,10 @@ function renderPlaces(){
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
         <span class="place-sep"></span>
         <h4 style="flex:1;margin:0" title="${escHtml(p.name)}">${p.name}</h4>
-        ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">${uiIcon('edit')}</button>
-        <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
+        ${parent?`<label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
       </div>
       <div class="place-card-actions">
+        ${parent?`<button type="button" class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">${uiIcon('edit')}<span>Modifier</span></button>`:''}
         <button type="button" class="place-nav-btn" data-act="nav" title="Naviguer vers ce lieu" aria-label="Naviguer vers ce lieu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 2.3a1 1 0 0 0-1.05-.22l-18 7a1 1 0 0 0 .04 1.88l7.1 2.25 2.25 7.1a1 1 0 0 0 1.88.04l7-18a1 1 0 0 0-.22-1.05ZM10.2 11.8 5.6 10.34 17.7 5.6 12.96 17.7Z" fill="currentColor"/></svg>
           <span>Naviguer</span>
@@ -2502,7 +2502,7 @@ $('#btnSavePlace').onclick=async()=>{
     if(pickMarker){ map.removeLayer(pickMarker); pickMarker=null; }
     state.placePos=null; state.placeGeo=null; $('#placeName').value=''; $('#placeAddress').value='';
     const _po=$('#placeMoreOptions'); if(_po) _po.classList.add('hidden');
-    $('#placeAddrStatus').textContent='Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Placer sur la carte ».';
+    $('#placeAddrStatus').textContent='Si vous écrivez une adresse, le lieu sera placé dessus automatiquement à l’enregistrement. Sinon, utilisez « Choisir sur la carte ».';
     toast('Lieu créé',`« ${name} »${address?' · '+address.slice(0,60):''} · alertes activées.`);
     for(const k in insidePlace) delete insidePlace[k];
   } finally { btn.disabled=false; btn.textContent=oldLabel; }
