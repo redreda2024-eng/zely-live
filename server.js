@@ -9,6 +9,7 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 /* ---------------- Base de données (fichier JSON) ---------------- */
 const DATA_FILE=process.env.ZELY_DATA_FILE?path.resolve(process.env.ZELY_DATA_FILE):path.join(__dirname,'zely-data.json');
 let DB={accounts:[],circles:{},invites:[],positions:{},history:{},places:{},messages:[],tokens:{},subs:{},vapid:null,geoState:{},alerts:[],reminderSent:{},events:[],trackers:[]};
+const liveSeen={}; // v477 : derniere pulsation reseau en memoire (pas de write disque, remis a zero au redemarrage)
 try{ if(fs.existsSync(DATA_FILE)) DB=Object.assign(DB,JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))); }catch(e){ console.error('zely-data.json illisible, base neuve:',e.message); }
 DB.reminderSent=DB.reminderSent||{};
 DB.events=DB.events||[];
@@ -544,6 +545,12 @@ async function handleApi(req,res,url){
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
+    // v477 : pulsation de connexion (en ligne = pulsation ou position de moins de 30 s)
+    if(req.method==='POST' && route==='/api/heartbeat'){
+      liveSeen[me.id]=Date.now();
+      return json(res,200,{ok:true,t:liveSeen[me.id]});
+    }
+
     // ---- Trackers / objets du cercle (carte BLE Find Hub / Find My lue par un pont externe) ----
     if(route==='/api/trackers' && req.method==='GET'){
       return json(res,200,{trackers:(DB.trackers||[]).filter(t=>t.circleId===me.circleId).map(publicTracker)});
@@ -838,10 +845,11 @@ async function handleApi(req,res,url){
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
         return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, birthday:isHidden?null:a.birthday, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden, controlHidden,
-          batteryAt:isHidden?null:(battery?battery.t:null), online:!!(pos&&Date.now()-pos.t<5*60*1000) };
+          batteryAt:isHidden?null:(battery?battery.t:null), online:(()=>{ const seen=Math.max(pos&&pos.t?pos.t:0,liveSeen[a.id]||0); return seen>0&&Date.now()-seen<30*1000; })(),
+          lastSeen:isHidden?null:(Math.max(pos&&pos.t?pos.t:0,liveSeen[a.id]||0)||null) }; // v477 : en ligne = pulsation ou position de moins de 30 s
       });
       const trackers=(DB.trackers||[]).filter(t=>t.circleId===me.circleId).map(publicTracker);
-      return json(res,200,{circle:circleOf(me),members,trackers});
+      return json(res,200,{circle:circleOf(me),members,trackers,serverTime:Date.now()});
     }
     if(req.method==='PATCH' && route==='/api/circle'){
       if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent (propriétaire du cercle).'});

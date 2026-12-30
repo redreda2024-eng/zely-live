@@ -88,7 +88,7 @@ zelyUpdateServiceWorker();
 setInterval(zelyCheckUpdate, 60*1000); // v415 : verification chaque minute
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) zelyCheckUpdate(); });
 window.addEventListener('pageshow',e=>{ if(e&&e.persisted) zelyCheckUpdate(); });
-window.addEventListener('online',()=>{ zelyCheckUpdate(); });
+window.addEventListener('online',()=>{ zelyCheckUpdate(); try{ sendHeartbeat(); }catch(e){} });
 window.addEventListener('focus',()=>{ zelyCheckUpdate(); }); // v415
 /* 3) Mise à jour laissée en attente pendant un trajet : appliquée dès que le trajet s'arrête. */
 setInterval(()=>{ if(_zelyUpdPending && !zelyNavActive()) zelyCheckUpdate(); }, 5000);
@@ -198,6 +198,8 @@ function displayPos(m){
   return {lat:m.pos.lat,lng:m.pos.lng,place:null};
 }
 let selfNetDown=false, selfLoggedOut=false;
+let serverClockOffset=0; // v477 : ecart d'horloge serveur/client (evite les faux hors-ligne)
+const ONLINE_WINDOW_MS=30000; // v477 : hors ligne apres 30 s sans position (perte reseau, deconnexion, telephone eteint)
 try{ selfLoggedOut=/[?&]deconnecte=/.test(location.search); }catch(e){}
 function memberIsOnline(m){
   if(!m||m.hiddenFromMe) return false;
@@ -208,10 +210,12 @@ function memberIsOnline(m){
     if(selfNetDown) return false;
     return true;
   }
+  const seen=+m.lastSeen||0;
+  if(seen>0) return ((Date.now()+serverClockOffset)-seen)<=ONLINE_WINDOW_MS;
   if(m.posUnknown||!m.pos||m.offline) return false;
   const t=+m.updatedAt||0;
   if(!t) return false;
-  return (Date.now()-t)<=120000;
+  return ((Date.now()+serverClockOffset)-t)<=ONLINE_WINDOW_MS;
 }
 function displayDist(a,b){
   const pa=displayPos(a), pb=displayPos(b);
@@ -626,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=476" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=477" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3523,6 +3527,7 @@ function startRealGeo(){
 setInterval(()=>{ if(authToken && document.visibilityState==='visible' && navigator.geolocation && !geoInsecure()) locateRealNow(true); },20000);
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible' && authToken && navigator.geolocation && !geoInsecure()){
+    try{ sendHeartbeat(); }catch(e){}
     if(geoWatchId==null) startRealGeo(); else locateRealNow(true);
   }
 });
@@ -3708,7 +3713,8 @@ function applyServerAccountToYou(a){
 async function loadFamily(){
   if(!authToken) return;
   try{
-    const {members,circle,trackers}=await apiFetch('/api/family');
+    const {members,circle,trackers,serverTime}=await apiFetch('/api/family');
+    if(Number.isFinite(+serverTime)) serverClockOffset=+serverTime-Date.now(); // v477 : age calcule sur l'heure serveur
     selfNetDown=false;
     syncServerTrackers(trackers||[]);
     if(circle&&circle.name){ circleNames.famille=circle.name; try{ saveJSON('zely_circle_names',circleNames); }catch(e){} }
@@ -3781,6 +3787,7 @@ async function loadFamily(){
         if(a.position) checkDrivingEvents(m);
       }
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
+      m.lastSeen=(a.lastSeen!=null&&Number.isFinite(+a.lastSeen))?+a.lastSeen:null; // v477 : pulsation reseau serveur
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
     });
     // Purge : en mode connecté, MEMBERS = exactement la famille renvoyée par le serveur
@@ -3932,11 +3939,17 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
     _msgBaselineDone=true;
   }catch(e){}
 }
+function sendHeartbeat(){
+  if(!authToken) return;
+  if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+  try{ apiFetch('/api/heartbeat','POST',{}).catch(()=>{}); }catch(e){}
+}
 function startRealSync(){
   stopRealSync();
   state.chat=[]; lastMsgT=0; lastMsgUpd=0; lastAlertT=0; saveChat();
   loadFamily(); loadPlacesServer(); // v371 : la carte demarre tout de suite ; le reste arrive juste apres, sans bloquer l'affichage
   setTimeout(()=>{ try{ loadInvitesServer(); }catch(e){} try{ loadMessagesServer(0,0); }catch(e){} try{ loadAlertsServer(); }catch(e){} try{ loadAgendaEvents(); }catch(e){} },900);
+  sendHeartbeat(); realTimers.push(setInterval(sendHeartbeat,10000)); // v477 : pulsation toutes les 10 s (en ligne < 30 s)
   realTimers.push(setInterval(loadFamily,5000));
   realTimers.push(setInterval(loadPlacesServer,60000)); // v368 : lieux re-verifies chaque minute (le serveur fait foi)
   realTimers.push(setInterval(()=>loadMessagesServer(lastMsgT,lastMsgUpd),5000));
