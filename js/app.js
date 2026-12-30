@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=533" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=534" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4743,8 +4743,8 @@ function initSignupLangMenu(){
   t.addEventListener('scroll',()=>{ clearTimeout(_langT); _langT=setTimeout(()=>{ const idx=centeredLangIndex(); applySignupLang(SIGNUP_LANGS[idx]); },160); });
   // Glisser verticalement a la souris sur ordinateur (le tactile utilise le defilement vertical natif)
   let _pd=null;
-  t.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; _pd={y:e.clientY,top:t.scrollTop,moved:false}; t.classList.add('dragging'); try{ t.setPointerCapture(e.pointerId); }catch(_){} });
-  t.addEventListener('pointermove',e=>{ if(!_pd) return; const dy=e.clientY-_pd.y; if(Math.abs(dy)>3){ _pd.moved=true; t.scrollTop=_pd.top-dy; } });
+  t.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; _pd={y:e.clientY,top:t.scrollTop,moved:false,pid:e.pointerId}; });
+  t.addEventListener('pointermove',e=>{ if(!_pd) return; const dy=e.clientY-_pd.y; if(Math.abs(dy)>4){ if(!_pd.moved){ _pd.moved=true; t.classList.add('dragging'); try{ t.setPointerCapture(_pd.pid); }catch(_){} } t.scrollTop=_pd.top-dy; } });
   const endDrag=e=>{ if(!_pd) return; const moved=_pd.moved; _pd=null; t.classList.remove('dragging'); try{ t.releasePointerCapture(e.pointerId); }catch(_){} if(moved){ const idx=centeredLangIndex(); applySignupLang(SIGNUP_LANGS[idx]); scrollLangTo(SIGNUP_LANGS[idx],true); } };
   t.addEventListener('pointerup',endDrag);
   t.addEventListener('pointercancel',()=>{ _pd=null; t.classList.remove('dragging'); });

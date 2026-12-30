@@ -3745,3 +3745,22 @@ html body #resetApproveModal#resetApproveModal#resetApproveModal .geo-modal-x:ho
 }
 html body #forgotModal#forgotModal#forgotModal .geo-modal-x:active,
 html body #resetApproveModal#resetApproveModal#resetApproveModal .geo-modal-x:active{transform:scale(.94)!important;background-color:#DDF3E8!important}
+
+/* ================= v534 : liste des langues 20% plus compacte + textes cliquables ================= */
+html body #authGate#authGate#authGate .signup-lang-menu{
+  top:56px!important;right:14px!important;width:min(164px,calc(100% - 28px))!important;padding:5px!important;border-radius:13px!important;
+}
+html body #authGate#authGate#authGate .signup-lang-track{max-height:102px!important;gap:3px!important}
+html body #authGate#authGate#authGate .signup-lang-opt{
+  flex:0 0 33px!important;height:33px!important;min-height:33px!important;padding:0 9px!important;gap:7px!important;border-radius:9px!important;
+  pointer-events:auto!important;cursor:pointer!important;
+}
+html body #authGate#authGate#authGate .signup-lang-opt>*{pointer-events:auto!important;cursor:pointer!important}
+html body #authGate#authGate#authGate .signup-lang-opt b{flex-basis:20px!important;font-size:12px!important}
+html body #authGate#authGate#authGate .signup-lang-opt span{font-size:11.5px!important}
+html body #authGate#authGate#authGate .signup-lang-opt.active::after{width:11px!important;height:11px!important;background-size:11px 11px!important}
+@media (max-height:700px){
+  html body #authGate#authGate#authGate .signup-lang-menu{top:48px!important}
+  html body #authGate#authGate#authGate .signup-lang-track{max-height:94px!important}
+  html body #authGate#authGate#authGate .signup-lang-opt{flex-basis:30px!important;height:30px!important;min-height:30px!important}
+}
