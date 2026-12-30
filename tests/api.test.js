@@ -66,6 +66,15 @@ test('limitation des tentatives de connexion (429)', async () => {
   assert.equal(last, 429);
 });
 
+test('connexion accepte 0661388002 ou 212661388002 (et +212 / 00212)', async () => {
+  const su = await api('POST', '/api/auth/signup', { phone: '0661388002', password: 'test1234', prenom: 'Num', nom: 'Test', adult18: true });
+  assert.equal(su.status, 201);
+  for (const phone of ['0661388002', '212661388002', '00212661388002', '+212 6 61 38 80 02']) {
+    const r = await api('POST', '/api/auth/login', { phone, password: 'test1234' });
+    assert.equal(r.status, 200, 'connexion acceptee avec ' + phone);
+  }
+});
+
 test('connexion correcte puis deconnexion revocable', async () => {
   const r = await api('POST', '/api/auth/login', { phone: '+212 600 000 001', password: 'parent123' });
   assert.equal(r.status, 200);

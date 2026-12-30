@@ -631,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=495" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=496" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3809,8 +3809,14 @@ const OTP_TTL_MS = 5*60*1000, PROV_TTL_MS = 2*60*60*1000;
 function loadJSON(k,def){ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?def:v; }catch(e){ return def; } }
 function saveJSON(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
 function phoneDigits(p){ return String(p||'').replace(/\D/g,''); }
+function phoneCanon(p){ let d=phoneDigits(p); if(d.startsWith('00')&&d.length>2) d=d.slice(2); if(d.startsWith('212')&&d.length===12) d='0'+d.slice(3); if(d.length===9&&/^[5-7]/.test(d)) d='0'+d; return d; }
 function phoneValid(p){ const d=phoneDigits(p); return d.length>=8 && d.length<=15; }
-function phoneMatch(a,b){ const da=phoneDigits(a), db=phoneDigits(b); return da && db && (da===db || da.endsWith(db) || db.endsWith(da)); }
+function phoneMatch(a,b){
+  const da=phoneDigits(a), db=phoneDigits(b); if(!da||!db) return false;
+  if(da===db) return true;
+  const ca=phoneCanon(a), cb=phoneCanon(b);
+  return !!ca && !!cb && (ca===cb || ca.endsWith(cb) || cb.endsWith(ca));
+}
 function genOTP(){ return String(Math.floor(100000+Math.random()*900000)); }
 function genProvCode(){ const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=chars[Math.floor(Math.random()*chars.length)]; return 'ZL-'+s; }
 function fmtRemaining(ms){

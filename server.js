@@ -218,10 +218,13 @@ function maybeWatchdog(){ if(Date.now()-lastWatchdogAt>50000) silentWatchdog(); 
 const digits=s=>String(s||'').replace(/[^\d]/g,'');
 // Meme numero accepte sous ses variantes : 212661388002 = 0661388002 (Maroc)
 function phoneVariants(p){
-  const d=digits(p); const out=[d];
+  let d=digits(p);
+  if(d.startsWith('00')&&d.length>2) d=d.slice(2);
+  const out=[d];
   if(d.startsWith('212')&&d.length===12) out.push('0'+d.slice(3));
-  if(d.startsWith('0')&&d.length>=9) out.push('212'+d.slice(1));
-  return out;
+  if(d.startsWith('0')&&d.length===10) out.push('212'+d.slice(1));
+  if(d.length===9&&/^[5-7]/.test(d)){ out.push('0'+d); out.push('212'+d); }
+  return [...new Set(out)];
 }
 function samePhone(a,b){
   const va=new Set(phoneVariants(a));
@@ -317,14 +320,7 @@ function publicAccount(a){
   return pub;
 }
 function accountByPhone(phone){
-  const d=digits(phone);
-  const exact=DB.accounts.find(a=>digits(a.phone)===d); if(exact) return exact;
-  // Variantes d'indicatif : +212 6… ≡ 06… (même numéro national)
-  const variants=[];
-  if(d.startsWith('212')&&d.length===12) variants.push('0'+d.slice(3));
-  if(d.startsWith('0')) variants.push('212'+d.slice(1));
-  for(const v of variants){ const f=DB.accounts.find(a=>digits(a.phone)===v); if(f) return f; }
-  return undefined;
+  return DB.accounts.find(a=>samePhone(a.phone,phone));
 }
 function makeToken(accountId){
   const t=crypto.randomBytes(24).toString('hex');
