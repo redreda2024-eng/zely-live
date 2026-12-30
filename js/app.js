@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=478" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=479" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4272,7 +4272,7 @@ function detectGeoCountrySync(phone){
 }
 function geoConsentText(cc){
   const L=GEO_LAWS[cc]||GEO_LAWS.XX;
-  return 'Pays détecté : '+L.name+'. Conformément à '+L.law+', Zely Live ne partage votre géolocalisation (position GPS et heure d’enregistrement) qu’avec votre consentement exprès, uniquement avec les membres de votre famille familial, pour la sécurité de la famille. Aucune vente ni publicité ciblée. Vous pouvez retirer ce consentement à tout moment en désactivant la localisation ou en supprimant votre compte ; vos droits d’accès, de rectification et d’effacement s’exercent via '+L.auth+'.';
+  return 'Pays détecté : '+L.name+'. Conformément à '+L.law+', Zely Live ne partage votre géolocalisation (position GPS et heure d’enregistrement) qu’avec votre consentement exprès, uniquement avec les membres de votre famille familial, pour la sécurité de la famille. Zely Live ne localise pas les personnes : elle affiche uniquement la position du téléphone utilisé par la personne. Aucune vente ni publicité ciblée. Vous pouvez retirer ce consentement à tout moment en désactivant la localisation ou en supprimant votre compte ; vos droits d’accès, de rectification et d’effacement s’exercent via '+L.auth+'.';
 }
 function renderGeoConsent(prefix,phone){
   const cc=detectGeoCountrySync(phone);
