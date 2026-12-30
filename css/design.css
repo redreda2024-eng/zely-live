@@ -3764,3 +3764,229 @@ html body #authGate#authGate#authGate .signup-lang-opt.active::after{width:11px!
   html body #authGate#authGate#authGate .signup-lang-track{max-height:94px!important}
   html body #authGate#authGate#authGate .signup-lang-opt{flex-basis:30px!important;height:30px!important;min-height:30px!important}
 }
+
+/* ================= v535 : refonte progressive issue de l'audit design (Connexion / Inscription / Mot de passe oublie / Accueil) ================= */
+html body{--zr-sm:10px;--zr-md:12px;--zr-lg:16px;--zr-xl:20px}
+
+/* --- Connexion --- */
+html body #authGate#authGate#authGate:not(.signup-mode){
+  background:linear-gradient(160deg,#EAF8F2 0%,#FCFFFE 46%,#E5F5EE 100%)!important;
+  padding:18px!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) .auth-card{
+  width:min(410px,100%)!important;max-width:410px!important;max-height:calc(100dvh - 36px)!important;
+  padding:24px 22px 18px!important;border:1px solid #E0EEE7!important;border-radius:22px!important;
+  box-shadow:0 24px 60px rgba(17,27,33,.12),0 2px 8px rgba(17,27,33,.04)!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) .auth-logo{margin:0 0 12px!important}
+html body #authGate#authGate#authGate:not(.signup-mode) .auth-logo-img{
+  width:min(208px,68vw)!important;max-width:208px!important;padding:7px 14px!important;border-radius:16px!important;
+  border:1px solid #E3EFE9!important;box-shadow:0 6px 18px rgba(17,27,33,.07)!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #parentFormTitle{
+  font-size:23px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:-.35px!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;margin:0 0 4px!important;text-align:center!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #parentFormHint{
+  font-size:13px!important;color:#667781!important;-webkit-text-fill-color:#667781!important;
+  margin:0 0 16px!important;text-align:center!important;line-height:1.45!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #authStepParentPhone .field-label{
+  margin:0 0 11px!important;font-size:12.5px!important;font-weight:600!important;gap:5px!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #parentPhone,
+html body #authGate#authGate#authGate:not(.signup-mode) #acctPassword{
+  height:48px!important;min-height:48px!important;border-radius:12px!important;border:1.5px solid #D5E2DC!important;
+  font-size:15px!important;padding:0 14px!important;transition:border-color .15s,box-shadow .15s!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #acctPassword{padding-right:92px!important}
+html body #authGate#authGate#authGate:not(.signup-mode) #parentPhone:focus,
+html body #authGate#authGate#authGate:not(.signup-mode) #acctPassword:focus{
+  border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.12)!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) .pwd-eye{
+  right:8px!important;bottom:5px!important;min-width:74px!important;height:38px!important;border-radius:9px!important;
+  font-size:12.5px!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) .pwd-eye .pwd-eye-txt{font-size:12.5px!important;font-weight:600!important}
+html body #authGate#authGate#authGate:not(.signup-mode) #btnParentSendOtp{
+  height:50px!important;min-height:50px!important;border-radius:13px!important;margin:4px 0 0!important;
+  font-size:15.5px!important;font-weight:700!important;box-shadow:0 8px 20px rgba(0,128,105,.22)!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #btnParentSendOtp:disabled{opacity:.72!important;box-shadow:none!important}
+html body #authGate#authGate#authGate:not(.signup-mode) .auth-sep{
+  margin:14px 0 7px!important;font-size:11px!important;font-weight:600!important;letter-spacing:.12em!important;color:#9AA7AD!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) .auth-sep span{height:1px!important;background:#E7EFEB!important}
+html body #authGate#authGate#authGate:not(.signup-mode) #btnForgotPwd{
+  display:block!important;margin:2px auto 10px!important;padding:6px 10px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  font-size:13px!important;font-weight:600!important;color:#008069!important;-webkit-text-fill-color:#008069!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #btnForgotPwd:hover{text-decoration:underline!important}
+html body #authGate#authGate#authGate:not(.signup-mode) #toggleParentLogin{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  width:100%!important;height:46px!important;min-height:46px!important;margin:2px 0 0!important;padding:0 14px!important;
+  background:#FFFFFF!important;background-image:none!important;border:1.5px solid #CFE6DC!important;border-radius:12px!important;
+  box-shadow:none!important;font-size:13.5px!important;font-weight:600!important;color:#008069!important;-webkit-text-fill-color:#008069!important;
+  cursor:pointer!important;text-align:center!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) #toggleParentLogin b{font-weight:700!important;color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body #authGate#authGate#authGate:not(.signup-mode) #toggleParentLogin:hover{background:#F4FBF7!important;border-color:#9FD0BF!important}
+html body #authGate#authGate#authGate:not(.signup-mode) #parentError{
+  margin:0 0 10px!important;padding:8px 10px!important;border-radius:10px!important;
+  background:#FDF2F1!important;border:1px solid #F3D3D0!important;color:#A32820!important;-webkit-text-fill-color:#A32820!important;
+  font-size:12.5px!important;font-weight:500!important;line-height:1.4!important;
+}
+html body #authGate#authGate#authGate:not(.signup-mode) .auth-reassure{
+  margin:10px 0 0!important;font-size:11px!important;line-height:1.4!important;text-align:center!important;
+  color:#8A979D!important;-webkit-text-fill-color:#8A979D!important;
+}
+html body #authGate#authGate#authGate.signup-mode .auth-reassure{display:none!important}
+
+/* --- Inscription --- */
+html body #authGate#authGate#authGate.signup-mode .signup-step-label{
+  display:inline-block!important;align-self:flex-start!important;
+  margin:0 0 8px!important;padding:4px 10px!important;border-radius:999px!important;
+  background:#EAF8F1!important;color:#006F5B!important;-webkit-text-fill-color:#006F5B!important;
+  font-size:11px!important;font-weight:700!important;letter-spacing:.01em!important;
+}
+html body #authGate#authGate#authGate.signup-mode .signup-progress{margin:4px 0 8px!important;gap:5px!important}
+html body #authGate#authGate#authGate.signup-mode .signup-progress span{height:5px!important;border-radius:99px!important;transition:background .2s!important}
+html body #authGate#authGate#authGate.signup-mode .signup-step:not(.hidden){gap:0!important}
+html body #authGate#authGate#authGate.signup-mode #authStepParentPhone{gap:0!important}
+html body #authGate#authGate#authGate.signup-mode .signup-step .field-label{margin:0 0 10px!important}
+html body #authGate#authGate#authGate.signup-mode .signup-summary{
+  margin:2px 0 11px!important;padding:10px 12px!important;border-radius:14px!important;
+  background:#F5FBF8!important;border:1px solid #D3EBDD!important;
+}
+html body #authGate#authGate#authGate.signup-mode .signup-summary-row{padding:7px 0!important;min-height:34px!important}
+html body #authGate#authGate#authGate.signup-mode .signup-edit{
+  min-height:30px!important;padding:5px 10px!important;border-radius:9px!important;font-size:12px!important;
+}
+html body #authGate#authGate#authGate.signup-mode #acct18Row{
+  margin:8px 0 12px!important;padding:10px 12px!important;border-radius:12px!important;
+  background:#F7FAF9!important;border:1px solid #E6EFEA!important;
+  font-size:12.5px!important;line-height:1.45!important;
+}
+html body #authGate#authGate#authGate.signup-mode #parentError{
+  margin:6px 0 10px!important;padding:8px 10px!important;border-radius:10px!important;
+  background:#FDF2F1!important;border:1px solid #F3D3D0!important;color:#A32820!important;-webkit-text-fill-color:#A32820!important;
+  font-size:12.5px!important;font-weight:500!important;line-height:1.4!important;
+}
+html body #authGate#authGate#authGate.signup-mode #signupStep3 .photo-row{
+  padding:8px 10px!important;border-radius:12px!important;background:#F7FAF9!important;border:1px solid #E6EFEA!important;
+}
+html body #authGate#authGate#authGate.signup-mode #signupStep3 #btnParentSendOtp{
+  min-height:50px!important;height:50px!important;border-radius:13px!important;font-size:15.5px!important;font-weight:700!important;
+  box-shadow:0 8px 20px rgba(0,128,105,.20)!important;
+}
+
+/* --- Mot de passe oublie --- */
+html body #forgotModal#forgotModal#forgotModal .forgot-progress{
+  display:flex!important;align-items:center!important;gap:6px!important;margin:0 0 13px!important;
+}
+html body #forgotModal#forgotModal#forgotModal .forgot-progress span{
+  flex:1 1 0!important;text-align:center!important;padding:5px 4px!important;border-radius:999px!important;
+  background:#F2F7F5!important;color:#7A8A90!important;-webkit-text-fill-color:#7A8A90!important;
+  font-size:9.5px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;
+}
+html body #forgotModal#forgotModal#forgotModal .forgot-progress span.on{
+  background:#E7FCE3!important;color:#006F5B!important;-webkit-text-fill-color:#006F5B!important;
+}
+html body #forgotModal#forgotModal#forgotModal .forgot-wait{
+  background:#F4FBF7!important;border:1px solid #CFE6DC!important;border-radius:14px!important;padding:14px 15px!important;
+}
+html body #forgotModal#forgotModal#forgotModal .forgot-wait b{display:block!important;margin-bottom:2px!important}
+html body #forgotModal#forgotModal#forgotModal .forgot-wait-note{
+  margin:8px 0 4px!important;font-size:12px!important;line-height:1.45!important;
+  color:#667781!important;-webkit-text-fill-color:#667781!important;text-align:left!important;
+}
+html body #forgotModal#forgotModal#forgotModal .form-error{
+  padding:8px 10px!important;border-radius:10px!important;background:#FDF2F1!important;border:1px solid #F3D3D0!important;
+  color:#A32820!important;-webkit-text-fill-color:#A32820!important;
+}
+html body #forgotModal#forgotModal#forgotModal .forgot-ic{box-shadow:inset 0 0 0 1px rgba(0,128,105,.10)!important}
+html body #forgotModal#forgotModal#forgotModal .form-error.hidden{display:none!important}
+
+/* --- Accueil / application --- */
+html body #app #panel#panel#panel#panel{
+  background:#FFFFFF!important;border-right:1px solid #E6EFEA!important;
+}
+html body #app #panel#panel#panel#panel .brandbar{
+  background:#FFFFFF!important;border-bottom:1px solid #EDF4F1!important;padding:10px 12px!important;
+}
+html body #app #panel#panel#panel#panel .brandbar .icon-btn{
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:12px!important;
+  background:#F4F8F6!important;border:1px solid #E2EEE8!important;color:#008069!important;box-shadow:none!important;
+}
+html body #app #panel#panel#panel#panel .brandbar .icon-btn:hover{background:#E7FCE3!important;border-color:#BFE3D4!important}
+html body #app #panel#panel#panel#panel .me-card{
+  margin:10px 10px 4px!important;padding:11px 12px!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#F4FBF7 0%,#EDF8F3 100%)!important;border:1px solid #D6EBDD!important;
+  box-shadow:none!important;
+}
+html body #app #panel#panel#panel#panel .me-card .me-avatar{
+  width:42px!important;height:42px!important;min-width:42px!important;border-radius:50%!important;
+  background:#008069!important;color:#FFFFFF!important;font-weight:700!important;box-shadow:0 4px 10px rgba(0,128,105,.18)!important;
+}
+html body #app #panel#panel#panel#panel .me-card .me-info strong{font-size:13.5px!important;font-weight:700!important;color:#111B21!important}
+html body #app #panel#panel#panel#panel .me-card .me-info span{font-size:11.5px!important;color:#667781!important}
+html body #app #panel#panel#panel#panel .me-card .battery{
+  padding:4px 8px!important;border-radius:99px!important;background:#FFFFFF!important;border:1px solid #D6EBDD!important;
+  color:#006F5B!important;font-size:11px!important;font-weight:700!important;
+}
+html body #app #panel#panel#panel#panel .quick-actions{
+  padding:4px 10px 8px!important;gap:8px!important;
+}
+html body #app #panel#panel#panel#panel .quick-actions .qa{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  min-height:64px!important;padding:8px 6px!important;border-radius:14px!important;
+  background:#F8FBFA!important;border:1px solid #E3EFE9!important;box-shadow:none!important;
+  color:#111B21!important;font-size:10.5px!important;font-weight:600!important;line-height:1.2!important;
+}
+html body #app #panel#panel#panel#panel .quick-actions .qa:hover{background:#F1FAF5!important;border-color:#C4E4D5!important}
+html body #app #panel#panel#panel#panel .quick-actions .qa .qa-ic{
+  width:32px!important;height:32px!important;border-radius:10px!important;background:#E7FCE3!important;color:#008069!important;
+  display:grid!important;place-items:center!important;
+}
+html body #app #panel#panel#panel#panel .quick-actions .qa .qa-ic svg{width:17px!important;height:17px!important;margin:0!important;color:#008069!important}
+html body #app #panel#panel#panel#panel .section-title{
+  margin:10px 12px 6px!important;font-size:12px!important;font-weight:700!important;letter-spacing:.03em!important;
+  text-transform:uppercase!important;color:#667781!important;
+}
+html body #app #panel#panel#panel#panel #bottomNav{
+  background:#FFFFFF!important;border-top:1px solid #E8F0EC!important;
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;
+  box-shadow:0 -6px 18px rgba(17,27,33,.05)!important;
+}
+html body #app #panel#panel#panel#panel #bottomNav button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+  min-height:48px!important;border-radius:12px!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  font-size:10.5px!important;font-weight:600!important;color:#667781!important;-webkit-text-fill-color:#667781!important;
+}
+html body #app #panel#panel#panel#panel #bottomNav button span{
+  width:32px!important;height:26px!important;border-radius:9px!important;display:grid!important;place-items:center!important;
+  background:transparent!important;color:inherit!important;margin:0!important;
+}
+html body #app #panel#panel#panel#panel #bottomNav button span svg{width:19px!important;height:19px!important;margin:0!important}
+html body #app #panel#panel#panel#panel #bottomNav button.active,
+html body #app #panel#panel#panel#panel #bottomNav button[aria-current="page"]{
+  color:#008069!important;-webkit-text-fill-color:#008069!important;font-weight:700!important;
+}
+html body #app #panel#panel#panel#panel #bottomNav button.active span,
+html body #app #panel#panel#panel#panel #bottomNav button[aria-current="page"] span{background:#E7FCE3!important;color:#008069!important}
+html body #mapwrap .leaflet-control-zoom a{
+  width:38px!important;height:38px!important;line-height:38px!important;border-radius:11px!important;
+  background:#FFFFFF!important;color:#008069!important;border:1px solid #E0EEE8!important;
+  box-shadow:0 4px 12px rgba(17,27,33,.12)!important;font-weight:700!important;
+}
+html body #mapwrap .locate-btn{
+  border-radius:12px!important;background:#FFFFFF!important;color:#008069!important;border:1px solid #E0EEE8!important;
+  box-shadow:0 6px 16px rgba(17,27,33,.14)!important;font-weight:700!important;
+}
+html body #mapwrap #btnHeaderBell{
+  width:40px!important;height:40px!important;border-radius:12px!important;background:#FFFFFF!important;color:#008069!important;
+  border:1px solid #E0EEE8!important;box-shadow:0 4px 12px rgba(17,27,33,.12)!important;
+}
