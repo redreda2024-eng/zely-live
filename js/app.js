@@ -640,7 +640,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=508" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=509" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4600,6 +4600,52 @@ document.addEventListener('DOMContentLoaded',()=>{
 async function showWelcome(){ if(typeof window._showWelcome==='function') return window._showWelcome(); }
 
 let parentAuthMode='signup';
+let signupStep=1, signupLang='fr';
+const SIGNUP_I18N={
+  fr:{s1:'Votre compte Parent',h1:'Commençons par votre identité.',s2:'Sécurisez votre compte',h2:'Un mot de passe et votre date d’anniversaire.',s3:'Dernière étape',h3:'Ajoutez une photo pour que vos proches vous reconnaissent.',steps:'Étape X sur 3',next:'Continuer',create:'Créer mon compte',pwd:'✓ 6 caractères minimum',req:'Les champs sans « facultatif » sont obligatoires.'},
+  en:{s1:'Your Parent account',h1:'Let’s start with your identity.',s2:'Secure your account',h2:'A password and your birthday.',s3:'Last step',h3:'Add a photo so your loved ones recognize you.',steps:'Step X of 3',next:'Continue',create:'Create my account',pwd:'✓ 6 characters minimum',req:'Fields without “optional” are required.'},
+  ar:{s1:'حسابك كولي',h1:'لنبدأ بهويتك.',s2:'أمّن حسابك',h2:'كلمة مرور وتاريخ ميلادك.',s3:'الخطوة الأخيرة',h3:'أضف صورة ليتعرف عليك أقاربك.',steps:'الخطوة X من 3',next:'متابعة',create:'إنشاء حسابي',pwd:'✓ 6 أحرف على الأقل',req:'الحقول بدون «اختياري» إلزامية.'}
+};
+function signupPhone(){
+  const dial=($('#acctDial')||{}).value||'212';
+  let n=String(($('#parentPhone')||{}).value||'').replace(/\D/g,'');
+  if(n.startsWith('00')) n=n.slice(2);
+  if(n.startsWith(dial)&&n.length>dial.length+5) n=n.slice(dial.length);
+  if(n.startsWith('0')) n=n.slice(1);
+  return dial+n;
+}
+function showSignupStep(n){
+  signupStep=Math.max(1,Math.min(3,+n||1));
+  const L=SIGNUP_I18N[signupLang]||SIGNUP_I18N.fr;
+  [1,2,3].forEach(i=>{ const el=$('#signupStep'+i); if(el) el.classList.toggle('hidden', i!==signupStep); });
+  const segs=document.querySelectorAll('#authStepParentPhone .signup-progress span');
+  segs.forEach((s,i)=>s.classList.toggle('on', i<signupStep));
+  const lab=$('#signupStepLabel'); if(lab) lab.textContent=L.steps.replace('X', signupStep);
+  const t=$('#parentFormTitle');
+  if(t){ const title=signupStep===1?L.s1:(signupStep===2?L.s2:L.s3); t.textContent=title; }
+  const hint=$('#parentFormHint'); if(hint) hint.textContent=signupStep===1?L.h1:(signupStep===2?L.h2:L.h3);
+  const n1=$('#signupNext1'), n2=$('#signupNext2');
+  if(n1) n1.textContent=L.next; if(n2) n2.textContent=L.next;
+  const ph=$('#signupPwdHint'); if(ph) ph.textContent=L.pwd;
+  const rn=$('#signupRequiredNote'); if(rn) rn.textContent=L.req;
+  const bb=$('#parentBackBtn'); if(bb) bb.style.display=parentAuthMode==='login'?'none':'inline-flex';
+}
+function signupValidateStep(){
+  if(signupStep===1){
+    const prenom=$('#acctPrenom').value.trim();
+    if(!prenom){ authError('#parentError','Le prénom est requis.'); $('#acctPrenom').focus(); return false; }
+    if(!phoneValid(signupPhone())){ authError('#parentError','Numéro de téléphone invalide (8 à 15 chiffres).'); $('#parentPhone').focus(); return false; }
+    return true;
+  }
+  if(signupStep===2){
+    if($('#acctPassword').value.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return false; }
+    const bd=$('#acctBirthDay').value, bm=$('#acctBirthMonth').value;
+    if(!bd){ authError('#parentError','Choisissez le jour de naissance.'); $('#acctBirthDay').focus(); return false; }
+    if(!bm){ authError('#parentError','Choisissez le mois de naissance.'); $('#acctBirthMonth').focus(); return false; }
+    return true;
+  }
+  return true;
+}
 function setParentAuthMode(mode){
   parentAuthMode=mode;
   const login=mode==='login';
@@ -4616,6 +4662,7 @@ function setParentAuthMode(mode){
   const t=$('#parentFormTitle'); if(t) t.innerHTML=login?'Connexion':'Créer mon compte <span class="auth-title-green">Parent</span>';
   const fp=$('#btnForgotPwd'); if(fp) fp.style.display=login?'':'none';
   const pp=$('#parentPhone'); if(pp) pp.placeholder=login?'Ex. 06 12 34 56 78':'06 XX XX XX XX';
+  if(!login) showSignupStep(1);
   const pw=$('#acctPassword'); if(pw) pw.placeholder=login?'6 caractères minimum':'••••••••';
   const pr=$('#acctPrenom'); if(pr) pr.placeholder='Votre prénom';
   const nm=$('#acctNom'); if(nm) nm.placeholder='Votre nom';
@@ -4714,7 +4761,7 @@ $('#btnResetApprove').onclick=()=>respondResetRequest(true);
 $('#btnResetRefuse').onclick=()=>respondResetRequest(false);
 $('#resetApproveClose').onclick=()=>respondResetRequest(false);
 async function submitParentAuth(){
-  const phone=$('#parentPhone').value.trim();
+  const phone=parentAuthMode==='login'?$('#parentPhone').value.trim():signupPhone();
   const password=$('#acctPassword').value;
   const btn=$('#btnParentSendOtp');
   authError('#parentError','');
@@ -4833,7 +4880,14 @@ function updateOtpCountdowns(){
   const cool=Math.max(0,Math.ceil((pendingOtp.lastSentAt+30000-Date.now())/1000));
   btn.disabled = cool>0; btn.textContent = cool>0 ? `Renvoyer le code (${cool} s)` : 'Renvoyer le code';
 }
-$('#parentBackBtn').onclick=()=>{ setParentAuthMode('login'); showAuthStep('parentPhone'); };
+$('#parentBackBtn').onclick=()=>{
+  if(parentAuthMode!=='login' && signupStep>1){ showSignupStep(signupStep-1); return; }
+  setParentAuthMode('login'); showAuthStep('parentPhone');
+};
+(()=>{ const b1=$('#signupNext1'); if(b1) b1.onclick=()=>{ if(signupValidateStep()) showSignupStep(2); };
+  const b2=$('#signupNext2'); if(b2) b2.onclick=()=>{ if(signupValidateStep()) showSignupStep(3); };
+  const lb=$('#signupLangBtn'); if(lb) lb.onclick=()=>{ const order=['fr','en','ar']; signupLang=order[(order.indexOf(signupLang)+1)%order.length]; lb.textContent=signupLang.toUpperCase()+' ⌄'; showSignupStep(signupStep); };
+})();
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>{
   const dest=b.dataset.authBack;
   if(dest==='login'||dest==='role'){ setParentAuthMode('login'); showAuthStep('parentPhone'); return; }

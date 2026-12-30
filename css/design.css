@@ -3082,3 +3082,65 @@ html body #authGate p{color:#111B21!important;-webkit-text-fill-color:#111B21!im
 html body #authGate .hint{color:#667781!important;-webkit-text-fill-color:#667781!important}
 html body #authGate h2,
 html body #authGate h3{color:#111B21!important;-webkit-text-fill-color:#111B21!important}
+
+
+/* ================= v509 : inscription Parent en 3 ecrans (progression, photo a la fin, indicatif pays, langue) ================= */
+html body #authGate.signup-mode #authStepParentPhone{position:relative!important}
+html body #authGate.signup-mode .signup-progress{
+  display:flex!important;gap:6px!important;margin:0 0 10px!important;
+}
+html body #authGate.signup-mode .signup-progress span{
+  flex:1 1 0!important;height:4px!important;border-radius:99px!important;background:#E3EFE9!important;
+}
+html body #authGate.signup-mode .signup-progress span.on{background:#008069!important}
+html body #authGate.signup-mode .signup-step-label{
+  font-size:12px!important;font-weight:600!important;color:#008069!important;margin:0 0 5px!important;line-height:1.2!important;
+}
+html body #authGate:not(.signup-mode) .signup-progress,
+html body #authGate:not(.signup-mode) .signup-step-label{display:none!important}
+html body #authGate.signup-mode .signup-step{min-width:0!important}
+html body #authGate.signup-mode .signup-step.hidden{display:none!important}
+html body #authGate.signup-mode .signup-next{
+  width:100%!important;min-height:48px!important;height:48px!important;margin:6px 0 2px!important;padding:0 16px!important;
+  border:0!important;border-radius:13px!important;background:#008069!important;background-image:none!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:15px!important;font-weight:600!important;
+  box-shadow:0 5px 14px rgba(0,128,105,.22)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+}
+html body #authGate.signup-mode .signup-next:hover{background:#006F5B!important}
+html body #authGate.signup-mode .signup-pwd-hint{
+  margin:0 0 8px!important;font-size:12px!important;font-weight:500!important;color:#008069!important;line-height:1.3!important;
+}
+html body #authGate.signup-mode .signup-required-note,
+html body #authGate.signup-mode .signup-later-note{
+  margin:7px 0 0!important;font-size:11.5px!important;font-weight:400!important;color:#667781!important;text-align:center!important;line-height:1.35!important;
+}
+html body #authGate.signup-mode .phone-with-dial{display:flex!important;gap:8px!important;width:100%!important}
+html body #authGate.signup-mode #acctDial{
+  flex:0 0 104px!important;width:104px!important;min-width:104px!important;
+  height:42px!important;min-height:42px!important;margin:0!important;padding:0 8px!important;
+  border:1.5px solid #D5E2DC!important;border-radius:11px!important;background:#F4FBF7!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  font-size:14px!important;font-weight:600!important;font-family:inherit!important;box-shadow:none!important;outline:none!important;
+}
+html body #authGate.signup-mode .phone-with-dial #parentPhone{flex:1 1 auto!important;min-width:0!important}
+html body #authGate.signup-mode select.auth-input{
+  height:42px!important;min-height:42px!important;width:100%!important;box-sizing:border-box!important;
+  margin:0!important;padding:0 12px!important;border:1.5px solid #D5E2DC!important;border-radius:11px!important;
+  background:#FFFFFF!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  font-size:14.5px!important;font-weight:500!important;font-family:inherit!important;box-shadow:none!important;outline:none!important;
+}
+html body #authGate.signup-mode .signup-lang-btn{
+  position:absolute!important;top:14px!important;right:16px!important;z-index:5!important;
+  min-height:34px!important;padding:6px 12px!important;border-radius:99px!important;
+  background:#FFFFFF!important;border:1px solid #D5E2DC!important;box-shadow:none!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;font-size:12.5px!important;font-weight:600!important;line-height:1!important;cursor:pointer!important;
+}
+html body #authGate:not(.signup-mode) .signup-lang-btn{display:none!important}
+html body #authGate.signup-mode #parentBackBtn{margin-right:70px!important}
+@media (max-height:700px){
+  html body #authGate.signup-mode .signup-next{min-height:44px!important;height:44px!important;margin-top:4px!important}
+  html body #authGate.signup-mode .phone-with-dial #acctDial{height:38px!important;min-height:38px!important}
+  html body #authGate.signup-mode select.auth-input{height:38px!important;min-height:38px!important}
+}
