@@ -656,7 +656,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=513" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=514" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4704,7 +4704,9 @@ function setParentAuthMode(mode){
   const t=$('#parentFormTitle'); if(t) t.innerHTML=login?'Bon retour !':'Créer mon compte <span class="auth-title-green">Parent</span>';
   const fp=$('#btnForgotPwd'); if(fp) fp.style.display=login?'':'none';
   const pp=$('#parentPhone'); if(pp) pp.placeholder=login?'Ex. 06 12 34 56 78':'06 XX XX XX XX';
-  if(!login) showSignupStep(1);
+  // v514 : en connexion, tous les blocs sont visibles sur une seule page (telephone + mot de passe + Se connecter)
+  if(login){ [1,2,3].forEach(i=>{ const el=$('#signupStep'+i); if(el) el.classList.remove('hidden'); }); }
+  else showSignupStep(1);
   const pw=$('#acctPassword'); if(pw) pw.placeholder=login?'6 caractères minimum':'••••••••';
   const pr=$('#acctPrenom'); if(pr) pr.placeholder='Votre prénom';
   const nm=$('#acctNom'); if(nm) nm.placeholder='Votre nom';

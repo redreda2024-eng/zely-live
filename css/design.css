@@ -1,4 +1,4 @@
-﻿/* Zely Live — design « Clair ». Feuille chargée en dernier : présentation uniquement. */
+/* Zely Live — design « Clair ». Feuille chargée en dernier : présentation uniquement. */
 :root{--z:#2448D8;--zs:#EEF2FF;--zl:#E6EAF5;--zi:#14204A;--zm:#66718F}
 html body #app #avatarRail{display:none!important}
 html body #app #alwaysBrand{display:none!important}
@@ -3342,3 +3342,17 @@ html body #authGate#authGate#authGate.signup-mode .signup-step.hidden{display:no
   html body #authGate#authGate#authGate.signup-mode .signup-back-link{min-height:38px!important;height:38px!important;margin-top:6px!important;font-size:13.5px!important}
   html body #authGate#authGate#authGate.signup-mode .signup-next{margin-bottom:0!important}
 }
+
+/* ================= v514 : page Connexion en une seule page (telephone + mot de passe + Se connecter) ================= */
+html body #authGate#authGate:not(.signup-mode) #signupStep1,
+html body #authGate#authGate:not(.signup-mode) #signupStep2,
+html body #authGate#authGate:not(.signup-mode) #signupStep3{display:block!important}
+html body #authGate#authGate:not(.signup-mode) .signup-next,
+html body #authGate#authGate:not(.signup-mode) .signup-back-link,
+html body #authGate#authGate:not(.signup-mode) .signup-progress,
+html body #authGate#authGate:not(.signup-mode) .signup-step-label,
+html body #authGate#authGate:not(.signup-mode) .signup-pwd-hint,
+html body #authGate#authGate:not(.signup-mode) .signup-required-note,
+html body #authGate#authGate:not(.signup-mode) .signup-later-note{display:none!important}
+html body #authGate#authGate:not(.signup-mode) #signupStep2 .field-label{margin-top:10px!important}
+html body #authGate#authGate:not(.signup-mode) #signupStep3 #btnParentSendOtp{margin-top:10px!important}
