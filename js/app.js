@@ -286,6 +286,7 @@ function messageBeep(){
 /* ---------------- Carte ---------------- */
 /* rotation douce (leaflet-rotate) : boussole maison, pas de gestes de rotation accidentels */
 const map = L.map('map',{zoomControl:false,zoomSnap:0.1,rotate:true,rotateControl:false,shiftKeyRotate:false,pitchDrag:false,touchRotate:false,touchPitch:false,compassBearing:false}).setView([POIS.maison.lat,POIS.maison.lng],13);
+try{ map.createPane('histTrailPane'); const _htp=map.getPane('histTrailPane'); if(_htp){ _htp.style.zIndex='660'; _htp.style.pointerEvents='none'; } }catch(e){}
 /* v420 : la carte reste sur la position choisie par l'utilisateur jusqu'a un nouvel ordre (bouton Ma position, membre, lieu, navigation) */
 const ZELY_MAP_VIEW_KEY='zely_map_view';
 function zelyHasSavedMapView(){ try{ const v=JSON.parse(localStorage.getItem(ZELY_MAP_VIEW_KEY)||'null'); return !!(v&&Number.isFinite(v.lat)&&Number.isFinite(v.lng)&&Number.isFinite(v.z)); }catch(e){ return false; } }
@@ -630,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=489" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=490" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1568,8 +1569,8 @@ function renderHistOverlays(){
   const past=pts.slice(0,idx+1).map(x=>[x.lat,x.lng]);
   if(trailLine){ map.removeLayer(trailLine); trailLine=null; }
   if(past.length>1){
-    const _case=L.polyline(past,{color:'#FFFFFF',weight:9,opacity:.95});
-    const _line=L.polyline(past,{color:'#008069',weight:5,opacity:.98});
+    const _case=L.polyline(past,{pane:'histTrailPane',color:'#FFFFFF',weight:9,opacity:.95});
+    const _line=L.polyline(past,{pane:'histTrailPane',color:'#008069',weight:5,opacity:.98});
     trailLine=L.layerGroup([_case,_line]).addTo(map);
     try{ _case.bringToFront(); _line.bringToFront(); }catch(e){}
   }
