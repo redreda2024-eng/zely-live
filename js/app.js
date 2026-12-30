@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=540" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=541" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -6545,3 +6545,23 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   try{ const mo=new MutationObserver(()=>{ if(!modal.classList.contains('hidden')){ refresh(); showPage('home'); } }); mo.observe(modal,{attributes:true,attributeFilter:['class']}); }catch(e){}
   refresh();
 })();
+
+/* v541 : separe le bouton Ma position du zoom de 1,5 mm exactement, quelle que soit la taille d'ecran */
+function positionLocateAboveZoom(){
+  try{
+    const loc=document.getElementById('btnLocateMe');
+    const zoom=document.querySelector('#mapwrap .leaflet-control-zoom');
+    if(!loc) return;
+    if(!zoom){ loc.style.removeProperty('bottom'); return; }
+    const cs=getComputedStyle(zoom);
+    const r=zoom.getBoundingClientRect();
+    if(!r.height || cs.display==='none' || cs.visibility==='hidden'){ loc.style.removeProperty('bottom'); return; }
+    const gap=1.5*96/25.4; // 1,5 mm en pixels CSS
+    const bottom=Math.max(8, Math.max(0, window.innerHeight - r.top) + gap);
+    loc.style.setProperty('bottom', bottom.toFixed(2)+'px', 'important');
+  }catch(e){}
+}
+window.addEventListener('resize',()=>setTimeout(positionLocateAboveZoom,80));
+window.addEventListener('orientationchange',()=>setTimeout(positionLocateAboveZoom,250));
+setTimeout(positionLocateAboveZoom,300);
+setInterval(positionLocateAboveZoom,1200);
