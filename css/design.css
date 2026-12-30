@@ -2299,3 +2299,6 @@ html body #splash .splash-bar i{
   transition:width .42s cubic-bezier(.4,0,.2,1)!important;
   will-change:width!important;
 }
+
+/* ================= v482 : pas de bulle technique sur la carte (application plus legere) ================= */
+html body #netBadge{ display:none!important; }

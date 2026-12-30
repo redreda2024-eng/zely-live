@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=481" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=482" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3364,18 +3364,15 @@ function queueFix(lat,lng,acc){
 function flushGeoQueue(){
   if(!navigator.onLine || !geoQueue.length) return 0;
   const n=geoQueue.length; geoQueue=[]; saveGeoQueue(); updateNetUI();
-  toast('Connexion retrouvée', n+' position'+(n>1?'s':'')+' en attente synchronisée'+(n>1?'s':'')+' en temps réel.');
+  toast('Connexion retrouvée', n+' position'+(n>1?'s':'')+' envoyée'+(n>1?'s':'')+'.');
   return n;
 }
 function updateNetUI(){
-  const b=$('#netBadge'); if(!b) return;
-  const online=navigator.onLine, n=geoQueue.length;
-  b.classList.remove('hidden'); b.classList.toggle('offline', !online);
-  b.textContent = online
-    ? (n ? 'En ligne · '+n+' position'+(n>1?'s':'')+' en attente' : 'En ligne · position synchronisée')
-    : 'Hors ligne · '+n+' position'+(n>1?'s':'')+' en attente';
+  // v482 : plus de bulle technique « En ligne · position synchronisée » sur la carte.
+  // Le mode hors ligne reste signale par un message simple au moment ou le reseau tombe.
+  const b=$('#netBadge');
+  if(b){ b.classList.add('hidden'); b.classList.remove('offline'); }
   if(netHideTimer){ clearTimeout(netHideTimer); netHideTimer=null; }
-  if(online && !n) netHideTimer=setTimeout(()=>b.classList.add('hidden'),5000);
 }
 window.addEventListener('offline',()=>{
   updateNetUI();
@@ -3417,10 +3414,10 @@ function updateGpsBanner(){
   const show=!geoState.active && !you.real;
   b.classList.toggle('hidden', !show);
   if(show){
+    // v482 : message simple pour l'utilisateur, sans details techniques (code / numero d'essai)
     const t=$('#gpsBannerText');
     const err=geoState.error||'Votre position n’est pas envoyée';
-    const dbg=(geoState.lastErrCode!=null&&geoState.tries)?' · code '+geoState.lastErrCode+' · essai '+geoState.tries:(geoState.tries?' · essai '+geoState.tries:'');
-    if(t) t.textContent=''+err+dbg;
+    if(t) t.textContent=err;
   }
 }
 /* Demande de permission de localisation : déclenchée par un geste utilisateur
