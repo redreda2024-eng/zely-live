@@ -1,4 +1,4 @@
-/* Zely Live — design « Clair ». Feuille chargée en dernier : présentation uniquement. */
+﻿/* Zely Live — design « Clair ». Feuille chargée en dernier : présentation uniquement. */
 :root{--z:#2448D8;--zs:#EEF2FF;--zl:#E6EAF5;--zi:#14204A;--zm:#66718F}
 html body #app #avatarRail{display:none!important}
 html body #app #alwaysBrand{display:none!important}
@@ -3209,3 +3209,79 @@ html body #shareConsentModal .share-actions{display:flex!important;gap:9px!impor
 html body #shareConsentModal .share-actions button{flex:1 1 0!important;min-height:48px!important;height:48px!important;padding:0 10px!important;font-size:14px!important;font-weight:600!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important}
 html body #shareConsentModal #shareAccept{background:#008069!important;border-color:#008069!important;color:#FFFFFF!important;box-shadow:0 4px 12px rgba(0,128,105,.22)!important}
 html body #shareConsentModal #shareRefuse{background:#FFFFFF!important;color:#008069!important;border:1.5px solid #CFE6DC!important}
+
+
+/* ================= v511 : logo bien visible + barres retour et langue professionnelles (icones vectorielles propres) ================= */
+html body #authGate#authGate.signup-mode{
+  padding:10px!important;
+}
+html body #authGate#authGate.signup-mode .auth-card{
+  max-height:calc(100dvh - 20px)!important;
+  padding:14px 18px 12px!important;
+  box-sizing:border-box!important;
+}
+html body #authGate#authGate.signup-mode .auth-logo{
+  align-self:center!important;width:100%!important;margin:0 0 8px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;
+}
+html body #authGate#authGate.signup-mode .auth-logo-img{
+  height:64px!important;max-width:250px!important;width:auto!important;
+  padding:6px 14px!important;border-radius:16px!important;
+  background:#FFFFFF!important;border:1px solid #E3EFE9!important;
+  box-shadow:0 6px 18px rgba(17,27,33,.08)!important;object-fit:contain!important;display:block!important;
+}
+html body #authGate#authGate.signup-mode .signup-topbar{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;min-height:38px!important;margin:0 0 7px!important;flex:0 0 auto!important;
+}
+html body #authGate:not(.signup-mode) .signup-topbar{display:none!important}
+html body #authGate#authGate.signup-mode #parentBackBtn{
+  position:static!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:3px!important;height:38px!important;min-height:38px!important;
+  margin:0!important;padding:0 13px 0 8px!important;border-radius:99px!important;
+  background:#F4FBF7!important;border:1px solid #D5E2DC!important;box-shadow:none!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  font-size:13px!important;font-weight:600!important;font-family:inherit!important;line-height:1!important;
+  letter-spacing:0!important;cursor:pointer!important;
+}
+html body #authGate#authGate.signup-mode #parentBackBtn svg{
+  display:block!important;width:18px!important;height:18px!important;margin:0!important;
+  fill:none!important;color:inherit!important;stroke:currentColor!important;flex:0 0 auto!important;
+}
+html body #authGate#authGate.signup-mode #parentBackBtn span{margin:0!important;line-height:1!important}
+html body #authGate#authGate.signup-mode #parentBackBtn:hover{background:#E9F7F1!important;border-color:#BFDCCF!important}
+html body #authGate#authGate.signup-mode #parentBackBtn:active{transform:scale(.98)!important}
+html body #authGate#authGate.signup-mode #parentBackBtn.hidden{display:none!important}
+html body #authGate#authGate.signup-mode .signup-lang-btn{
+  position:static!important;top:auto!important;right:auto!important;z-index:auto!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  height:38px!important;min-height:38px!important;margin:0!important;padding:0 11px 0 12px!important;
+  border-radius:99px!important;background:#FFFFFF!important;border:1px solid #D5E2DC!important;box-shadow:none!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  font-size:13px!important;font-weight:600!important;font-family:inherit!important;line-height:1!important;
+  letter-spacing:.02em!important;cursor:pointer!important;
+}
+html body #authGate#authGate.signup-mode .signup-lang-btn svg{display:block!important;flex:0 0 auto!important;fill:none!important}
+html body #authGate#authGate.signup-mode .signup-lang-btn .lang-globe{width:17px!important;height:17px!important;color:#008069!important;stroke:currentColor!important}
+html body #authGate#authGate.signup-mode .signup-lang-btn .lang-code{color:#111B21!important;-webkit-text-fill-color:#111B21!important;line-height:1!important}
+html body #authGate#authGate.signup-mode .signup-lang-btn .lang-caret{width:14px!important;height:14px!important;color:#667781!important;stroke:currentColor!important}
+html body #authGate#authGate.signup-mode .signup-lang-btn:hover{background:#F7FAF9!important;border-color:#BFDCCF!important}
+html body #authGate#authGate.signup-mode .signup-lang-btn:active{transform:scale(.98)!important}
+html body #authGate#authGate.signup-mode #parentFormTitle{margin-top:0!important}
+html body #authGate#authGate.signup-mode .signup-progress{margin:9px 0 9px!important}
+html body #authGate#authGate.signup-mode .signup-step-label{margin:0 0 6px!important;font-weight:500!important}
+html body #authGate#authGate:not(.signup-mode) .auth-logo{
+  display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;margin:0 0 14px!important;
+}
+html body #authGate#authGate:not(.signup-mode) .auth-logo-img{
+  width:min(250px,76vw)!important;max-width:250px!important;height:auto!important;max-height:92px!important;
+  padding:7px 14px!important;border-radius:16px!important;background:#FFFFFF!important;
+  border:1px solid #E3EFE9!important;box-shadow:0 6px 18px rgba(17,27,33,.08)!important;object-fit:contain!important;display:block!important;
+}
+@media (max-height:700px){
+  html body #authGate#authGate.signup-mode .auth-logo-img{height:52px!important;max-width:205px!important;padding:4px 11px!important}
+  html body #authGate#authGate.signup-mode .signup-topbar{min-height:34px!important;margin-bottom:5px!important}
+  html body #authGate#authGate.signup-mode #parentBackBtn,
+  html body #authGate#authGate.signup-mode .signup-lang-btn{height:34px!important;min-height:34px!important}
+  html body #authGate#authGate:not(.signup-mode) .auth-logo-img{width:min(210px,68vw)!important;max-width:210px!important;max-height:76px!important}
+}

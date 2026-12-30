@@ -640,7 +640,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=510" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=511" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4906,7 +4906,7 @@ $('#parentBackBtn').onclick=()=>{
 };
 (()=>{ const b1=$('#signupNext1'); if(b1) b1.onclick=()=>{ if(signupValidateStep()) showSignupStep(2); };
   const b2=$('#signupNext2'); if(b2) b2.onclick=()=>{ if(signupValidateStep()) showSignupStep(3); };
-  const lb=$('#signupLangBtn'); if(lb) lb.onclick=()=>{ const order=['fr','en','ar']; signupLang=order[(order.indexOf(signupLang)+1)%order.length]; lb.textContent=signupLang.toUpperCase()+' ⌄'; showSignupStep(signupStep); };
+  const lb=$('#signupLangBtn'); if(lb) lb.onclick=()=>{ const order=['fr','en','ar']; signupLang=order[(order.indexOf(signupLang)+1)%order.length]; const lc=$('#signupLangCode'); if(lc) lc.textContent=signupLang.toUpperCase(); lb.setAttribute('aria-label','Choisir la langue ('+signupLang.toUpperCase()+')'); showSignupStep(signupStep); };
 })();
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>{
   const dest=b.dataset.authBack;
