@@ -2864,3 +2864,105 @@ html body #authGate.signup-mode #acctPassword{padding-right:48px!important}
 html body #authGate.signup-mode .photo-btn{cursor:pointer!important}
 html body #authGate.signup-mode .photo-preview{cursor:pointer!important;transition:transform .15s,background .15s!important}
 html body #authGate.signup-mode .photo-preview:hover{background:#D8FDD2!important;transform:scale(1.03)!important}
+
+
+/* ================= v504 : page inscription Parent - haut de page propre (logo au-dessus de la carte, Retour en flux normal au-dessus du titre, aucun chevauchement) ================= */
+html body #authGate.signup-mode .auth-card{
+  padding-top:0!important;
+}
+html body #authGate.signup-mode .auth-logo{
+  align-self:flex-end!important;margin:0 2px 12px!important;
+}
+html body #authGate.signup-mode #authStepParentPhone{
+  padding-top:22px!important;
+}
+html body #authGate.signup-mode #parentBackBtn{
+  position:static!important;top:auto!important;left:auto!important;
+  display:inline-flex!important;align-items:center!important;gap:6px!important;
+  margin:0 0 14px!important;padding:6px 4px!important;
+  font-size:14px!important;font-weight:600!important;line-height:1!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html body #authGate.signup-mode #parentBackBtn:hover{color:#006F5B!important;-webkit-text-fill-color:#006F5B!important}
+html body #authGate.signup-mode #parentFormTitle{margin-top:0!important}
+
+
+/* ================= v505 : inscription Parent sur une seule page non scrollable, logo bien affiche ================= */
+html body #authGate#authGate.signup-mode{
+  height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;
+  padding:12px 12px 12px!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+}
+html body #authGate.signup-mode .auth-card{
+  width:min(430px,100%)!important;max-width:430px!important;
+  max-height:calc(100dvh - 24px)!important;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+}
+html body #authGate.signup-mode .auth-logo{
+  align-self:flex-end!important;margin:0!important;flex:0 0 auto!important;
+}
+html body #authGate.signup-mode .auth-logo-img{
+  height:44px!important;max-width:190px!important;width:auto!important;
+  background:#FFFFFF!important;border:1px solid #E3EFE9!important;border-radius:14px!important;
+  padding:7px 12px!important;box-shadow:0 4px 14px rgba(17,27,33,.10)!important;object-fit:contain!important;
+}
+html body #authGate.signup-mode #authStepParentPhone{
+  flex:0 1 auto!important;min-height:0!important;overflow:hidden!important;
+  padding:14px 18px 12px!important;border-radius:18px!important;
+  display:flex!important;flex-direction:column!important;gap:0!important;
+}
+html body #authGate.signup-mode #parentBackBtn{margin:0 0 8px!important;padding:4px 2px!important;font-size:13.5px!important}
+html body #authGate.signup-mode #parentFormTitle{font-size:23px!important;margin:0 0 4px!important}
+html body #authGate.signup-mode #parentFormHint{font-size:13px!important;margin:0 0 10px!important}
+html body #authGate.signup-mode #acctPhotoRow{margin:0 0 8px!important;gap:11px!important}
+html body #authGate.signup-mode .photo-preview{width:50px!important;height:50px!important;min-width:50px!important;font-size:21px!important}
+html body #authGate.signup-mode .auth-section-title{margin:7px 0 6px!important;font-size:11.5px!important}
+html body #authGate.signup-mode #authStepParentPhone .field-label{margin:0 0 7px!important;font-size:12.5px!important;gap:4px!important}
+html body #authGate.signup-mode #authStepParentPhone .auth-input,
+html body #authGate.signup-mode #parentPhone,
+html body #authGate.signup-mode #acctPassword,
+html body #authGate.signup-mode #acctPrenom,
+html body #authGate.signup-mode #acctNom,
+html body #authGate.signup-mode #acctBirthDay,
+html body #authGate.signup-mode #acctBirthMonth{
+  height:42px!important;min-height:42px!important;font-size:14.5px!important;padding:0 12px!important;border-radius:11px!important;
+}
+html body #authGate.signup-mode #acct18Row{margin:4px 0 9px!important;font-size:12px!important;line-height:1.4!important}
+html body #authGate.signup-mode #btnParentSendOtp{min-height:46px!important;height:46px!important;font-size:15px!important;margin:0!important}
+html body #authGate.signup-mode #toggleParentLogin{margin:8px auto 0!important;font-size:12.5px!important}
+html body #authGate.signup-mode #authStepParentPhone .pwd-eye{bottom:2px!important;width:36px!important;height:36px!important}
+@media (max-height:700px){
+  html body #authGate.signup-mode .auth-logo-img{height:36px!important;max-width:160px!important;padding:5px 10px!important}
+  html body #authGate.signup-mode #authStepParentPhone{padding:11px 16px 10px!important}
+  html body #authGate.signup-mode #parentFormTitle{font-size:21px!important}
+  html body #authGate.signup-mode #parentFormHint{margin:0 0 7px!important;font-size:12.5px!important}
+  html body #authGate.signup-mode .photo-preview{width:42px!important;height:42px!important;min-width:42px!important;font-size:18px!important}
+  html body #authGate.signup-mode #acctPhotoRow{margin:0 0 6px!important}
+  html body #authGate.signup-mode .auth-section-title{margin:5px 0 5px!important}
+  html body #authGate.signup-mode #authStepParentPhone .field-label{margin:0 0 5px!important}
+  html body #authGate.signup-mode #authStepParentPhone .auth-input,
+  html body #authGate.signup-mode #parentPhone,
+  html body #authGate.signup-mode #acctPassword,
+  html body #authGate.signup-mode #acctPrenom,
+  html body #authGate.signup-mode #acctNom,
+  html body #authGate.signup-mode #acctBirthDay,
+  html body #authGate.signup-mode #acctBirthMonth{height:38px!important;min-height:38px!important;font-size:14px!important}
+  html body #authGate.signup-mode #acct18Row{margin:3px 0 7px!important;font-size:11.5px!important}
+  html body #authGate.signup-mode #btnParentSendOtp{min-height:42px!important;height:42px!important}
+  html body #authGate.signup-mode #toggleParentLogin{margin:6px auto 0!important}
+}
+
+
+/* ================= v506 : cercle photo continu sans point d'interrogation (icone camera) ================= */
+html body #authGate.signup-mode .photo-preview{
+  border:2px solid #008069!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;line-height:0!important;
+  background-color:#E7FCE3!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h2.5l1.7-2.5h7.6L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z'/%3E%3Ccircle cx='12' cy='13' r='3.4'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:25px 25px!important;
+}
+html body #authGate.signup-mode .photo-preview:has(img){
+  border-color:#CFE6DC!important;background-color:#F7FAF9!important;background-image:none!important;
+}
+html body #authGate.signup-mode .photo-preview:has(img)::after{display:none!important}
