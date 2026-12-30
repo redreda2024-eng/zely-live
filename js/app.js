@@ -274,11 +274,25 @@ function tone(freq,delay,dur){
     o.start(t0); o.stop(t0+dur+.05);
   }catch(e){}
 }
+/* v513 : aucune alerte ni bip (deplacement, zone, batterie, message, SOS) sans session connectee */
+function alertsAllowed(){
+  try{
+    if(!authToken || selfLoggedOut) return false;
+    const gate=document.getElementById('authGate');
+    if(gate && !gate.classList.contains('hidden')) return false;
+    return true;
+  }catch(e){ return false; }
+}
+function stopAudioNow(){
+  try{ if(typeof audioCtxShared!=='undefined' && audioCtxShared){ try{ audioCtxShared.close(); }catch(_){} audioCtxShared=null; } }catch(e){}
+}
 function beep(freq=880, force=false){
+  if(!alertsAllowed()) return;
   if(!state.settings.sound && !force) return;
   tone(freq,0,.35);
 }
 function messageBeep(){
+  if(!alertsAllowed()) return;
   if(!state.settings.sound) return;
   tone(880,0,.18); tone(1318,.22,.28);
 }
@@ -523,6 +537,7 @@ function toast(title, body='', cls=''){
 }
 window.addEventListener('resize',()=>{ try{ positionToasts(); }catch(e){} });
 function addAlert(type, title, body){
+  if(!alertsAllowed()) return;
   state.alerts.unshift({ type, title, body, time:new Date(), reacted:false });
   state.unread++; updateBadge(); renderAlerts();
   if(!(window._pushSubscribed&&(type==='place'||type==='leave'))) showSysNotif(title, body);
@@ -597,7 +612,7 @@ if('serviceWorker' in navigator){
     const d=e.data;
     if(d&&d.type==='PUSH_RESUBSCRIBE'){ try{ subscribePush(); }catch(_){} return; }
     if(!d||d.type!=='sw-push') return;
-    if(!authToken) return; // v499 : deconnecte = aucune banniere/toast/son
+    if(!alertsAllowed()) return; // v513 : deconnecte = aucune banniere/toast/son ni bip
     if(d.ts && (Date.now()-Number(d.ts))>5*60*1000) return; // push ancien recu en retard : ignore
     if(d.ts && Number(d.ts)<APP_BOOT_AT) return; // v387 definitif : tout push envoye AVANT l'ouverture de cette page est ignore (pas de rejeu a chaque ouverture)
     try{ loadMessagesServer(lastMsgT||0,lastMsgUpd||0); }catch(e){} // v494 : toujours charger le message recu
@@ -618,6 +633,7 @@ if('serviceWorker' in navigator){
 const _recentSysNotifs={};
 function showSysNotif(title, body, tag, url){
   try{
+    if(!alertsAllowed()) return; // v513 : aucune notification hors session connectee
     if(document.visibilityState==='visible') return; // v391 : app affichee (carte visible) = aucune notification systeme/push
     if(!('Notification' in window) || Notification.permission!=='granted') return;
     const key=String(tag||(title+'|'+body));
@@ -640,7 +656,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=511" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=513" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3372,6 +3388,7 @@ function stopNavigation(){
     try{ if(ns.wake&&ns.wake.release) ns.wake.release(); }catch(e){}
   }
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  try{ stopAudioNow(); }catch(e){}
   navClearPanelTimer();
   document.body.classList.remove('nav-on','nav-panel-open','nav-zen');
   try{ if(map&&map.doubleClickZoom) map.doubleClickZoom.enable(); }catch(e){}
@@ -3668,6 +3685,7 @@ async function maybeGeoAddress(lat,lng){
   if(state.selected==='vous') updateSheet();
 }
 function applyRealFix(pos){
+  if(!alertsAllowed()) return; // v513 : position ignoree tant que l'utilisateur n'est pas connecte
   if(geoUserOff()) return; // v374 : localisation coupée par l'utilisateur
   const rawLat=pos.coords.latitude, rawLng=pos.coords.longitude;
   // Minimum reel : 1 m (la precision GPS physique ne descend jamais sous ~1 m)
@@ -3764,6 +3782,7 @@ map.on('click',()=>{ if(state.pickingPlace) return; });
 /* ---------------- Boucle temps réel ---------------- */
 let lastMeCardMinute=-1;
 function tick(){
+  if(!alertsAllowed()) return; // v513 : aucun deplacement simule, aucune alerte ni bip sur l'ecran de connexion
   const dt=ACCEL; // secondes simulées par tick (1/s réelle)
   MEMBERS.forEach(m=>{
     if(m.real){ return; } // position GPS réelle : l'heure vient du serveur, jamais de la simulation
@@ -4349,6 +4368,8 @@ function enterApp(message){
 }
 async function logout(){
   selfLoggedOut=true; selfNetDown=false;
+  try{ stopAudioNow(); }catch(e){}
+  try{ if(typeof sosTimer!=='undefined' && sosTimer){ clearInterval(sosTimer); sosTimer=null; } }catch(e){}
   const oldToken=authToken;
   const waitMax=(p,ms)=>Promise.race([p, new Promise(r=>setTimeout(r,ms))]);
   try{ await waitMax(setLoggedOutPushFlag(true), 400); }catch(e){}
@@ -4373,6 +4394,7 @@ async function logout(){
     }
   }catch(e){}
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  try{ stopAudioNow(); }catch(e){}
   try{
     if(oldToken){
       await waitMax(fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:JSON.stringify({endpoint:oldEndpoint||''}),keepalive:true}).catch(()=>{}), 1000);
@@ -4906,6 +4928,8 @@ $('#parentBackBtn').onclick=()=>{
 };
 (()=>{ const b1=$('#signupNext1'); if(b1) b1.onclick=()=>{ if(signupValidateStep()) showSignupStep(2); };
   const b2=$('#signupNext2'); if(b2) b2.onclick=()=>{ if(signupValidateStep()) showSignupStep(3); };
+  const bk2=$('#signupBack2'); if(bk2) bk2.onclick=()=>showSignupStep(1);
+  const bk3=$('#signupBack3'); if(bk3) bk3.onclick=()=>showSignupStep(2);
   const lb=$('#signupLangBtn'); if(lb) lb.onclick=()=>{ const order=['fr','en','ar']; signupLang=order[(order.indexOf(signupLang)+1)%order.length]; const lc=$('#signupLangCode'); if(lc) lc.textContent=signupLang.toUpperCase(); lb.setAttribute('aria-label','Choisir la langue ('+signupLang.toUpperCase()+')'); showSignupStep(signupStep); };
 })();
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>{

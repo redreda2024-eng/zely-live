@@ -3285,3 +3285,60 @@ html body #authGate#authGate:not(.signup-mode) .auth-logo-img{
   html body #authGate#authGate.signup-mode .signup-lang-btn{height:34px!important;min-height:34px!important}
   html body #authGate#authGate:not(.signup-mode) .auth-logo-img{width:min(210px,68vw)!important;max-width:210px!important;max-height:76px!important}
 }
+
+
+/* ================= v512 : bouton Retour sur chaque etape, boutons Continuer/Creer verts (plus de bleu), bas de page connexion masque en inscription ================= */
+html body #authGate#authGate#authGate.signup-mode #authSep,
+html body #authGate#authGate#authGate.signup-mode #btnForgotPwd,
+html body #authGate#authGate#authGate.signup-mode #toggleParentLogin{display:none!important}
+html body #authGate#authGate#authGate.signup-mode #toggleParentLogin ~ *{margin-top:0!important}
+html body #authGate#authGate#authGate .auth-card :is(.primary-btn,.signup-next,.auth-login-btn),
+html body #authGate#authGate#authGate .auth-card button[type="submit"]{
+  background:#008069!important;background-color:#008069!important;background-image:none!important;
+  border-color:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  box-shadow:0 5px 14px rgba(0,128,105,.24)!important;
+}
+html body #authGate#authGate#authGate .auth-card :is(.primary-btn,.signup-next,.auth-login-btn):hover,
+html body #authGate#authGate#authGate .auth-card button[type="submit"]:hover{
+  background:#006F5B!important;background-color:#006F5B!important;background-image:none!important;border-color:#006F5B!important;
+}
+html body #authGate#authGate#authGate .auth-card :is(.primary-btn,.signup-next,.auth-login-btn):active,
+html body #authGate#authGate#authGate .auth-card button[type="submit"]:active{
+  background:#005C4B!important;background-color:#005C4B!important;background-image:none!important;transform:scale(.99)!important;
+}
+html body #authGate#authGate#authGate .auth-card :is(.primary-btn,.signup-next,.auth-login-btn):focus-visible,
+html body #authGate#authGate#authGate .auth-card button[type="submit"]:focus-visible{
+  outline:3px solid rgba(0,128,105,.28)!important;outline-offset:2px!important;
+}
+html body #authGate#authGate#authGate .auth-card input.auth-input:-webkit-autofill,
+html body #authGate#authGate#authGate .auth-card input.auth-input:-webkit-autofill:hover,
+html body #authGate#authGate#authGate .auth-card input.auth-input:-webkit-autofill:focus,
+html body #authGate#authGate#authGate .auth-card input.auth-input:-internal-autofill-selected{
+  -webkit-box-shadow:0 0 0 1000px #FFFFFF inset!important;box-shadow:0 0 0 1000px #FFFFFF inset!important;
+  -webkit-text-fill-color:#111B21!important;color:#111B21!important;background-color:#FFFFFF!important;
+}
+html body #authGate#authGate#authGate .auth-card input.auth-input{
+  background-color:#FFFFFF!important;
+}
+html body #authGate#authGate#authGate.signup-mode .signup-back-link{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  width:100%!important;min-height:44px!important;height:44px!important;margin:8px 0 0!important;padding:0 14px!important;
+  border:1.5px solid #CFE6DC!important;border-radius:12px!important;background:#FFFFFF!important;background-image:none!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  font-size:14px!important;font-weight:600!important;font-family:inherit!important;line-height:1!important;
+  box-shadow:none!important;cursor:pointer!important;
+}
+html body #authGate#authGate#authGate.signup-mode .signup-back-link svg{
+  display:block!important;width:17px!important;height:17px!important;margin:0!important;
+  fill:none!important;stroke:currentColor!important;flex:0 0 auto!important;
+}
+html body #authGate#authGate#authGate.signup-mode .signup-back-link span{line-height:1!important}
+html body #authGate#authGate#authGate.signup-mode .signup-back-link:hover{background:#F4FBF7!important;border-color:#9FD0BF!important}
+html body #authGate#authGate#authGate.signup-mode .signup-back-link:active{transform:scale(.99)!important;background:#EAF7F1!important}
+html body #authGate#authGate#authGate.signup-mode #signupStep2,
+html body #authGate#authGate#authGate.signup-mode #signupStep3{display:flex!important;flex-direction:column!important}
+html body #authGate#authGate#authGate.signup-mode .signup-step.hidden{display:none!important}
+@media (max-height:700px){
+  html body #authGate#authGate#authGate.signup-mode .signup-back-link{min-height:38px!important;height:38px!important;margin-top:6px!important;font-size:13.5px!important}
+  html body #authGate#authGate#authGate.signup-mode .signup-next{margin-bottom:0!important}
+}
