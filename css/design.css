@@ -2858,7 +2858,7 @@ html body #authGate.signup-mode #authStepParentPhone .pwd-wrap{position:relative
 html body #authGate.signup-mode #authStepParentPhone .pwd-eye{
   position:absolute!important;right:8px!important;bottom:5px!important;top:auto!important;
   width:38px!important;height:38px!important;display:grid!important;place-items:center!important;
-  background:transparent!important;border:0!important;border-radius:10px!important;color:#54656F!important;cursor:pointer!important;
+  background:#FFFFFF!important;border:0!important;border-radius:10px!important;color:#54656F!important;cursor:pointer!important;z-index:20!important;visibility:visible!important;opacity:1!important;
 }
 html body #authGate.signup-mode #acctPassword{padding-right:48px!important}
 html body #authGate.signup-mode .photo-btn{cursor:pointer!important}
@@ -3033,7 +3033,7 @@ html body #authGate:not(.signup-mode) #toggleParentLogin b{color:#008069!importa
 html body #authGate:not(.signup-mode) .pwd-eye{
   position:absolute!important;right:7px!important;bottom:4px!important;top:auto!important;
   width:38px!important;height:38px!important;display:grid!important;place-items:center!important;
-  background:transparent!important;border:0!important;border-radius:10px!important;color:#54656F!important;cursor:pointer!important;
+  background:#FFFFFF!important;border:0!important;border-radius:10px!important;color:#54656F!important;cursor:pointer!important;z-index:20!important;visibility:visible!important;opacity:1!important;
 }
 html body #authGate:not(.signup-mode) .pwd-wrap{position:relative!important}
 html body #authGate:not(.signup-mode) #parentError{margin:0 0 6px!important;font-size:12.5px!important;font-weight:500!important}
@@ -3404,5 +3404,20 @@ html body #authGate#authGate#authGate .auth-card .pwd-wrap.peeking input{
 }
 html body #authGate#authGate#authGate .auth-card .pwd-wrap .pwd-peek{
   white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
-  max-width:calc(100% - 68px)!important;
+  max-width:calc(100% - 86px)!important;
+}
+
+/* v521 : le bouton Afficher/Masquer reste toujours visible et au-dessus de l'apercu */
+html body #authGate#authGate#authGate .pwd-eye{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  z-index:20!important;background:#FFFFFF!important;
+}
+html body #authGate#authGate#authGate .pwd-eye:hover{background:#F4FBF7!important}
+html body #authGate#authGate#authGate .pwd-eye .pwd-eye-txt{
+  display:inline-block!important;visibility:visible!important;opacity:1!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;white-space:nowrap!important;
+}
+html body #authGate#authGate#authGate .auth-card .pwd-wrap .pwd-peek{
+  z-index:3!important;max-width:calc(100% - 86px)!important;
 }
