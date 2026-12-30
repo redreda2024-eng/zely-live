@@ -3144,3 +3144,68 @@ html body #authGate.signup-mode #parentBackBtn{margin-right:70px!important}
   html body #authGate.signup-mode .phone-with-dial #acctDial{height:38px!important;min-height:38px!important}
   html body #authGate.signup-mode select.auth-input{height:38px!important;min-height:38px!important}
 }
+
+
+/* ================= v510 : suite maquette - Connexion avec indicatif, Afficher le mot de passe, Ajouter un proche, ecran Partager ma position ================= */
+html body #authGate:not(.signup-mode) #acctDial{display:none!important}
+html body #authGate.signup-mode #loginDial{display:none!important}
+html body #authGate .phone-with-dial{display:flex!important;gap:8px!important;width:100%!important}
+html body #authGate:not(.signup-mode) .login-dial,
+html body #authGate.signup-mode .signup-dial{
+  flex:0 0 104px!important;width:104px!important;min-width:104px!important;
+  height:46px!important;min-height:46px!important;margin:0!important;padding:0 8px!important;
+  border:1.5px solid #D5E2DC!important;border-radius:12px!important;background:#F4FBF7!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  font-size:14px!important;font-weight:600!important;font-family:inherit!important;box-shadow:none!important;outline:none!important;
+}
+html body #authGate:not(.signup-mode) .phone-with-dial #parentPhone{flex:1 1 auto!important;min-width:0!important}
+html body #authGate .pwd-eye .pwd-eye-txt{
+  font-size:12.5px!important;font-weight:600!important;color:#008069!important;-webkit-text-fill-color:#008069!important;line-height:1!important;white-space:nowrap!important;
+}
+html body #authGate .pwd-eye svg{display:none!important}
+html body #authGate .pwd-eye{width:auto!important;min-width:64px!important;padding:0 6px!important}
+html body #addMemberModal .modal-card{max-width:460px!important}
+html body #addMemberModal h3{font-size:21px!important;font-weight:600!important;color:#111B21!important;letter-spacing:-.2px!important}
+html body #addMemberModal .am-lead{font-size:13px!important;font-weight:400!important;color:#667781!important;line-height:1.45!important;margin:0 0 12px!important}
+html body #addMemberModal .field-label{font-size:12.5px!important;font-weight:500!important;color:#111B21!important;margin:0 0 5px!important}
+html body #addMemberModal .field,
+html body #addMemberModal select.field,
+html body #addMemberModal input.field{
+  height:44px!important;min-height:44px!important;border:1.5px solid #D5E2DC!important;border-radius:11px!important;
+  background:#FFFFFF!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  font-size:14.5px!important;font-weight:500!important;box-shadow:none!important;outline:none!important;
+}
+html body #addMemberModal .field:focus{border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.13)!important}
+html body #addMemberModal .am-prefix-sel{
+  height:44px!important;min-height:44px!important;border:1.5px solid #D5E2DC!important;border-radius:11px!important;
+  background:#F4FBF7!important;color:#008069!important;-webkit-text-fill-color:#008069!important;font-weight:600!important;
+}
+html body #addMemberModal #btnCreateMember{background:#008069!important;border-color:#008069!important;color:#FFFFFF!important;font-weight:600!important;box-shadow:0 4px 12px rgba(0,128,105,.22)!important;border-radius:12px!important}
+html body #addMemberModal .prov-box{
+  border:1.5px dashed #7FC8B4!important;background:#F4FBF7!important;border-radius:16px!important;
+  padding:16px 14px!important;text-align:center!important;margin:10px 0!important;
+}
+html body #addMemberModal .prov-label{display:block!important;font-size:12px!important;font-weight:500!important;color:#667781!important;margin:0 0 6px!important}
+html body #addMemberModal #provCodeValue{display:block!important;font-size:30px!important;font-weight:700!important;letter-spacing:.18em!important;color:#008069!important;line-height:1.2!important}
+html body #addMemberModal #provCodeMeta{display:block!important;font-size:12px!important;font-weight:500!important;color:#667781!important;margin-top:5px!important}
+html body #shareConsentModal#shareConsentModal#shareConsentModal .modal-card.modal-card.modal-card.modal-card{border-radius:0!important}
+html body #shareConsentModal .modal-card{
+  max-width:430px!important;padding:20px 20px 0!important;display:flex!important;flex-direction:column!important;
+}
+html body #shareConsentModal h3{margin:0 46px 6px 0!important;font-size:22px!important;font-weight:600!important;color:#111B21!important;letter-spacing:-.2px!important}
+html body #shareConsentModal .hint{margin:0 0 8px!important;font-size:13px!important;font-weight:400!important;color:#667781!important;line-height:1.4!important}
+html body #shareConsentModal .share-pin{
+  width:64px!important;height:64px!important;border-radius:50%!important;margin:8px auto 14px!important;
+  display:grid!important;place-items:center!important;background:#E7FCE3!important;color:#008069!important;
+}
+html body #shareConsentModal .share-pin svg{width:30px!important;height:30px!important;display:block!important}
+html body #shareConsentModal .share-rows{display:flex!important;flex-direction:column!important;gap:8px!important}
+html body #shareConsentModal .share-row{
+  background:#F7FAF9!important;border:1px solid #E3EFE9!important;border-radius:13px!important;
+  padding:11px 13px!important;font-size:13px!important;font-weight:400!important;line-height:1.45!important;color:#3B4A4A!important;
+}
+html body #shareConsentModal .share-row b{color:#111B21!important;font-weight:600!important}
+html body #shareConsentModal .share-actions{display:flex!important;gap:9px!important;margin-top:14px!important;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;width:100%!important}
+html body #shareConsentModal .share-actions button{flex:1 1 0!important;min-height:48px!important;height:48px!important;padding:0 10px!important;font-size:14px!important;font-weight:600!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important}
+html body #shareConsentModal #shareAccept{background:#008069!important;border-color:#008069!important;color:#FFFFFF!important;box-shadow:0 4px 12px rgba(0,128,105,.22)!important}
+html body #shareConsentModal #shareRefuse{background:#FFFFFF!important;color:#008069!important;border:1.5px solid #CFE6DC!important}

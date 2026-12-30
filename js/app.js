@@ -640,7 +640,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=509" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=510" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2139,7 +2139,7 @@ $('#btnClearAlerts').onclick=()=>{ state.alerts=[]; state.unread=0; updateBadge(
 /* ---------------- Modals ---------------- */
 function openModal(id){ $('#'+id).classList.remove('hidden'); }
 function closeModal(id){ $('#'+id).classList.add('hidden'); }
-$$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else if(b.dataset.close==='navConfirmModal') cancelNavConfirm(); else closeModal(b.dataset.close); });
+$$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else if(b.dataset.close==='navConfirmModal') cancelNavConfirm(); else if(b.dataset.close==='shareConsentModal') resolveShareConsent(false); else closeModal(b.dataset.close); });
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else { if(m.id==='navConfirmModal') _pendingNav=null; m.classList.add('hidden'); } } }));
 (()=>{ const ok=$('#navConfirmOk'); if(ok) ok.onclick=confirmNavConfirm; })();
 (()=>{ const st=$('#navPreviewStart'); if(st) st.onclick=confirmNavConfirm; const cn=$('#navPreviewCancel'); if(cn) cn.onclick=cancelNavConfirm; })();
@@ -4557,6 +4557,24 @@ function initGeoConsent(){
 }
 document.addEventListener('DOMContentLoaded',initGeoConsent);
 
+/* Ecran « Partager ma position ? » : ce qui sera partage, acceptation explicite avant le consentement legal */
+let _shareResolve=null;
+function askShareConsent(){
+  return new Promise(resolve=>{
+    _shareResolve=resolve;
+    openModal('shareConsentModal');
+  });
+}
+function resolveShareConsent(ok){
+  closeModal('shareConsentModal');
+  const r=_shareResolve; _shareResolve=null;
+  if(r) r(!!ok);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const a=$('#shareAccept'); if(a) a.onclick=()=>resolveShareConsent(true);
+  const r=$('#shareRefuse'); if(r) r.onclick=()=>resolveShareConsent(false);
+  const cm=$('#shareConsentModal'); if(cm) cm.addEventListener('click',e=>{ if(e.target===cm) resolveShareConsent(false); });
+});
 /* Fenetre de consentement au premier plan apres saisie du mot de passe */
 let _geoConsentResolve=null;
 function askGeoConsent(prefix,phone){
@@ -4606,14 +4624,16 @@ const SIGNUP_I18N={
   en:{s1:'Your Parent account',h1:'Let’s start with your identity.',s2:'Secure your account',h2:'A password and your birthday.',s3:'Last step',h3:'Add a photo so your loved ones recognize you.',steps:'Step X of 3',next:'Continue',create:'Create my account',pwd:'✓ 6 characters minimum',req:'Fields without “optional” are required.'},
   ar:{s1:'حسابك كولي',h1:'لنبدأ بهويتك.',s2:'أمّن حسابك',h2:'كلمة مرور وتاريخ ميلادك.',s3:'الخطوة الأخيرة',h3:'أضف صورة ليتعرف عليك أقاربك.',steps:'الخطوة X من 3',next:'متابعة',create:'إنشاء حسابي',pwd:'✓ 6 أحرف على الأقل',req:'الحقول بدون «اختياري» إلزامية.'}
 };
-function signupPhone(){
-  const dial=($('#acctDial')||{}).value||'212';
-  let n=String(($('#parentPhone')||{}).value||'').replace(/\D/g,'');
+function phoneWithDial(dialId, inputId){
+  const dial=($('#'+dialId)||{}).value||'212';
+  let n=String(($('#'+inputId)||{}).value||'').replace(/\D/g,'');
   if(n.startsWith('00')) n=n.slice(2);
   if(n.startsWith(dial)&&n.length>dial.length+5) n=n.slice(dial.length);
   if(n.startsWith('0')) n=n.slice(1);
   return dial+n;
 }
+function signupPhone(){ return phoneWithDial('acctDial','parentPhone'); }
+function loginPhone(){ return phoneWithDial('loginDial','parentPhone'); }
 function showSignupStep(n){
   signupStep=Math.max(1,Math.min(3,+n||1));
   const L=SIGNUP_I18N[signupLang]||SIGNUP_I18N.fr;
@@ -4658,8 +4678,8 @@ function setParentAuthMode(mode){
   const sep=$('#authSep'); if(sep) sep.style.display=login?'flex':'none';
   const tog=$('#toggleParentLogin');
   if(tog) tog.innerHTML=login?'Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — <b>Se connecter</b>';
-  const h=$('#parentFormHint'); if(h) h.textContent=login?'Entrez votre numéro et votre mot de passe.':'Remplissez votre profil et choisissez un mot de passe.';
-  const t=$('#parentFormTitle'); if(t) t.innerHTML=login?'Connexion':'Créer mon compte <span class="auth-title-green">Parent</span>';
+  const h=$('#parentFormHint'); if(h) h.textContent=login?'Connectez-vous pour retrouver vos proches.':'Remplissez votre profil et choisissez un mot de passe.';
+  const t=$('#parentFormTitle'); if(t) t.innerHTML=login?'Bon retour !':'Créer mon compte <span class="auth-title-green">Parent</span>';
   const fp=$('#btnForgotPwd'); if(fp) fp.style.display=login?'':'none';
   const pp=$('#parentPhone'); if(pp) pp.placeholder=login?'Ex. 06 12 34 56 78':'06 XX XX XX XX';
   if(!login) showSignupStep(1);
@@ -4761,7 +4781,7 @@ $('#btnResetApprove').onclick=()=>respondResetRequest(true);
 $('#btnResetRefuse').onclick=()=>respondResetRequest(false);
 $('#resetApproveClose').onclick=()=>respondResetRequest(false);
 async function submitParentAuth(){
-  const phone=parentAuthMode==='login'?$('#parentPhone').value.trim():signupPhone();
+  const phone=parentAuthMode==='login'?loginPhone():signupPhone();
   const password=$('#acctPassword').value;
   const btn=$('#btnParentSendOtp');
   authError('#parentError','');
@@ -4914,6 +4934,7 @@ $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
   if(inp._peekTimer){ clearTimeout(inp._peekTimer); inp._peekTimer=null; }
   if(show&&inp._hidePeek) inp._hidePeek();
   btn.innerHTML=show?EYE_OPEN_SVG:EYE_OFF_SVG;
+  const _pt=btn.querySelector('.pwd-eye-txt'); if(_pt) _pt.textContent=show?'Masquer':'Afficher';
   btn.setAttribute('aria-label', show?'Masquer le mot de passe':'Afficher le mot de passe');
   inp.focus();
 });
@@ -4967,7 +4988,10 @@ async function joinAsMember(){
   const code=$('#memberCode').value.trim().toUpperCase();
   if(memberAuthMode!=='login'&&!code){ authError('#memberError','Entrez le code provisoire donné par votre parent.'); return; }
   if(memberAuthMode!=='login'){
-    // Fenetre de consentement au premier plan apres saisie du mot de passe
+    // v510 : ecran « Partager ma position ? » avant le consentement legal (ce qui sera partage, arret possible dans Reglages)
+    const okShare=await askShareConsent();
+    if(!okShare){ authError('#memberError','Partage de position refusé : vous ne pouvez pas rejoindre la famille sans partager votre position.'); return; }
+    // Fenetre de consentement legal au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('member',phone);
     if(!okConsent){ authError('#memberError','Consentement de géolocalisation requis pour rejoindre la famille.'); return; }
     await showWelcome();
