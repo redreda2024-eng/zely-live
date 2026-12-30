@@ -631,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=497" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=498" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4296,10 +4296,23 @@ function hideSplash(){
     setTimeout(()=>{ if(sp&&sp.parentNode) sp.parentNode.removeChild(sp); },520);
   },180);
 }
+let _logoutPushClean=false;
+async function clearPushWhenLoggedOut(){
+  if(authToken||_logoutPushClean) return; _logoutPushClean=true;
+  try{
+    if('serviceWorker' in navigator){
+      const reg=await navigator.serviceWorker.ready;
+      try{ const sub=await reg.pushManager.getSubscription(); if(sub){ try{ await sub.unsubscribe(); }catch(e){} } }catch(e){}
+      try{ const list=await reg.getNotifications(); (list||[]).forEach(n=>{ try{ n.close(); }catch(e){} }); }catch(e){}
+    }
+  }catch(e){}
+  window._pushSubscribed=false;
+}
 function routeToLogin(){
   hideSplash();
   const ag=$('#authGate'); if(ag) ag.classList.remove('restoring');
   // Toujours la page de connexion en premier (le serveur reconnaît Parent ou Membre au numéro + mot de passe).
+  clearPushWhenLoggedOut();
   showAuthStep('parentPhone'); if(typeof setParentAuthMode==='function') setParentAuthMode('login');
   authError('#parentError','');
 }
@@ -4329,6 +4342,13 @@ async function logout(){
   try{ stopRealSync(); }catch(e){}
   try{ if(typeof clearRoute==='function') clearRoute(); }catch(e){}
   // v497 : couper les notifications push tout de suite (serveur + navigateur + notifications affichees)
+  let oldEndpoint='';
+  try{
+    if('serviceWorker' in navigator){
+      const reg0=await waitMax(navigator.serviceWorker.ready, 800);
+      if(reg0){ try{ const sub0=await waitMax(reg0.pushManager.getSubscription(), 500); if(sub0){ oldEndpoint=sub0.endpoint||''; } }catch(e){} }
+    }
+  }catch(e){}
   try{ await waitMax(unsubscribePush(), 1200); }catch(e){}
   try{
     if('serviceWorker' in navigator){
@@ -4342,7 +4362,7 @@ async function logout(){
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   try{
     if(oldToken){
-      await waitMax(fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{}), 1000);
+      await waitMax(fetch('/api/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+oldToken,'Content-Type':'application/json'},body:JSON.stringify({endpoint:oldEndpoint||''}),keepalive:true}).catch(()=>{}), 1000);
     }
   }catch(e){}
   window._pushSubscribed=false;

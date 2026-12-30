@@ -653,7 +653,13 @@ async function handleApi(req,res,url){
     if(req.method==='POST' && route==='/api/auth/logout'){
       const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
       if(token) delete DB.tokens[crypto.createHash('sha256').update(token).digest('hex')];
-      // v497 : apres deconnexion, plus aucun push pour ce compte (abonnements fantomes supprimes)
+      // v497/v498 : plus aucun push apres deconnexion ; l'endpoint de CE navigateur est retire de tous les comptes
+      try{
+        const b=await readBody(req); const endpoint=String((b&&b.endpoint)||'');
+        if(endpoint && DB.subs){
+          Object.keys(DB.subs).forEach(k=>{ if(Array.isArray(DB.subs[k])) DB.subs[k]=DB.subs[k].filter(s=>s&&s.endpoint!==endpoint); });
+        }
+      }catch(e){}
       if(me && DB.subs && Array.isArray(DB.subs[me.id])) DB.subs[me.id]=[];
       saveDB(); return json(res,200,{ok:true});
     }
@@ -674,6 +680,10 @@ async function handleApi(req,res,url){
       const sub=b.subscription||b;
       if(!sub||!sub.endpoint||!sub.keys) return json(res,400,{error:'Abonnement push invalide.'});
       DB.subs=DB.subs||{};
+      // v498 : le navigateur ne peut etre abonne qu'au compte actuellement connecte
+      Object.keys(DB.subs).forEach(k=>{
+        if(k!==me.id && Array.isArray(DB.subs[k])) DB.subs[k]=DB.subs[k].filter(s=>s.endpoint!==sub.endpoint);
+      });
       const list=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==sub.endpoint);
       list.push({endpoint:sub.endpoint,keys:sub.keys,expirationTime:sub.expirationTime||null});
       DB.subs[me.id]=list.slice(-5); saveDB();
@@ -684,9 +694,16 @@ async function handleApi(req,res,url){
       const endpoint=String((b&&b.endpoint)||'');
       if(!endpoint) return json(res,400,{error:'Endpoint manquant.'});
       DB.subs=DB.subs||{};
-      const before=(DB.subs[me.id]||[]).length;
-      DB.subs[me.id]=(DB.subs[me.id]||[]).filter(s=>s.endpoint!==endpoint); saveDB();
-      return json(res,200,{ok:true,removed:before-DB.subs[me.id].length});
+      let removed=0;
+      // v498 : un endpoint = un navigateur : on le retire de tous les comptes (evite les push fantomes d'un autre compte)
+      Object.keys(DB.subs).forEach(k=>{
+        if(!Array.isArray(DB.subs[k])) return;
+        const before=DB.subs[k].length;
+        DB.subs[k]=DB.subs[k].filter(s=>s.endpoint!==endpoint);
+        removed+=before-DB.subs[k].length;
+      });
+      saveDB();
+      return json(res,200,{ok:true,removed});
     }
     if(req.method==='POST' && route==='/api/shares'){
       const b=await readBody(req);

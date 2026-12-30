@@ -492,6 +492,26 @@ test('deconnexion supprime les abonnements push du compte (v497)', async () => {
   assert.equal((db.subs[id] || []).length, 0, 'plus aucun abonnement push apres deconnexion');
 });
 
+test('push : un endpoint appartient au dernier compte connecte et disparait partout au logout (v498)', async () => {
+  const su1 = await api('POST', '/api/auth/signup', { phone: '0688888881', password: 'abc12345', prenom: 'Nav', nom: 'Un', adult18: true });
+  const su2 = await api('POST', '/api/auth/signup', { phone: '0688888882', password: 'abc12345', prenom: 'Nav', nom: 'Deux', adult18: true });
+  const tok1 = su1.body.token, id1 = su1.body.account.id;
+  const tok2 = su2.body.token, id2 = su2.body.account.id;
+  const ep = 'https://push.example.test/meme-navigateur';
+  await api('POST', '/api/push/subscribe', { endpoint: ep, keys: { p256dh: 'x', auth: 'y' } }, tok1);
+  await api('POST', '/api/push/subscribe', { endpoint: ep, keys: { p256dh: 'x', auth: 'y' } }, tok2);
+  await wait(300);
+  let db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  assert.ok(!(db.subs[id1] || []).some(su => su.endpoint === ep), 'endpoint retire de l ancien compte');
+  assert.ok((db.subs[id2] || []).some(su => su.endpoint === ep), 'endpoint present sur le compte connecte');
+  const lo = await api('POST', '/api/auth/logout', { endpoint: ep }, tok2);
+  assert.equal(lo.status, 200);
+  await wait(300);
+  db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  const reste = Object.keys(db.subs || {}).some(k => (db.subs[k] || []).some(su => su.endpoint === ep));
+  assert.equal(reste, false, 'endpoint supprime de tous les comptes au logout');
+});
+
 test('push : desabonnement depuis Reglages (v374)', async () => {
   const sub = await api('POST', '/api/push/subscribe', { endpoint: 'https://push.example.test/telephone-test', keys: { p256dh: 'x', auth: 'y' } }, S.tokParent);
   assert.equal(sub.status, 200);
