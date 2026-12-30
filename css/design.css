@@ -3840,3 +3840,55 @@ html body #app #panel#panel#panel#panel .view[data-view="lieux"] #placeList .pla
   html body #app #panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card .place-ic{width:32px!important;height:32px!important;min-width:32px!important;flex-basis:32px!important}
   html body #app #panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card .place-nav-btn{width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important}
 }
+
+/* ================= v538 : en-tete Modifier le lieu propre, sans chevauchement du titre et du bouton fermer ================= */
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head{
+  position:relative!important;display:flex!important;align-items:center!important;gap:10px!important;
+  min-height:62px!important;padding:12px 56px 12px 14px!important;box-sizing:border-box!important;
+  background:#008069!important;background-image:none!important;border:0!important;border-bottom:0!important;
+  border-radius:20px 20px 0 0!important;box-shadow:none!important;
+}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .pm-logo,
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .pm-head-sep{display:none!important}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .pm-head-pin{
+  flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;
+  display:grid!important;place-items:center!important;border-radius:12px!important;
+  background:rgba(255,255,255,.16)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  border:0!important;box-shadow:none!important;padding:0!important;
+}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .pm-head-pin svg{
+  width:20px!important;height:20px!important;margin:0!important;display:block!important;
+  fill:currentColor!important;color:#FFFFFF!important;
+}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head h3{
+  flex:1 1 auto!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;
+  font-size:18px!important;font-weight:700!important;line-height:1.25!important;letter-spacing:-.1px!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;text-align:left!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close{
+  position:absolute!important;right:12px!important;top:50%!important;transform:translateY(-50%)!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex:0 0 36px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;
+  background-color:#FFFFFF!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:15px 15px!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.18)!important;color:transparent!important;font-size:0!important;
+  display:grid!important;place-items:center!important;overflow:hidden!important;cursor:pointer!important;z-index:8!important;
+}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close:hover{
+  background-color:#F0FBF6!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23006F5B' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E")!important;
+}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close:active{transform:translateY(-50%) scale(.94)!important}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close::before,
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close::after{display:none!important;content:none!important}
+html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close svg{display:none!important}
+html body #placeModal#placeModal#placeModal .modal-card>h3,
+html body #placeModal#placeModal#placeModal .modal-card>.me-head h3{padding-right:48px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+@media (max-width:380px){
+  html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head{padding:10px 52px 10px 12px!important;min-height:58px!important;gap:8px!important}
+  html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .pm-head-pin{flex-basis:34px!important;width:34px!important;height:34px!important;min-width:34px!important;border-radius:10px!important}
+  html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head h3{font-size:16.5px!important}
+  html body #placeMembersModal#placeMembersModal#placeMembersModal .pm-card2 .pm-head .me-close{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;right:10px!important}
+}
