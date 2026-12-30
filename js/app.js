@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=534" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=536" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1068,21 +1068,23 @@ function renderPlaces(){
   places.forEach(p=>{
     const card=document.createElement('div'); card.className='place-card';
     card.innerHTML=`
-      <div class="place-card-head" style="display:flex;align-items:center;gap:10px">
+      <div class="place-card-head">
         <span class="place-ic">${placeIconSvg(p.icon)}</span>
-        <span class="place-sep"></span>
-        <h4 style="flex:1;margin:0" title="${escHtml(p.name)}">${p.name}</h4>
-        ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">${uiIcon('edit')}</button>
-        <label class="switch" title="Activer les alertes"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></label>`:''}
+        <div class="place-main">
+          <h4 title="${escHtml(p.name)}">${p.name}</h4>
+          <span class="place-sub" data-sub>${p.enabled?'Alertes activées':'Alertes désactivées'}</span>
+        </div>
+        ${parent?`<button class="icon-btn place-edit" data-act="edit" title="Modifier le lieu" aria-label="Modifier le lieu">${uiIcon('edit')}</button>`:''}
       </div>
       <div class="place-card-actions">
+        ${parent?`<label class="place-alert-toggle" title="Activer les alertes"><span class="place-alert-label">Alertes</span><span class="switch"><input type="checkbox" ${p.enabled?'checked':''}><span class="track"></span></span></label>`:''}
         <button type="button" class="place-nav-btn" data-act="nav" title="Naviguer vers ce lieu" aria-label="Naviguer vers ce lieu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 2.3a1 1 0 0 0-1.05-.22l-18 7a1 1 0 0 0 .04 1.88l7.1 2.25 2.25 7.1a1 1 0 0 0 1.88.04l7-18a1 1 0 0 0-.22-1.05ZM10.2 11.8 5.6 10.34 17.7 5.6 12.96 17.7Z" fill="currentColor"/></svg>
           <span>Naviguer</span>
         </button>
       </div>`;
     const swInp=card.querySelector('.switch input');
-    if(swInp) swInp.onchange=e=>{ p.enabled=e.target.checked; savePlaces(); toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
+    if(swInp) swInp.onchange=e=>{ p.enabled=e.target.checked; savePlaces(); const sub=card.querySelector('[data-sub]'); if(sub) sub.textContent=p.enabled?'Alertes activées':'Alertes désactivées'; toast(p.name, p.enabled?'Alertes activées':'Alertes désactivées'); };
     const editBtn=card.querySelector('[data-act=edit]');
     if(editBtn) editBtn.onclick=e=>{ e.stopPropagation(); openPlaceMembersModal(p); };
     const navBtn=card.querySelector('[data-act=nav]');
@@ -2707,13 +2709,23 @@ if(_btnToday) _btnToday.onclick=()=>{ renderToday(); openModal('todayModal'); };
   const geo=$('#onboardGeo'); if(geo) geo.onclick=()=>{ try{ if(typeof locateRealNow==='function') locateRealNow(false); }catch(e){} showStep(2); };
   const add=$('#onboardAdd'); if(add) add.onclick=()=>{ finish(); try{ switchView('membres'); if(typeof resetAddMemberForm==='function') resetAddMemberForm(); openModal('addMemberModal'); }catch(e){} };
   const home=$('#onboardHome'); if(home) home.onclick=()=>{ finish(); try{ const mb=$('#placeModal .place-type[data-ptype="maison"]'); if(mb) mb.click(); const n=$('#placeName'); if(n&&!n.value) n.value='Maison'; switchView('lieux'); openModal('placeModal'); }catch(e){} };
+  const alreadyGranted=()=>new Promise(res=>{
+    try{
+      if(!navigator.permissions||!navigator.permissions.query) return res(false);
+      navigator.permissions.query({name:'geolocation'}).then(p=>res(p&&p.state==='granted')).catch(()=>res(false));
+    }catch(e){ res(false); }
+  });
   setTimeout(()=>{
     try{
       if(localStorage.getItem(LS_ONB)) return;
       if(!authToken) return;
       if(document.querySelector('.modal:not(.hidden)')) return;
       const gate=$('#authGate'); if(gate && getComputedStyle(gate).display!=='none' && !gate.classList.contains('hidden')) return;
-      open();
+      alreadyGranted().then(granted=>{
+        if(granted){ try{ localStorage.setItem(LS_ONB,'1'); }catch(e){} return; }
+        if(document.querySelector('.modal:not(.hidden)')) return;
+        open();
+      });
     }catch(e){}
   },2400);
 })();
@@ -4419,7 +4431,7 @@ async function logout(){
   state.session=null;
   try{
     localStorage.removeItem(LS_TOKEN); localStorage.removeItem(LS_SESSION); localStorage.removeItem(LS_CHAT);
-    localStorage.removeItem('zely_onboarded_v1'); localStorage.removeItem('zely_notif_dismiss');
+    localStorage.removeItem('zely_notif_dismiss');
     localStorage.removeItem('zely_places'); // pas d'ancien lieu conserve d'un compte a l'autre
   }catch(e){}
   try{ document.body.classList.remove('nav-on'); }catch(e){}
