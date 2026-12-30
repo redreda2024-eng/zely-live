@@ -656,7 +656,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=518" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=520" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4998,9 +4998,13 @@ $$('input[type=password]').forEach(inp=>{
     // Principe iPhone : seul le dernier caractere tape s'affiche, les autres restent masques.
     peek.textContent='•'.repeat(Math.max(0,inp.value.length-1))+inp.value.slice(-1);
     const cs=getComputedStyle(inp);
+    const ch=Math.max(20, inp.clientHeight||inp.offsetHeight||38);
     peek.style.font=cs.font;
     peek.style.left=(inp.offsetLeft+parseFloat(cs.paddingLeft||'12')+1)+'px';
-    peek.style.top=(inp.offsetTop+parseFloat(cs.paddingTop||'9')+1)+'px';
+    peek.style.top=(inp.offsetTop+(inp.clientTop||0))+'px';
+    peek.style.height=ch+'px';
+    peek.style.lineHeight=ch+'px';
+    peek.style.whiteSpace='nowrap';
     peek.hidden=false;
     wrap.classList.add('peeking');
   };

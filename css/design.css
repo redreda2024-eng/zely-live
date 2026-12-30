@@ -3396,3 +3396,13 @@ html body #authGate#authGate.signup-mode #signupStep3 #btnParentSendOtp{margin-t
 html body #authGate#authGate:not(.signup-mode) .signup-summary{display:none!important}
 html body #authGate#authGate:not(.signup-mode) #signupStep3 .pwd-wrap,
 html body #authGate#authGate:not(.signup-mode) #signupStep3 .signup-summary{display:none!important}
+
+/* v519 : mot de passe affiche sur une seule ligne (le champ masque ne se superpose plus a l'apercu) */
+html body #authGate#authGate#authGate .auth-card .pwd-wrap.peeking input.auth-input,
+html body #authGate#authGate#authGate .auth-card .pwd-wrap.peeking input{
+  color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent!important;
+}
+html body #authGate#authGate#authGate .auth-card .pwd-wrap .pwd-peek{
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
+  max-width:calc(100% - 68px)!important;
+}
