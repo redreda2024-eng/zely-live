@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=480" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=481" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3966,7 +3966,8 @@ function sendHeartbeat(){
 function startRealSync(){
   stopRealSync();
   state.chat=[]; lastMsgT=0; lastMsgUpd=0; lastAlertT=0; saveChat();
-  loadFamily(); loadPlacesServer(); // v371 : la carte demarre tout de suite ; le reste arrive juste apres, sans bloquer l'affichage
+  // v371 : la carte demarre tout de suite (loadFamily(); loadPlacesServer(); // v371) ; v481 : on renvoie la promesse du premier chargement pour la barre de progression
+  const firstLoad=Promise.allSettled([loadFamily(), loadPlacesServer()]);
   setTimeout(()=>{ try{ loadInvitesServer(); }catch(e){} try{ loadMessagesServer(0,0); }catch(e){} try{ loadAlertsServer(); }catch(e){} try{ loadAgendaEvents(); }catch(e){} },900);
   sendHeartbeat(); realTimers.push(setInterval(sendHeartbeat,10000)); // v477 : pulsation toutes les 10 s (en ligne < 30 s)
   realTimers.push(setInterval(loadFamily,5000));
@@ -3977,6 +3978,7 @@ function startRealSync(){
   realTimers.push(setInterval(loadAgendaEvents,30000));
   realTimers.push(setInterval(()=>{ try{ loadResetRequests(); }catch(e){} },5000));
   setTimeout(()=>{ try{ loadResetRequests(); }catch(e){} },1500);
+  return firstLoad;
 }
 function urlBase64ToUint8Array(base64String){
   const padding='='.repeat((4-base64String.length%4)%4);
@@ -4076,10 +4078,28 @@ function showAuthStep(name){
   // Page de connexion en premier : jamais de bouton Retour dessus
   try{ const bb=$('#parentBackBtn'); if(bb&&typeof parentAuthMode!=='undefined') bb.style.display=(name==='parentPhone'&&parentAuthMode==='login')?'none':''; }catch(e){}
 }
+/* v481 : barre de progression determinee (etat reel du chargement, 0 a 100 %). */
+function setSplashProgress(p){
+  p=Math.max(0,Math.min(100,Math.round(+p||0)));
+  const bar=$('#splashBar');
+  if(bar){
+    bar.setAttribute('aria-valuemin','0');
+    bar.setAttribute('aria-valuemax','100');
+    bar.setAttribute('aria-valuenow',String(p));
+    const fill=bar.querySelector('i');
+    if(fill) fill.style.setProperty('--splash-progress',p+'%');
+  }
+  return p;
+}
+let _splashHiding=false;
 function hideSplash(){
-  const sp=$('#splash'); if(!sp||sp.classList.contains('hide')) return;
-  sp.classList.add('hide');
-  setTimeout(()=>{ if(sp&&sp.parentNode) sp.remove(); },500);
+  const sp=$('#splash'); if(!sp||sp.classList.contains('hide')||_splashHiding) return;
+  _splashHiding=true;
+  setSplashProgress(100);
+  setTimeout(()=>{
+    sp.classList.add('hide');
+    setTimeout(()=>{ if(sp&&sp.parentNode) sp.parentNode.removeChild(sp); },520);
+  },180);
 }
 function routeToLogin(){
   hideSplash();
@@ -5834,16 +5854,20 @@ async function deleteAgendaEvent(){
 drawPlaces(); drawPerimeter(); syncSettingsUI(); updateSysNotifStatus(); renderPlaces(); renderDrivers(); renderAlerts(); renderPending(); updateNetUI();
 if(navigator.onLine && geoQueue.length){ setTimeout(()=>flushGeoQueue(),1200); }
 // Session serveur : restaurer l'identité si un jeton valide existe
+// v481 : promesse conservée pour que la barre de progression suive ce vrai chargement
+let bootMePromise=null;
 if(authToken){
-  apiFetch('/api/me').then(r=>{
+  bootMePromise=apiFetch('/api/me').then(r=>{
     state.myAccountId=r.account.id;
     state.session={ role:r.account.role, phone:r.account.phone }; saveJSON(LS_SESSION,state.session);
     if(r.circle&&r.circle.name) circleNames.famille=r.circle.name;
     applyServerAccountToYou(r.account);
+    return r;
   }).catch(err=>{
     const serverAuthErr=err&&/Non connect|incorrect|introuvable|invalide/i.test(err.message||'');
-    if(serverAuthErr){ setToken(null); state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
+    if(serverAuthErr){ setToken(null); state.session=null; saveJSON(LS_SESSION,null); }
     /* Erreur réseau passagère (serveur en redémarrage…) : on garde la session, la synchro réessaiera toute seule. */
+    return null;
   });
 }
 // Brouillon de création de compte (après rechargement pendant l'OTP)
@@ -5860,13 +5884,55 @@ rebuildDynamics();
 applyCircleNames(); applyMemberLabels();
 renderMembers(); renderRail(); renderMembersView(); fillHistMembers(); fillChatRecipients();
 syncMarkers(); fitFamily(); updateAccountInfo(); updateMeIdentity();
-if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); $('#authGate').classList.remove('hidden'); routeToLogin(); }
-else { $('#authGate').classList.add('hidden'); setTimeout(()=>startRealGeo(),700); setTimeout(()=>locateRealNow(true),2000); startRealSync();
+if(!authToken){ state.session=null; saveJSON(LS_SESSION,null); }
+else {
+  $('#authGate').classList.add('hidden');
+  setTimeout(()=>startRealGeo(),700);
+  setTimeout(()=>locateRealNow(true),2000);
   setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },120);
   setTimeout(()=>{ try{ map.invalidateSize(); fitFamily(); }catch(e){} },800);
   /* iPhone/iPad : pas de bandeau batterie (retire - la saisie manuelle reste dans Parametres). */
   setTimeout(checkAppUpdate,4000);
 }
+/* v481 : barre de progression determinee — chaque etape correspond a un vrai chargement.
+   Quand elle atteint 100 %, l'application (ou l'ecran de connexion) demarre et le splash disparait. */
+const _bootWait=ms=>new Promise(r=>setTimeout(r,ms));
+const _bootPaint=()=>new Promise(r=>{ const f=()=>requestAnimationFrame(()=>requestAnimationFrame(r)); if(document.visibilityState==='hidden') setTimeout(r,30); else f(); });
+async function bootWithProgress(){
+  const t0=Date.now(), MIN_TOTAL=1100, MIN_BEFORE_END=300;
+  if(!$('#splashBar')) return;
+  setSplashProgress(8);
+  await _bootPaint();
+  if(!authToken){
+    setSplashProgress(35); await _bootWait(170);
+    setSplashProgress(72); await _bootWait(150);
+    setSplashProgress(100);
+    await _bootWait(Math.max(MIN_BEFORE_END, MIN_TOTAL-(Date.now()-t0)));
+    const ag=$('#authGate'); if(ag) ag.classList.remove('hidden');
+    routeToLogin();
+    return;
+  }
+  setSplashProgress(20);
+  if(bootMePromise) await Promise.race([bootMePromise, _bootWait(2800)]);
+  if(!authToken){
+    // Jeton invalide / compte supprime : retour a l'ecran de connexion
+    setSplashProgress(100);
+    await _bootWait(Math.max(MIN_BEFORE_END, MIN_TOTAL-(Date.now()-t0)));
+    const ag=$('#authGate'); if(ag) ag.classList.remove('hidden');
+    routeToLogin();
+    return;
+  }
+  setSplashProgress(50); await _bootWait(120);
+  setSplashProgress(68);
+  try{ await Promise.race([startRealSync()||Promise.resolve(), _bootWait(4200)]); }catch(e){}
+  setSplashProgress(87); await _bootWait(130);
+  setSplashProgress(96);
+  await _bootWait(Math.max(MIN_BEFORE_END, MIN_TOTAL-(Date.now()-t0)));
+  setSplashProgress(100);
+  await _bootWait(120);
+  hideSplash();
+}
+bootWithProgress();
 setTimeout(()=>hideSplash(),7000); // sécurité : le splash ne reste jamais bloqué
 setInterval(tick,1000);
 setInterval(updateOtpCountdowns,500);

@@ -2291,3 +2291,11 @@ html body #splash .splash-bar i{
   html body #splash{ row-gap:22px!important; }
   html body #splash .splash-bar{ width:min(200px,64vw)!important; height:4px!important; }
 }
+
+/* ================= v481 : barre de progression determinee (etat reel de chargement, 0 a 100 %) ================= */
+html body #splash .splash-bar i{
+  width:var(--splash-progress,0%)!important;
+  animation:none!important;
+  transition:width .42s cubic-bezier(.4,0,.2,1)!important;
+  will-change:width!important;
+}
