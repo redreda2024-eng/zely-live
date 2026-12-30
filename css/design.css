@@ -2611,3 +2611,65 @@ html body #navConfirmModal #navConfirmCancel{background:#FFFFFF!important;color:
 
 /* ================= v493 : noms des lieux sans gras (police normale, plus legere) ================= */
 html body #placeList .place-card h4{font-weight:500!important;letter-spacing:0!important;color:#111B21!important}
+
+
+/* ================= v494 : apercu du trajet avant depart, navigation style Google Maps / Waze (cap en haut, carte d'instruction, barre basse), drapeau d'arrivee ================= */
+html body #navPreview:not(.hidden){
+  display:flex!important;position:fixed!important;z-index:1850!important;
+  left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 92px)!important;
+  max-width:420px!important;margin:0 auto!important;
+  flex-direction:column!important;gap:10px!important;padding:12px 14px!important;box-sizing:border-box!important;
+  background:#FFFFFF!important;border:1px solid #D5E2DC!important;border-radius:16px!important;
+  box-shadow:0 12px 30px rgba(17,27,33,.26)!important;
+}
+html body #navPreview .np-head{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
+html body #navPreview .np-flag{flex:0 0 38px!important;width:38px!important;height:38px!important;border-radius:11px!important;display:grid!important;place-items:center!important;background:#E7FCE3!important;color:#008069!important}
+html body #navPreview .np-flag svg{width:21px!important;height:21px!important;display:block!important}
+html body #navPreview .np-info{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
+html body #navPreview #navPreviewDest{font-size:16px!important;font-weight:600!important;color:#111B21!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.2!important}
+html body #navPreview #navPreviewMeta{font-size:12.5px!important;font-weight:500!important;color:#667781!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important}
+html body #navPreview .np-actions{display:flex!important;gap:8px!important;width:100%!important}
+html body #navPreview .np-actions button{flex:1 1 0!important;min-height:46px!important;height:46px!important;padding:0 10px!important;font-size:14px!important;font-weight:600!important;border-radius:11px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+html body #navPreview #navPreviewCancel{background:#FFFFFF!important;color:#008069!important;border:1.5px solid #CFE6DC!important}
+html body #navPreview #navPreviewStart{background:#008069!important;color:#FFFFFF!important;border:0!important;box-shadow:0 3px 9px rgba(0,128,105,.24)!important}
+@media (min-width:900px){
+  html body #navPreview:not(.hidden){left:auto!important;right:18px!important;bottom:18px!important;width:360px!important;margin:0!important}
+}
+/* Barre basse pendant la navigation (style Google Maps / Waze) */
+html body.nav-on #navBottom:not(.hidden){
+  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+  position:fixed!important;z-index:1750!important;left:12px!important;right:12px!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;padding:10px 14px!important;box-sizing:border-box!important;
+  background:#FFFFFF!important;border:1px solid #D5E2DC!important;border-radius:16px!important;
+  box-shadow:0 8px 22px rgba(17,27,33,.24)!important;
+}
+@media (min-width:900px){
+  html body.nav-on #navBottom:not(.hidden){left:auto!important;right:16px!important;bottom:16px!important;width:320px!important}
+}
+html body #navBottom .nb-main{display:flex!important;flex-direction:column!important;gap:1px!important;min-width:0!important}
+html body #navBottom #navBottomTime{font-size:19px!important;font-weight:700!important;line-height:1.15!important;color:#008069!important;white-space:nowrap!important}
+html body #navBottom #navBottomDist{font-size:12px!important;font-weight:500!important;color:#54656F!important;white-space:nowrap!important}
+html body #navBottom .nb-eta{font-size:12.5px!important;font-weight:600!important;color:#111B21!important;text-align:right!important;line-height:1.3!important;min-width:0!important}
+/* Carte d'instruction style Google Maps / Waze : fleche a gauche, distance en grand, instruction dessous */
+html body.nav-zen #navPanel{padding:11px 13px!important;gap:9px!important}
+html body.nav-zen #navPanel .nav-main{gap:12px!important;align-items:center!important}
+html body.nav-zen #navPanel .nav-text{gap:1px!important}
+html body.nav-zen #navPanel #navDistance{order:1!important;font-size:24px!important;font-weight:700!important;line-height:1.15!important;color:#008069!important;margin:0!important}
+html body.nav-zen #navPanel #navInstruction{order:2!important;font-size:16.5px!important;font-weight:600!important;line-height:1.25!important;color:#111B21!important}
+html body.nav-zen #navPanel .nav-top{gap:6px!important}
+html body.nav-zen #navPanel .nav-dest{font-size:12.5px!important;font-weight:500!important;color:#667781!important}
+html body.nav-zen #navPanel .nav-step{padding:3px 8px!important;font-size:11.5px!important;font-weight:600!important}
+html body.nav-zen #navPanel #navVoiceBtn,html body.nav-zen #navPanel #navStop{min-height:34px!important;height:34px!important;padding:0 10px!important;font-size:12px!important;font-weight:600!important}
+html body.nav-zen #navPanel .nav-foot{padding-top:6px!important;border-top:1px solid #E9EDEF!important}
+html body.nav-zen #navPanel .nav-foot span{font-size:12px!important;font-weight:500!important;color:#667781!important}
+html body.nav-zen #app #mapwrap .leaflet-control-attribution{bottom:calc(env(safe-area-inset-bottom, 0px) + 82px)!important;right:8px!important}
+/* Drapeau d'arrivee + bulle */
+html body .arrival-flag-wrap{background:transparent!important;border:0!important}
+html body .arrival-flag{
+  width:46px!important;height:46px!important;border-radius:50%!important;display:grid!important;place-items:center!important;
+  background:#008069!important;color:#FFFFFF!important;border:3px solid #FFFFFF!important;box-sizing:border-box!important;
+  box-shadow:0 4px 14px rgba(17,27,33,.30)!important;
+}
+html body .arrival-flag svg{width:24px!important;height:24px!important;display:block!important;stroke:#FFFFFF!important}
+html body .arrival-flag:active{transform:scale(.94)}
+html body .arrival-bubble .zmb strong{color:#008069!important}

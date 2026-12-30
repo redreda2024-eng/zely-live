@@ -591,7 +591,7 @@ if('serviceWorker' in navigator){
     if(!d||d.type!=='sw-push') return;
     if(d.ts && (Date.now()-Number(d.ts))>5*60*1000) return; // push ancien recu en retard : ignore
     if(d.ts && Number(d.ts)<APP_BOOT_AT) return; // v387 definitif : tout push envoye AVANT l'ouverture de cette page est ignore (pas de rejeu a chaque ouverture)
-    if(document.querySelector('#panel .view[data-view="accueil"].active')){ try{ loadMessagesServer(lastMsgT||0,lastMsgUpd||0); }catch(e){} return; } // v391 : carte affichee = pas de banniere/toast/son de push (badge seulement)
+    try{ loadMessagesServer(lastMsgT||0,lastMsgUpd||0); }catch(e){} // v494 : toujours charger le message recu
     window._lastPushAt=Date.now();
     try{ refreshPushDiagStatus(); }catch(e){}
     const title=String(d.title||'Nouveau message').replace(/^\s*[^A-Za-zÀ-ÿ0-9]*\s*/,'')||'Message';
@@ -631,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=493" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=494" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2133,6 +2133,7 @@ function closeModal(id){ $('#'+id).classList.add('hidden'); }
 $$('[data-close]').forEach(b=>b.onclick=()=>{ if(b.dataset.close==='sosModal') cancelSos(); else if(b.dataset.close==='navConfirmModal') cancelNavConfirm(); else closeModal(b.dataset.close); });
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='sosModal') cancelSos(); else { if(m.id==='navConfirmModal') _pendingNav=null; m.classList.add('hidden'); } } }));
 (()=>{ const ok=$('#navConfirmOk'); if(ok) ok.onclick=confirmNavConfirm; })();
+(()=>{ const st=$('#navPreviewStart'); if(st) st.onclick=confirmNavConfirm; const cn=$('#navPreviewCancel'); if(cn) cn.onclick=cancelNavConfirm; })();
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
 $('#btnHeaderSettings').onclick=()=>{ goBackToPreviousMenu(); }; // v398 : bouton du haut = retour au menu precedent (pas quitter vers la carte)
 $('#btnFamilleClose').onclick=()=>{ switchView('accueil',{clean:true}); }; // v418 : croix de fermeture de la page Famille
@@ -2726,7 +2727,7 @@ $('#quickPos').onclick=e=>{ // v370 : « Itinéraire » remplace « Position fra
   showRouteTo(m); // affiche le trajet sur la carte et demarre la navigation (virage par virage + voix)
 };
 /* ---------------- Itinéraire + navigation simple (virage par virage, voix du téléphone) ---------------- */
-let navState=null, navVoice=null, navVoicesBound=false;
+let navState=null, navVoice=null, navVoicesBound=false, arrivalMarker=null, arrivalPopup=null;
 let compassLocked=true; // boussole active : carte figee vers le nord (nord en haut) ; desactivee : rotation libre
 function navPickFrenchVoice(){
   try{
@@ -2816,6 +2817,27 @@ function navProject(pos){
   }
   return {offDist:Math.sqrt(best.d2), traveled:best.traveled};
 }
+function navClearArrival(){
+  if(arrivalPopup){ try{ map.closePopup(arrivalPopup); }catch(e){} arrivalPopup=null; }
+  if(arrivalMarker){ try{ map.removeLayer(arrivalMarker); }catch(e){} arrivalMarker=null; }
+}
+function navShowArrivalFlag(ns){
+  if(!ns||!ns.dest) return;
+  navClearArrival();
+  const html='<div class="arrival-flag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4c4-2 6 2 10 0v9c-4 2-6-2-10 0"/></svg></div>';
+  const icon=L.divIcon({className:'arrival-flag-wrap', html:html, iconSize:[48,54], iconAnchor:[24,50], popupAnchor:[0,-46]});
+  arrivalMarker=L.marker([ns.dest.lat,ns.dest.lng],{icon:icon, zIndexOffset:1400, bubblingMouseEvents:false}).addTo(map);
+  const content='<div class="zmb zmb-arrival"><strong>Arrivée</strong><span>'+escHtml(ns.destName||'Destination')+'</span><span>Vous êtes arrivé à destination.</span></div>';
+  arrivalMarker.on('click',e=>{
+    if(e&&e.originalEvent){ try{ e.originalEvent.stopPropagation(); }catch(_){} }
+    if(arrivalPopup){ try{ map.closePopup(arrivalPopup); }catch(_){} arrivalPopup=null; return; }
+    const pb=L.popup({className:'zely-map-bubble arrival-bubble', closeButton:true, autoClose:false, closeOnClick:false, offset:[0,-44], maxWidth:240})
+      .setLatLng([ns.dest.lat,ns.dest.lng]).setContent(content);
+    arrivalPopup=pb;
+    pb.on('remove',()=>{ if(arrivalPopup===pb) arrivalPopup=null; });
+    pb.openOn(map);
+  });
+}
 function navSetPanel(d){
   const ns=navState; if(!ns) return;
   const set=(id,txt)=>{ const e=$(id); if(e) e.textContent=txt; };
@@ -2827,6 +2849,10 @@ function navSetPanel(d){
   set('#navDistance', ns.distanceTxt||'');
   set('#navRemain', ns.remainTxt||'');
   set('#navEta', ns.etaTxt||'');
+  const nb=$('#navBottom'); if(nb) nb.classList.toggle('hidden', !ns.active);
+  set('#navBottomTime', ns.arrived?'Arrivé':((ns.remMin!=null)?(ns.remMin+' min'):'—'));
+  set('#navBottomDist', ns.arrived?'Trajet terminé':(ns.remainTxt||''));
+  set('#navBottomEta', ns.arrived?'Vous êtes arrivé':(ns.etaTxt||''));
   const ma=document.getElementById('navMiniArrow'), mt=document.getElementById('navMiniText');
   if(ma) ma.innerHTML=navArrowIcon(ns.arrow);
   if(mt) mt.textContent=ns.arrived?'Arrivé · détail':(ns.distanceTxt?('Guidage · '+ns.distanceTxt):'Guidage');
@@ -2842,11 +2868,15 @@ function navUpdateInstruction(forceSpeak){
   const distToManeuver=Math.max(0, (idx<ns.steps.length-1?ns.stepEnd[idx]:total)-travelled);
   ns.showStep=idx;
   if(ns.arrived){
-    ns.arrow='⚑'; ns.instruction='Vous êtes arrivé à destination'; ns.distanceTxt=''; ns.remainTxt='Trajet terminé'; ns.etaTxt=''; navSetPanel(); return;
+    ns.arrow='⚑'; ns.instruction='Vous êtes arrivé à destination'; ns.distanceTxt=''; ns.remainTxt='Trajet terminé'; ns.etaTxt='';
+    if(!arrivalMarker) navShowArrivalFlag(ns);
+    navSetPanel(); return;
   }
   if(remain<18 || (nextStep&&nextStep.type==='arrive'&&distToManeuver<25)){
     ns.arrived=true; ns.arrow='⚑'; ns.instruction='Vous êtes arrivé à destination'; ns.distanceTxt='';
-    ns.remainTxt='Trajet terminé'; ns.etaTxt=''; navSetPanel();
+    ns.remainTxt='Trajet terminé'; ns.etaTxt=''; ns.remMin=null;
+    navShowArrivalFlag(ns);
+    navSetPanel();
     navSpeak('Vous êtes arrivé à destination.', true);
     try{ if(ns.watchId!=null) navigator.geolocation.clearWatch(ns.watchId); }catch(e){}
     ns.watchId=null;
@@ -2859,6 +2889,7 @@ function navUpdateInstruction(forceSpeak){
   ns.distanceTxt=distToManeuver<25?'Maintenant':'Dans '+fmtDist(distToManeuver);
   ns.remainTxt='Reste '+fmtDist(remain);
   const mins=Math.max(1,Math.round((ns.duration||0)*(remain/(total||1))/60));
+  ns.remMin=mins;
   const eta=new Date(Date.now()+mins*60000); ns.etaTxt='Arrivée ~'+fmtTime(eta)+' ('+mins+' min)';
   navSetPanel();
   // Annonces vocales : une fois a l'entree de l'etape, puis "Maintenant" a l'approche
@@ -2992,16 +3023,31 @@ function navBearingDeg(a,b){
   const x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dl);
   return (Math.atan2(y,x)*180/Math.PI+360)%360;
 }
+function navHeadingAt(pos, traveled){
+  const ns=navState; if(!ns) return null;
+  if(ns.coords && ns.cum && ns.coords.length>1){
+    const target=(traveled||0)+15;
+    let i=1;
+    while(i<ns.coords.length-1 && ns.cum[i]<target) i++;
+    const b=ns.coords[i];
+    const from=(pos&&Number.isFinite(pos.lat))?pos:{lat:ns.coords[0][0],lng:ns.coords[0][1]};
+    const to={lat:b[0],lng:b[1]};
+    if(haversine(from,to)>2) return navBearingDeg(from,to);
+    const a=ns.coords[Math.max(0,i-1)];
+    return navBearingDeg({lat:a[0],lng:a[1]},to);
+  }
+  if(pos&&ns.dest) return navBearingDeg(pos,ns.dest);
+  return null;
+}
 function navApplyRotation(pos, animate){
   const ns=navState; if(!ns) return;
   if(!compassLocked){ navUpdateCompass(); return; }
-  // v446 : navigation « destination en haut » comme Google Maps / Waze : la carte pivote pour garder la destination dans l'axe du haut.
-  if(typeof map.setBearing==='function' && ns.dest){
+  // v494 : navigation « cap en haut » comme Google Maps / Waze : la carte pivote avec le sens de circulation.
+  if(typeof map.setBearing==='function'){
     const p=pos||ns.lastPos||(MEMBERS[0]&&MEMBERS[0].pos);
-    if(p){
-      let dir=navBearingDeg(p, ns.dest);
-      if(haversine(p,ns.dest)<25 && ns._heading!=null) dir=ns._heading; else ns._heading=dir;
-      const target=((-dir)%360+360)%360;
+    const heading=navHeadingAt(p, ns.traveled||0);
+    if(heading!=null && Number.isFinite(heading)){
+      const target=((360-heading)%360+360)%360;
       const cur=map.getBearing()||0;
       const diff=((target-cur+540)%360)-180;
       if(ns._forceBearing||ns._bearingApplied==null||Math.abs(diff)>=0.6){
@@ -3024,8 +3070,8 @@ function navUpdateCompass(){
     btn.classList.toggle('compass-free',!locked);
     const navigating=!!(typeof navState!=='undefined'&&navState&&navState.active);
     const txt=locked
-      ? (navigating?'Navigation : destination en haut - touchez pour tourner la carte librement':'Boussole activée : nord en haut - touchez pour tourner la carte librement')
-      : 'Boussole désactivée : rotation libre - touchez pour remettre la destination en haut';
+      ? (navigating?'Navigation : cap en haut - touchez pour tourner la carte librement':'Boussole activée : nord en haut - touchez pour tourner la carte librement')
+      : 'Boussole désactivée : rotation libre - touchez pour remettre le cap en haut';
     btn.setAttribute('aria-label',txt); btn.title=txt;
   }
 }
@@ -3111,7 +3157,7 @@ try{
   map.on('click', exitNavZen);
   map.on('dblclick', exitNavZen);
 }catch(e){}
-async function startRouteTo(to, destName, nearLabel){
+async function startRouteTo(to, destName, nearLabel, prefetchedRes){
   const you=MEMBERS[0];
   if(!you||!you.pos||!to){ toast('Position indisponible','Autorisez votre position pour lancer l’itinéraire.'); return; }
   clearRoute();
@@ -3123,7 +3169,7 @@ async function startRouteTo(to, destName, nearLabel){
   navCancelFlight();
   try{ map.setView(from,17,{animate:false}); }catch(e){}
   navBindVoices();
-  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'north', _bearingApplied:null, _forceBearing:true };
+  const ns={ active:true, dest:to, destName, voiceOn:true, lastPos:from, traveled:0, startedAt:Date.now(), rotateMode:'heading', _bearingApplied:null, _forceBearing:true };
   navState=ns;
   compassLocked=true; updateCompassLock(false);
   try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
@@ -3134,8 +3180,8 @@ async function startRouteTo(to, destName, nearLabel){
   $('#navInstruction').textContent='Recherche de l’itinéraire…'; $('#navDistance').textContent='';
   $('#navDest').textContent='Vers '+destName; const arr0=document.getElementById('navArrow'); if(arr0) arr0.innerHTML=navArrowIcon('↑');
   const voiceBtn=$('#navVoiceBtn'); if(voiceBtn){ voiceBtn.innerHTML=uiIcon('volume')+'<span>Voix</span>'; voiceBtn.classList.remove('off'); }
-  let res=null;
-  try{ res=await navFetchRoute(from,to); }catch(e){}
+  let res=prefetchedRes||null;
+  if(!res){ try{ res=await navFetchRoute(from,to); }catch(e){} }
   if(!navState||navState!==ns) return;
   if(!res){
     // Pas de calcul routier : ligne directe, pas de guidage virage par virage
@@ -3163,21 +3209,60 @@ async function startRouteTo(to, destName, nearLabel){
   }
 }
 let _pendingNav=null;
-function askNavConfirm(to, destName, nearLabel){
-  _pendingNav={to,destName,nearLabel};
-  const txt=$('#navConfirmText');
-  if(txt) txt.textContent='Voulez-vous commencer la navigation vers '+destName+' ?';
-  openModal('navConfirmModal');
-  try{ const ok=$('#navConfirmOk'); if(ok) ok.focus(); }catch(e){}
+function clearNavPreviewRoute(){
+  if(routeLine){ try{ map.removeLayer(routeLine); }catch(e){} routeLine=null; }
+  const pv=$('#navPreview'); if(pv) pv.classList.add('hidden');
+  document.body.classList.remove('nav-preview');
+}
+async function askNavConfirm(to, destName, nearLabel){
+  const you=MEMBERS[0];
+  if(!you||!you.pos||!to){ toast('Position indisponible','Autorisez votre position pour lancer l’itinéraire.'); return; }
+  const from={lat:you.pos.lat,lng:you.pos.lng};
+  const d0=haversine(from,to);
+  if(d0<25){ toast(''+nearLabel+' est déjà tout près', 'Environ '+fmtDist(d0)+' de vous.'); return; }
+  clearRoute();
+  try{ closeModal('placeMembersModal'); }catch(e){}
+  const _ms=$('#memberSheet'); if(_ms) _ms.classList.add('hidden');
+  state.selected=null; try{ hideQuickMember(); }catch(e){}
+  try{ switchView('accueil',{clean:true}); }catch(e){ setTimeout(()=>{ try{ map.invalidateSize(); }catch(_){} },80); }
+  document.body.classList.add('nav-preview');
+  _pendingNav={to,destName,nearLabel,from,res:null};
+  const pv=$('#navPreview'); if(pv) pv.classList.remove('hidden');
+  const dEl=$('#navPreviewDest'), mEl=$('#navPreviewMeta');
+  if(dEl) dEl.textContent=destName;
+  if(mEl) mEl.textContent='Calcul du trajet…';
+  try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
+  let res=null; try{ res=await navFetchRoute(from,to); }catch(e){}
+  if(!_pendingNav || _pendingNav.to!==to) return;
+  _pendingNav.res=res||null;
+  let coords;
+  if(res && Array.isArray(res.coords) && res.coords.length>1){
+    coords=res.coords;
+    if(mEl) mEl.textContent=fmtDist(res.distance)+' · '+Math.max(1,Math.round(res.duration/60))+' min';
+  } else {
+    coords=[[from.lat,from.lng],[to.lat,to.lng]];
+    if(mEl) mEl.textContent=fmtDist(d0)+' · aperçu';
+  }
+  try{ clearNavPreviewRoute(); const pv2=$('#navPreview'); if(pv2) pv2.classList.remove('hidden'); document.body.classList.add('nav-preview'); }catch(e){}
+  const layers=[
+    L.polyline(coords,{color:'#FFFFFF',weight:9,opacity:.95,interactive:false}),
+    L.polyline(coords,{color:'#008069',weight:6,opacity:.96,interactive:false})
+  ];
+  routeLine=L.layerGroup(layers).addTo(map);
+  try{ map.fitBounds(L.latLngBounds(coords),{paddingTopLeft:[30,70],paddingBottomRight:[30,155],animate:false}); }catch(e){}
+  try{ setTimeout(()=>{ map.invalidateSize(); try{ map.fitBounds(L.latLngBounds(coords),{paddingTopLeft:[30,70],paddingBottomRight:[30,155],animate:false}); }catch(_){} },120); }catch(e){}
 }
 function cancelNavConfirm(){
   _pendingNav=null;
-  closeModal('navConfirmModal');
+  clearNavPreviewRoute();
+  try{ closeModal('navConfirmModal'); }catch(e){}
+  try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
 }
 function confirmNavConfirm(){
   const p=_pendingNav; _pendingNav=null;
-  closeModal('navConfirmModal');
-  if(p) startRouteTo(p.to,p.destName,p.nearLabel);
+  clearNavPreviewRoute();
+  try{ closeModal('navConfirmModal'); }catch(e){}
+  if(p) startRouteTo(p.to,p.destName,p.nearLabel,p.res);
 }
 async function showRouteTo(m){
   const you=MEMBERS[0];
@@ -3195,6 +3280,8 @@ async function showRouteToPlace(p){
 }
 function stopNavigation(){
   const ns=navState; navState=null;
+  navClearArrival();
+  const nbStop=$('#navBottom'); if(nbStop) nbStop.classList.add('hidden');
   if(ns){
     try{ if(ns.watchId!=null) navigator.geolocation.clearWatch(ns.watchId); }catch(e){}
     try{ if(ns.wake&&ns.wake.release) ns.wake.release(); }catch(e){}
@@ -3237,7 +3324,7 @@ function updateCompassLock(showHint){
   const rot=document.getElementById('mapRotate'); if(rot) rot.classList.toggle('hidden',locked);
   navUpdateCompass();
   if(showHint===false) return;
-  toast('Boussole', locked?(navState&&navState.active?'Activée · destination en haut':'Activée · nord en haut'):'Désactivée · tournez la carte librement');
+  toast('Boussole', locked?(navState&&navState.active?'Activée · cap en haut':'Activée · nord en haut'):'Désactivée · tournez la carte librement');
 }
 function compassSetLocked(on){
   const want=!!on;
@@ -3248,7 +3335,7 @@ function compassSetLocked(on){
     // Activation : on remet immediatement la carte vers le nord (par defaut).
     try{ if(typeof map.setBearing==='function') map.setBearing(0); }catch(e){}
     if(navState&&navState.active){
-      navState.rotateMode='north';
+      navState.rotateMode='heading';
       navState._bearingApplied=0;
       navState._forceBearing=true;
       navApplyRotation(navState.lastPos,false);
@@ -3969,8 +4056,7 @@ async function loadMessagesServer(after, afterUpd){  if(!authToken) return;
         if(_msgBaselineDone){
           const sig=(String(lastIncoming.name||'')+'|'+String(lastIncoming.text||'')).toLowerCase();
           const alreadyPushed=window._lastPushBanner && window._lastPushBanner.sig===sig && (Date.now()-window._lastPushBanner.t)<8000;
-          const mapShown=!!document.querySelector('#panel .view[data-view="accueil"].active'); // v391 : carte affichee = badge seulement, pas de push/banniere/son
-          if(!alreadyPushed && !mapShown){
+          if(!alreadyPushed){ // v494 : afficher banniere + toast + son + notification meme sur la carte
             const chatKey=(lastIncoming.to&&lastIncoming.to!=='all')?('m_'+lastIncoming.accountId):'all';
             messageBeep();
             showMsgBanner(lastIncoming.name, lastIncoming.text, chatKey);
