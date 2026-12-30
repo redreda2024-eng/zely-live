@@ -656,7 +656,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=523" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=525" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4693,6 +4693,48 @@ function fillSignupSummary(){
     const sb=$('#signupSumBirth'); if(sb) sb.textContent=(d&&m)?(d+' '+mName):'—';
   }catch(e){}
 }
+const SIGNUP_LANGS=['fr','en','ar'];
+function markSignupLangUI(){
+  const lc=$('#signupLangCode'); if(lc) lc.textContent=signupLang.toUpperCase();
+  const lb=$('#signupLangBtn'); if(lb) lb.setAttribute('aria-label','Choisir la langue ('+signupLang.toUpperCase()+')');
+  $$('.signup-lang-opt').forEach(o=>{ const on=o.dataset.lang===signupLang; o.classList.toggle('active',on); o.setAttribute('aria-selected',on?'true':'false'); });
+  const idx=Math.max(0,SIGNUP_LANGS.indexOf(signupLang));
+  $$('#signupLangDots i').forEach((d,i)=>d.classList.toggle('on',i===idx));
+}
+function applySignupLang(lang,refresh=true){
+  signupLang=SIGNUP_LANGS.includes(lang)?lang:'fr';
+  markSignupLangUI();
+  if(refresh) showSignupStep(signupStep);
+}
+function openSignupLangMenu(open){
+  const m=$('#signupLangMenu'); if(!m) return;
+  const show=(open==null)?m.hasAttribute('hidden'):!!open;
+  if(show) m.removeAttribute('hidden'); else m.setAttribute('hidden','');
+  const lb=$('#signupLangBtn'); if(lb) lb.setAttribute('aria-expanded',show?'true':'false');
+  const t=$('#signupLangTrack');
+  if(show&&t){
+    const idx=Math.max(0,SIGNUP_LANGS.indexOf(signupLang));
+    requestAnimationFrame(()=>{ t.scrollLeft=idx*t.clientWidth; });
+  }
+}
+function initSignupLangMenu(){
+  const m=$('#signupLangMenu'), t=$('#signupLangTrack'), lb=$('#signupLangBtn');
+  if(!m||!t) return;
+  markSignupLangUI();
+  $$('.signup-lang-opt').forEach(o=>o.onclick=()=>{ applySignupLang(o.dataset.lang); openSignupLangMenu(false); });
+  $$('#signupLangDots i').forEach((d,i)=>d.onclick=()=>{ applySignupLang(SIGNUP_LANGS[i]); if(t.clientWidth) t.scrollTo({left:i*t.clientWidth,behavior:'smooth'}); });
+  let _langT=null;
+  t.addEventListener('scroll',()=>{ clearTimeout(_langT); _langT=setTimeout(()=>{ if(!t.clientWidth) return; const idx=Math.max(0,Math.min(2,Math.round(t.scrollLeft/t.clientWidth))); applySignupLang(SIGNUP_LANGS[idx]); },140); });
+  // Glisser a la souris sur ordinateur (le tactile utilise le defilement natif avec arret sur chaque langue)
+  let _pd=null;
+  t.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; _pd={x:e.clientX,left:t.scrollLeft,moved:false}; t.classList.add('dragging'); try{ t.setPointerCapture(e.pointerId); }catch(_){} });
+  t.addEventListener('pointermove',e=>{ if(!_pd) return; const dx=e.clientX-_pd.x; if(Math.abs(dx)>3){ _pd.moved=true; t.scrollLeft=_pd.left-dx; } });
+  const endDrag=e=>{ if(!_pd) return; const moved=_pd.moved; _pd=null; t.classList.remove('dragging'); try{ t.releasePointerCapture(e.pointerId); }catch(_){} if(moved&&t.clientWidth){ const idx=Math.max(0,Math.min(2,Math.round(t.scrollLeft/t.clientWidth))); t.scrollTo({left:idx*t.clientWidth,behavior:'smooth'}); applySignupLang(SIGNUP_LANGS[idx]); } };
+  t.addEventListener('pointerup',endDrag);
+  t.addEventListener('pointercancel',()=>{ _pd=null; t.classList.remove('dragging'); });
+  document.addEventListener('pointerdown',e=>{ if(!m.hasAttribute('hidden')&&!m.contains(e.target)&&!(lb&&lb.contains(e.target))) openSignupLangMenu(false); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') openSignupLangMenu(false); });
+}
 function signupValidateStep(){
   if(signupStep===1){
     const prenom=$('#acctPrenom').value.trim();
@@ -4954,7 +4996,8 @@ $('#parentBackBtn').onclick=()=>{
   const bk2=$('#signupBack2'); if(bk2) bk2.onclick=()=>showSignupStep(1);
   const bk3=$('#signupBack3'); if(bk3) bk3.onclick=()=>showSignupStep(2);
   $$('.signup-edit').forEach(b=>b.onclick=()=>showSignupStep(+b.dataset.editStep||1));
-  const lb=$('#signupLangBtn'); if(lb) lb.onclick=()=>{ const order=['fr','en','ar']; signupLang=order[(order.indexOf(signupLang)+1)%order.length]; const lc=$('#signupLangCode'); if(lc) lc.textContent=signupLang.toUpperCase(); lb.setAttribute('aria-label','Choisir la langue ('+signupLang.toUpperCase()+')'); showSignupStep(signupStep); };
+  const lb=$('#signupLangBtn'); if(lb) lb.onclick=e=>{ e.stopPropagation(); openSignupLangMenu(); };
+  initSignupLangMenu();
 })();
 $$('[data-auth-back]').forEach(b=>b.onclick=()=>{
   const dest=b.dataset.authBack;
@@ -4981,8 +5024,9 @@ $$('[data-pwd-eye]').forEach(btn=>btn.onclick=e=>{
   if(show) inp.dataset.manualShow='1'; else delete inp.dataset.manualShow;
   if(inp._peekTimer){ clearTimeout(inp._peekTimer); inp._peekTimer=null; }
   if(show&&inp._hidePeek) inp._hidePeek();
-  btn.innerHTML=show?EYE_OPEN_SVG:EYE_OFF_SVG;
-  const _pt=btn.querySelector('.pwd-eye-txt'); if(_pt) _pt.textContent=show?'Masquer':'Afficher';
+  const _pt=btn.querySelector('.pwd-eye-txt');
+  if(_pt) _pt.textContent=show?'Masquer':'Afficher';
+  else btn.textContent=show?'Masquer':'Afficher';
   btn.setAttribute('aria-label', show?'Masquer le mot de passe':'Afficher le mot de passe');
   inp.focus();
 });

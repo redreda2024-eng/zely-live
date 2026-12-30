@@ -3421,3 +3421,38 @@ html body #authGate#authGate#authGate .pwd-eye .pwd-eye-txt{
 html body #authGate#authGate#authGate .auth-card .pwd-wrap .pwd-peek{
   z-index:3!important;max-width:calc(100% - 86px)!important;
 }
+
+/* ================= v525 : choix de langue par glissement horizontal (FR / EN / AR) ================= */
+html body #authGate .signup-lang-menu{
+  position:absolute!important;z-index:60!important;top:58px!important;right:14px!important;
+  width:min(250px,calc(100% - 28px))!important;box-sizing:border-box!important;
+  background:#FFFFFF!important;border:1px solid #CFE6DC!important;border-radius:16px!important;
+  box-shadow:0 12px 30px rgba(17,27,33,.16)!important;padding:10px 10px 8px!important;
+}
+html body #authGate .signup-lang-menu[hidden]{display:none!important}
+html body #authGate .signup-lang-track{
+  display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;
+  scroll-snap-type:x mandatory!important;scrollbar-width:none!important;-ms-overflow-style:none!important;
+  touch-action:pan-x!important;cursor:grab!important;border-radius:12px!important;user-select:none!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+html body #authGate .signup-lang-track::-webkit-scrollbar{display:none!important}
+html body #authGate .signup-lang-track.dragging{cursor:grabbing!important}
+html body #authGate .signup-lang-opt{
+  flex:0 0 100%!important;width:100%!important;min-width:100%!important;scroll-snap-align:center!important;scroll-snap-stop:always!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+  margin:0!important;padding:13px 10px!important;border:1.5px solid #E3EFE9!important;border-radius:12px!important;
+  background:#F7FBF9!important;background-image:none!important;box-shadow:none!important;box-sizing:border-box!important;
+  color:#111B21!important;font-family:inherit!important;cursor:pointer!important;
+}
+html body #authGate .signup-lang-opt>*{pointer-events:none!important}
+html body #authGate .signup-lang-opt b{font-size:20px!important;font-weight:700!important;color:#008069!important;-webkit-text-fill-color:#008069!important;letter-spacing:.5px!important}
+html body #authGate .signup-lang-opt span{font-size:14.5px!important;font-weight:500!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important}
+html body #authGate .signup-lang-opt.active{border-color:#008069!important;background:#EAF7F1!important}
+html body #authGate .signup-lang-dots{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;margin-top:8px!important}
+html body #authGate .signup-lang-dots i{display:block!important;width:6px!important;height:6px!important;border-radius:50%!important;background:#CFE0D8!important;transition:all .15s!important;cursor:pointer!important}
+html body #authGate .signup-lang-dots i.on{width:16px!important;border-radius:99px!important;background:#008069!important}
+@media (max-height:700px){
+  html body #authGate .signup-lang-menu{top:50px!important}
+  html body #authGate .signup-lang-opt{padding:10px 8px!important}
+}
