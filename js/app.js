@@ -631,7 +631,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=494" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=495" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2727,7 +2727,7 @@ $('#quickPos').onclick=e=>{ // v370 : « Itinéraire » remplace « Position fra
   showRouteTo(m); // affiche le trajet sur la carte et demarre la navigation (virage par virage + voix)
 };
 /* ---------------- Itinéraire + navigation simple (virage par virage, voix du téléphone) ---------------- */
-let navState=null, navVoice=null, navVoicesBound=false, arrivalMarker=null, arrivalPopup=null;
+let navState=null, navVoice=null, navVoicesBound=false, arrivalMarker=null, arrivalPopup=null, navCameraGroup=null, navCameraAbort=null;
 let compassLocked=true; // boussole active : carte figee vers le nord (nord en haut) ; desactivee : rotation libre
 function navPickFrenchVoice(){
   try{
@@ -2836,6 +2836,79 @@ function navShowArrivalFlag(ns){
     arrivalPopup=pb;
     pb.on('remove',()=>{ if(arrivalPopup===pb) arrivalPopup=null; });
     pb.openOn(map);
+  });
+}
+function navClearCameras(){
+  if(navCameraAbort){ try{ navCameraAbort.abort(); }catch(e){} navCameraAbort=null; }
+  if(navCameraGroup){ try{ map.removeLayer(navCameraGroup); }catch(e){} navCameraGroup=null; }
+}
+function navProjectOnRoute(coords,cum,lat,lng){
+  if(!coords||coords.length<2) return null;
+  const R=6371000, lat0=lat*Math.PI/180, kx=Math.cos(lat0)*Math.PI/180*R, ky=Math.PI/180*R;
+  const px=lng*kx, py=lat*ky;
+  let best={d2:Infinity,traveled:0};
+  for(let i=0;i<coords.length-1;i++){
+    const A=coords[i], B=coords[i+1];
+    const ax=A[1]*kx, ay=A[0]*ky, bx=B[1]*kx, by=B[0]*ky;
+    const dx=bx-ax, dy=by-ay, len2=dx*dx+dy*dy||1;
+    let t=((px-ax)*dx+(py-ay)*dy)/len2; t=Math.max(0,Math.min(1,t));
+    const cx=ax+dx*t, cy=ay+dy*t, d2=(px-cx)*(px-cx)+(py-cy)*(py-cy);
+    if(d2<best.d2){ best={d2, traveled:cum[i]+t*(cum[i+1]-cum[i])}; }
+  }
+  return {offDist:Math.sqrt(best.d2), traveled:best.traveled};
+}
+async function navLoadSpeedCameras(ns){
+  navClearCameras();
+  if(!ns||!ns.coords||ns.coords.length<2||!navigator.onLine) return;
+  const coords=ns.coords;
+  let s=Infinity,n=-Infinity,w=Infinity,e=-Infinity;
+  coords.forEach(c=>{ if(c[0]<s)s=c[0]; if(c[0]>n)n=c[0]; if(c[1]<w)w=c[1]; if(c[1]>e)e=c[1]; });
+  const pad=0.012; s-=pad; n+=pad; w-=pad; e+=pad;
+  const area=s+','+w+','+n+','+e;
+  const q='[out:json][timeout:15];(node["highway"="speed_camera"]('+area+');node["enforcement"="speed_camera"]('+area+');node["man_made"="surveillance"]["surveillance:type"~"camera|radar|speed"]('+area+'););out body;';
+  let ctrl=null;
+  try{
+    ctrl=new AbortController(); navCameraAbort=ctrl;
+    const timer=setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} },16000);
+    let j=null;
+    try{
+      const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctrl.signal});
+      if(r.ok) j=await r.json();
+    }finally{ clearTimeout(timer); }
+    if(!navState||navState!==ns||!j) return;
+    const seen=new Set(), found=[];
+    (j.elements||[]).forEach(el=>{
+      if(el.type!=='node'||!Number.isFinite(el.lat)||!Number.isFinite(el.lon)||seen.has(el.id)) return;
+      seen.add(el.id);
+      const pr=navProjectOnRoute(coords,ns.cum,el.lat,el.lon);
+      if(pr && pr.offDist<=45) found.push({id:el.id,lat:el.lat,lng:el.lon,traveled:pr.traveled,offDist:pr.offDist,warnFar:false,warnNear:false});
+    });
+    found.sort((a,b)=>a.traveled-b.traveled);
+    ns.cameras=found;
+    if(!found.length) return;
+    navCameraGroup=L.layerGroup();
+    const camIcon=L.divIcon({className:'speed-cam-wrap', html:'<div class="speed-cam-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></div>', iconSize:[34,34], iconAnchor:[17,17]});
+    found.forEach(c=>{ L.marker([c.lat,c.lng],{icon:camIcon,interactive:false,zIndexOffset:550}).addTo(navCameraGroup); });
+    navCameraGroup.addTo(map);
+  }catch(e){}
+  finally{ if(navCameraAbort===ctrl) navCameraAbort=null; }
+}
+function navCheckSpeedCameras(ns){
+  if(!ns||ns.arrived||!ns.cameras||!ns.cameras.length) return;
+  const t=ns.traveled||0;
+  ns.cameras.forEach(c=>{
+    const d=c.traveled-t;
+    if(d < -25) return;
+    if(!c.warnFar && d<=320 && d>=120){
+      c.warnFar=true;
+      const dd=Math.max(10,Math.round(d/10)*10);
+      navSpeak('Radar dans '+dd+' mètres.', false);
+      toast('Radar','Radar signalé dans '+fmtDist(d));
+    } else if(!c.warnNear && d<=110 && d>=0){
+      c.warnNear=true;
+      navSpeak('Radar devant vous.', false);
+      toast('Radar','Radar devant vous');
+    }
   });
 }
 function navSetPanel(d){
@@ -3104,7 +3177,7 @@ function navApplyRoute(res, speakIntro, rerouted){
   // Le dernier pas OSRM (arrive) est de distance nulle : on aligne la fin sur le total
   if(ns.stepEnd.length) ns.stepEnd[ns.stepEnd.length-1]=ns.total;
   ns.lastSpokeIdx=-1; ns.spokeNowIdx=-1; ns.showStep=0; ns.arrived=false; ns.offCount=0;
-  ns.traveled=0;
+  ns.traveled=0; ns.cameras=[]; navClearCameras();
   navDrawRoute(ns.coords);
   if(rerouted) navShowPanel(NAV_PANEL_AUTO_MS);
   ns._forceBearing=true;
@@ -3112,6 +3185,7 @@ function navApplyRoute(res, speakIntro, rerouted){
   ns.traveled=0;
   navUpdateInstruction(false);
   ns._safeTop=0;
+  try{ navLoadSpeedCameras(ns); }catch(e){}
   navCancelFlight(); // v387 : aucun vol residuel ne doit finir sur la destination
   navFollow(ns.lastPos); // demarre directement en vue zoomée sur NOTRE position
   [350,900,1600].forEach(ms=>setTimeout(()=>{ if(navState===ns&&ns.active) navFollow(ns.lastPos); },ms)); // v388 : recentre apres la fin du vol residuel eventuel
@@ -3130,6 +3204,7 @@ function navOnPosition(p){
   const pr=navProject(pos);
   if(!pr) return;
   ns.traveled=pr.traveled;
+  navCheckSpeedCameras(ns);
   navEraseTraveled(pr); // v386 : efface le troncon deja parcouru
   navApplyRotation(pos,false);
   navEnsureVisible(pos);
@@ -3281,6 +3356,7 @@ async function showRouteToPlace(p){
 function stopNavigation(){
   const ns=navState; navState=null;
   navClearArrival();
+  navClearCameras();
   const nbStop=$('#navBottom'); if(nbStop) nbStop.classList.add('hidden');
   if(ns){
     try{ if(ns.watchId!=null) navigator.geolocation.clearWatch(ns.watchId); }catch(e){}

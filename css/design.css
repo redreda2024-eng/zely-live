@@ -2673,3 +2673,13 @@ html body .arrival-flag{
 html body .arrival-flag svg{width:24px!important;height:24px!important;display:block!important;stroke:#FFFFFF!important}
 html body .arrival-flag:active{transform:scale(.94)}
 html body .arrival-bubble .zmb strong{color:#008069!important}
+
+
+/* ================= v495 : radars fixes OpenStreetMap signales pendant la navigation (icone + voix) ================= */
+html body .speed-cam-wrap{background:transparent!important;border:0!important}
+html body .speed-cam-marker{
+  width:32px!important;height:32px!important;border-radius:50%!important;display:grid!important;place-items:center!important;
+  background:#FFFFFF!important;color:#B42318!important;border:2.5px solid #D92D20!important;box-sizing:border-box!important;
+  box-shadow:0 3px 10px rgba(17,27,33,.28)!important;
+}
+html body .speed-cam-marker svg{width:18px!important;height:18px!important;display:block!important;stroke:#B42318!important}
