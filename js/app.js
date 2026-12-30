@@ -656,7 +656,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=514" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=515" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -3943,8 +3943,17 @@ function pushHist(m,pos){
   m.history.push({lat:pos.lat,lng:pos.lng,t});
   if(m.history.length>600) m.history.splice(0,50);
 }
+function lastUserName(){ try{ return (localStorage.getItem('zely_last_name')||'').trim(); }catch(e){ return ''; } }
+function rememberUserName(a){
+  try{ const nm=a?String(a.prenom||a.nom||'').trim():''; if(nm) localStorage.setItem('zely_last_name',nm); }catch(e){}
+}
+function bonRetourMsg(a){
+  const nm=a?String(a.prenom||a.nom||'').trim():lastUserName();
+  return nm?('Bon retour '+nm+' !'):'Bon retour !';
+}
 function applyServerAccountToYou(a){
   if(!a) return;
+  rememberUserName(a);
   state.myAccountId=a.id;
   Object.assign(MEMBERS[0],{ serverId:a.id, fn:a.prenom||a.nom||'Vous', name:'Vous', rel:'Vous',
     photo:a.photo||null, phone:a.phone, age:a.age, adult18:!!a.adult18, sexe:a.sexe, device:a.device||MEMBERS[0].device||null });
@@ -4701,7 +4710,7 @@ function setParentAuthMode(mode){
   const tog=$('#toggleParentLogin');
   if(tog) tog.innerHTML=login?'Pas encore de compte ? <b>Créer un compte</b>':'J’ai déjà un compte — <b>Se connecter</b>';
   const h=$('#parentFormHint'); if(h) h.textContent=login?'Connectez-vous pour retrouver vos proches.':'Remplissez votre profil et choisissez un mot de passe.';
-  const t=$('#parentFormTitle'); if(t) t.innerHTML=login?'Bon retour !':'Créer mon compte <span class="auth-title-green">Parent</span>';
+  const t=$('#parentFormTitle'); if(t){ const nm=lastUserName(); t.innerHTML=login?(nm?'Bon retour '+escHtml(nm)+' !':'Bon retour !'):'Créer mon compte <span class="auth-title-green">Parent</span>'; }
   const fp=$('#btnForgotPwd'); if(fp) fp.style.display=login?'':'none';
   const pp=$('#parentPhone'); if(pp) pp.placeholder=login?'Ex. 06 12 34 56 78':'06 XX XX XX XX';
   // v514 : en connexion, tous les blocs sont visibles sur une seule page (telephone + mot de passe + Se connecter)
@@ -4885,7 +4894,7 @@ async function submitParentAuth(){
       openFamilyNamePrompt();
       return;
     }
-    enterRealApp([loggedRole==='parent'?'Bon retour':'Bon retour !']);
+    enterRealApp([bonRetourMsg(r.account)]);
   }catch(e){ authError('#parentError', e.message||'Connexion au serveur impossible. Vérifiez que le serveur Zely Live est démarré.'); }
 }
 let pendingFirstEnter=false;
@@ -5033,7 +5042,7 @@ async function joinAsMember(){
       try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role',r.account.role||'member'); }catch(e){}
       state.session={ role:r.account.role||'member', phone }; saveJSON(LS_SESSION,state.session);
       applyServerAccountToYou(r.account);
-      enterRealApp(['Bon retour !','Votre famille Zely Live est à jour.']);
+      enterRealApp([bonRetourMsg(r.account),'Votre famille Zely Live est à jour.']);
       return;
     }
     const r=await apiFetch('/api/auth/join','POST',{phone,code,password,geoConsent:currentGeoConsentPayload('member',phone),device:deviceInfo()});
