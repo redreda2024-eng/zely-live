@@ -630,7 +630,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=477" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=478" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1175,12 +1175,27 @@ function selectMember(id, fly=false){
   }
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
 }
+function fmtDwellMins(mins){
+  if(mins<1) return "à l'instant";
+  if(mins<60) return mins+'min';
+  const h=Math.floor(mins/60), r=mins%60;
+  if(h<24) return h+'h '+String(r).padStart(2,'0')+'min';
+  const d=Math.floor(h/24), rh=h%24;
+  return d+' j '+rh+'h'+(r?' '+String(r).padStart(2,'0')+'min':'');
+}
 function sheetStillText(m){
   if(!m||m.posUnknown||!m.pos) return '-';
   const now=Date.now();
   const spd=+m.speed||0;
   const hist=Array.isArray(m.history)?m.history:[];
   if(spd>=5) return 'En déplacement';
+  // v478 : sur un lieu enregistre, la duree vient de l'historique serveur (7 jours) :
+  // elle reste juste meme si l'application vient d'etre ouverte (ex. Maison depuis hier).
+  const atPlace=memberSnapPlace(m);
+  const psince=+m.placeSince;
+  if(atPlace && Number.isFinite(psince) && psince>0 && psince<=now+60000){
+    return fmtDwellMins(Math.max(0,Math.floor((now-psince)/60000)));
+  }
   for(let i=hist.length-1;i>=0;i--){
     const h=hist[i]; if(!h||h.lat==null) continue;
     const t=new Date(h.t).getTime();
@@ -1201,11 +1216,13 @@ function sheetStillText(m){
     const u=+m.updatedAt||0;
     since=(u>0&&u<=now+60000)?u:now;
   }
-  const mins=Math.max(0,Math.floor((now-since)/60000));
-  if(mins<1) return "à l'instant";
-  if(mins<60) return mins+'min';
-  const h=Math.floor(mins/60), r=mins%60;
-  return h+'h '+String(r).padStart(2,'0')+'min';
+  return fmtDwellMins(Math.max(0,Math.floor((now-since)/60000)));
+}
+function sheetStillLabel(m){
+  if(!m||m.posUnknown||!m.pos) return '-';
+  const st=sheetStillText(m);
+  if(st==='-'||st==='En déplacement') return st;
+  return 'Sur place : '+st;
 }
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
@@ -1288,7 +1305,7 @@ function fillQuickMember(m){
   }
   const you=MEMBERS[0];
   $('#quickDist').textContent=(m.posUnknown||!m.pos||!you.pos)?'Distance -':fmtDist(displayDist(m,you)||0);
-  $('#quickUpdated').textContent=m.offline?('hors ligne depuis ~'+Math.max(1,Math.round((m.offlineSec||0)/60))+' min'):posAgeText(m);
+  $('#quickUpdated').textContent=m.offline?('hors ligne depuis ~'+Math.max(1,Math.round((m.offlineSec||0)/60))+' min'):sheetStillLabel(m); // v478 : duree reelle sur le lieu
   // Meteo seulement : le quartier et la ville sont deja dans le statut, sans details techniques.
   const qAddrEl=$('#quickAddr');
   qAddrEl.innerHTML='<span class="q-weather" id="qWeather" hidden></span>';
@@ -1403,7 +1420,7 @@ function railSelectMember(id){
   const _sp=displayPos(m)||m.pos;
   const zoom=Math.max(map.getZoom(),15);
   try{ map.flyTo([_sp.lat,_sp.lng],zoom,{duration:.45}); }catch(e){ try{ map.setView([_sp.lat,_sp.lng],zoom); }catch(_){} }
-  const html='<div class="zmb zmb-member"><span>'+escHtml(areaText(m))+'</span><em>Sur place : '+escHtml(sheetStillText(m))+'</em><span class="zmb-batt">Batterie : '+escHtml(battTxt(m))+'</span></div>';
+  const html='<div class="zmb zmb-member"><span>'+escHtml(areaText(m))+'</span><em>'+escHtml(sheetStillLabel(m))+'</em><span class="zmb-batt">Batterie : '+escHtml(battTxt(m))+'</span></div>';
   const pb=L.popup({className:'zely-map-bubble member-bubble',closeButton:false,autoClose:true,closeOnClick:true,offset:[0,-50],maxWidth:260})
     .setLatLng([_sp.lat,_sp.lng]).setContent(html).openOn(map);
   mapBubble=pb; mapBubbleKind='member'; mapBubbleKey=id;
@@ -3752,6 +3769,7 @@ async function loadFamily(){
       } else if(!you.real && self.address && self.address.lat!=null){
         you.pos={lat:self.address.lat,lng:self.address.lng}; you._addrCentered=true;
       }
+      you.placeSince=(self.placeSince!=null&&Number.isFinite(+self.placeSince))?+self.placeSince:null; // v478 : duree sur le lieu (serveur)
     }
     const keep=new Set();
     members.forEach(a=>{
@@ -3788,6 +3806,7 @@ async function loadFamily(){
       }
       m.offline=!a.position; m.updatedAt=a.position?a.position.t:Date.now();
       m.lastSeen=(a.lastSeen!=null&&Number.isFinite(+a.lastSeen))?+a.lastSeen:null; // v477 : pulsation reseau serveur
+      m.placeSince=(a.placeSince!=null&&Number.isFinite(+a.placeSince))?+a.placeSince:null; // v478 : sur ce lieu depuis (historique serveur)
       if(!driverStats[m.id]&&m.driver) driverStats[m.id]={dist:0,top:0,brakes:0,accel:0,phone:0};
     });
     // Purge : en mode connecté, MEMBERS = exactement la famille renvoyée par le serveur

@@ -256,6 +256,36 @@ function haversineSrv(a,b){
   const dLa=rad(b.lat-a.lat), dLo=rad(b.lng-a.lng);
   return 2*R*Math.asin(Math.sqrt(Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2));
 }
+/* v478 : depuis quand un membre est sur un lieu enregistre (ex. Maison depuis hier).
+   Base sur l'historique serveur (7 jours) et non sur l'historique local du telephone
+   qui commence seulement a l'ouverture de l'application. Tolere jusqu'a 3 points GPS
+   aberrants consecutifs autour du lieu sans casser la duree. */
+function placeDwellInfo(accountId, pos, circleId){
+  if(!pos||!Number.isFinite(+pos.lat)||!Number.isFinite(+pos.lng)) return null;
+  const pls=DB.places[circleId]||[];
+  let best=null, bd=1e9, tol=0;
+  for(const p of pls){
+    if(!p||!Number.isFinite(+p.lat)||!Number.isFinite(+p.lng)) continue;
+    const rv=+p.radius;
+    const rad=Number.isFinite(rv)&&rv>0?Math.max(10,Math.min(500,rv)):20;
+    const t=Math.max(rad,80)+20; // meme tolerance que le snap client (80 m) + marge de derive GPS
+    const d=haversineSrv(pos,p);
+    if(d<=t && d<bd){ bd=d; best=p; tol=t; }
+  }
+  if(!best) return null;
+  const hl=DB.history[accountId]||[];
+  const now=Date.now(), cutoff=now-7*864e5;
+  let since=null, outside=0;
+  for(let i=hl.length-1;i>=0;i--){
+    const h=hl[i]; if(!h||!Number.isFinite(+h.t)) continue;
+    const ht=+h.t; if(ht>now+60000) continue; if(ht<cutoff) break;
+    const d=haversineSrv({lat:+h.lat,lng:+h.lng},best);
+    if(d<=tol){ outside=0; since=ht; }
+    else { outside++; if(outside>3) break; }
+  }
+  if(since==null) since=(+pos.t||now);
+  return { id:best.id||null, name:best.name||'', since };
+}
 function fmtDistSrv(m){ m=+m||0; return m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km'; }
 function fmtRadiusSrv(m){ m=+m||0; return m<1000?Math.round(m)+' m':((m/1000).toFixed(1).replace(/\.0$/,'').replace('.',',')+' km'); }
 function parseUA(ua){
@@ -844,9 +874,11 @@ async function handleApi(req,res,url){
           ?{level:a.battery.level,t:a.battery.t,source:(a.battery.via==='raccourci'?'raccourci':'manuel')}:null;
         let battery=fromPos;
         if(man&&(!battery||man.t>battery.t)) battery=man;
+        const dwell=(!isHidden&&pos)?placeDwellInfo(a.id,pos,a.circleId):null; // v478 : duree sur le lieu depuis l'historique serveur
         return { ...publicAccount(a), photo:(a.id!==me.id&&hidePhotos.has(a.id))?null:a.photo, birthday:isHidden?null:a.birthday, position:pos, battery:isHidden?null:battery, batterySource:isHidden?null:(battery?battery.source:null), hiddenFromMe:isHidden, controlHidden,
           batteryAt:isHidden?null:(battery?battery.t:null), online:(()=>{ const seen=Math.max(pos&&pos.t?pos.t:0,liveSeen[a.id]||0); return seen>0&&Date.now()-seen<30*1000; })(),
-          lastSeen:isHidden?null:(Math.max(pos&&pos.t?pos.t:0,liveSeen[a.id]||0)||null) }; // v477 : en ligne = pulsation ou position de moins de 30 s
+          lastSeen:isHidden?null:(Math.max(pos&&pos.t?pos.t:0,liveSeen[a.id]||0)||null),
+          placeSince:dwell?dwell.since:null, placeName:dwell?dwell.name:null }; // v477 : en ligne < 30 s ; v478 : sur place depuis...
       });
       const trackers=(DB.trackers||[]).filter(t=>t.circleId===me.circleId).map(publicTracker);
       return json(res,200,{circle:circleOf(me),members,trackers,serverTime:Date.now()});
