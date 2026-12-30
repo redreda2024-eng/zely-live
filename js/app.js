@@ -640,7 +640,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=500" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=501" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4894,7 +4894,6 @@ $$('input[type=password]').forEach(inp=>{
   inp.addEventListener('blur',()=>{ hidePeek(); inp._prevLen=inp.value.length; });
 });
 $('#btnLogout').onclick=logout;
-const _btnStopPushDevice=$('#btnStopPushDevice'); if(_btnStopPushDevice) _btnStopPushDevice.onclick=async()=>{ try{ await clearPushWhenLoggedOut(); toast('Notifications arrêtées','Cet appareil ne recevra plus de notifications.'); }catch(e){} };
 $('#btnSettingsGeo').onclick=()=>{ closeModal('settingsModal'); locateRealNow(false); };
 
 /* ----- Membre : numéro + code provisoire (2 h) ----- */
