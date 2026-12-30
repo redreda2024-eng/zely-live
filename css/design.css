@@ -3967,3 +3967,25 @@ html body #settingsModal#settingsModal#settingsModal .modal-card .zset-head .zse
   html body #settingsModal#settingsModal#settingsModal .modal-card .zset-head .zset-title{font-size:17.5px!important}
   html body #settingsModal#settingsModal#settingsModal .modal-card .zset-head .zset-close{flex-basis:34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
 }
+
+/* ================= v542 : fiche membre 5 s sur photo/bulle carte, carte rapide retiree, deconnexion -5 mm, temperature a droite du lieu ================= */
+html body #quickMember{display:none!important}
+html body #settingsModal#settingsModal#settingsModal .zlogout,
+html body #settingsModal#settingsModal#settingsModal .zcard-account .zlogout{
+  top:-5mm!important;
+}
+html body #memberSheet .sheet-loc-row{
+  display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;margin:0!important;padding:0!important;
+}
+html body #memberSheet .sheet-loc-row #sheetStatus{
+  margin:0!important;min-width:0!important;flex:0 1 auto!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+html body #memberSheet .sheet-loc-row .sheet-temp{
+  flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;
+  padding:2px 8px!important;border-radius:999px!important;
+  background:#E7FCE3!important;border:1px solid #CFE6DC!important;
+  color:#006F5B!important;-webkit-text-fill-color:#006F5B!important;
+  font-size:12px!important;font-weight:700!important;line-height:1.25!important;white-space:nowrap!important;
+}
+html body #memberSheet .sheet-loc-row .sheet-temp.hidden{display:none!important}

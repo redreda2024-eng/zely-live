@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=541" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=542" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1199,7 +1199,8 @@ function memberTodaySteps(m){
   const stride=(m.age!=null&&m.age<12)?0.5:0.75;
   return Math.round(walk/stride);
 }
-function selectMember(id, fly=false){
+let sheetAutoTimer=null;
+function selectMember(id, fly=false, autoHideMs=0){
   state.selected=id; state.focusId=id;
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
   if(fly){
@@ -1210,6 +1211,14 @@ function selectMember(id, fly=false){
   }
   renderMembers();
   const sheet=$('#memberSheet'); sheet.classList.remove('hidden');
+  if(sheetAutoTimer){ clearTimeout(sheetAutoTimer); sheetAutoTimer=null; }
+  if(autoHideMs>0){
+    sheetAutoTimer=setTimeout(()=>{
+      const sh=$('#memberSheet');
+      if(sh && state.selected===id){ sh.classList.add('hidden'); try{ renderMembers(); }catch(e){} }
+      sheetAutoTimer=null;
+    }, autoHideMs);
+  }
   $('#sheetAvatar').innerHTML=avatarInner(m); $('#sheetAvatar').style.setProperty('--c',m.color);
   // v442 : la fiche affiche seulement le nom du membre (le lien de parente reste dans Modifier un membre)
   $('#sheetName').textContent=(m.name||m.fn||'Membre');
@@ -1281,6 +1290,16 @@ function sheetStillLabel(m){
 function updateSheet(){
   const m=MEMBERS.find(x=>x.id===state.selected); if(!m) return;
   $('#sheetStatus').textContent=areaText(m);
+  const _tmpEl=$('#sheetTemp');
+  if(_tmpEl){
+    _tmpEl.classList.add('hidden'); _tmpEl.textContent='';
+    if(m.pos && !m.posUnknown && !m.offline){
+      const _mid=m.id;
+      weatherFor(m).then(w=>{
+        if(w && state.selected===_mid){ _tmpEl.textContent=Math.round(w.t)+'°C'; _tmpEl.classList.remove('hidden'); }
+      });
+    }
+  }
   const _sheetAv=$('#sheetAvatar'); const _sheetOn=memberIsOnline(m);
   if(_sheetAv) _sheetAv.classList.toggle('is-online',_sheetOn);
   const _sheetDot=$('#sheetAvDot'); if(_sheetDot) _sheetDot.classList.toggle('hidden',!_sheetOn);
@@ -1393,7 +1412,7 @@ function syncMarkers(){
     const mpos=[sp?sp.lat:m.pos.lat, sp?sp.lng:m.pos.lng];
     if(!markers[m.id]){
       markers[m.id]=L.marker(mpos,{icon:pinIcon(m,{dx})}).addTo(map);
-      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { const _q=$('#quickMember'); if(_q && !_q.classList.contains('hidden') && state.selected===m.id){ hideQuickMember(); } else { closeMapBubble(); quickSelectMember(m.id); } } });
+      markers[m.id].on('click',()=>{ if(state.histMode){ histSelectMemberFilter(m.id); } else { closeMapBubble(); hideQuickMember(); selectMember(m.id,true,5000); } });
     } else {
       markers[m.id].setLatLng(mpos);
       markers[m.id].setIcon(pinIcon(m,{bubble:bubbled,dx}));
@@ -1480,6 +1499,7 @@ function railSelectMember(id){
   const pb=L.popup({className:'zely-map-bubble member-bubble',closeButton:false,autoClose:true,closeOnClick:true,offset:[0,-50],maxWidth:260})
     .setLatLng([_sp.lat,_sp.lng]).setContent(html).openOn(map);
   mapBubble=pb; mapBubbleKind='member'; mapBubbleKey=id;
+  setTimeout(()=>{ try{ const el=pb.getElement(); if(el){ el.style.cursor='pointer'; el.addEventListener('click',ev=>{ ev.stopPropagation(); closeMapBubble(); selectMember(id,true,5000); }); } }catch(e){} },0);
   if(memberBubbleTimer) clearTimeout(memberBubbleTimer);
   memberBubbleTimer=setTimeout(()=>{ if(mapBubble===pb){ try{ map.closePopup(pb); }catch(e){} mapBubble=null; mapBubbleKind=null; mapBubbleKey=null; } memberBubbleTimer=null; },5000);
 }
