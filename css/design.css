@@ -4027,3 +4027,144 @@ html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles
 html body #settingsModal#settingsModal#settingsModal .zback{
   display:none!important;
 }
+
+/* ================= v545 : page Configurer alertes - design professionnel, compact, typographie nette, moins de zones vides ================= */
+html body #settingsModal#settingsModal#settingsModal .zset-body:has(#setPageAlerts:not(.hidden)){
+  background:#F4F7F5!important;padding:12px 12px 18px!important;gap:0!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts{
+  gap:0!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts *{font-family:inherit!important}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard{
+  background:#FFFFFF!important;border:1px solid #E1EDE7!important;border-radius:18px!important;
+  box-shadow:0 4px 16px rgba(17,27,33,.06)!important;
+  padding:16px 16px 14px!important;margin:0!important;gap:0!important;border-bottom:1px solid #E1EDE7!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .zcard-pad h4{
+  margin:0 0 3px!important;padding:0!important;font-size:18px!important;font-weight:700!important;
+  line-height:1.25!important;letter-spacing:-.2px!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .zset-sub{
+  margin:0 0 12px!important;padding:0 0 12px!important;border-bottom:1px solid #EEF4F1!important;
+  font-size:12.5px!important;font-weight:400!important;line-height:1.4!important;
+  color:#667781!important;-webkit-text-fill-color:#667781!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles{
+  display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check{
+  display:grid!important;grid-template-columns:20px 1fr!important;align-items:center!important;column-gap:11px!important;
+  margin:0!important;padding:9px 0!important;min-height:40px!important;box-sizing:border-box!important;
+  border:0!important;border-bottom:1px solid #F0F4F2!important;border-radius:0!important;
+  background:transparent!important;font-size:13.5px!important;font-weight:500!important;line-height:1.35!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;cursor:pointer!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check:last-child{border-bottom:0!important;padding-bottom:4px!important}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check input[type="checkbox"]{
+  appearance:none!important;-webkit-appearance:none!important;
+  width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;
+  margin:0!important;padding:0!important;border:1.8px solid #BBD9CD!important;border-radius:6px!important;
+  background:#FFFFFF!important;position:relative!important;flex:0 0 20px!important;cursor:pointer!important;
+  transition:background .12s,border-color .12s!important;box-shadow:none!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check input[type="checkbox"]:checked{
+  background:#008069!important;border-color:#008069!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:13px 13px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check input[type="checkbox"]::after{display:none!important;content:none!important}
+
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .field-label{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+  margin:14px 0 6px!important;padding:10px 0 0!important;border-top:1px solid #EEF4F1!important;
+  font-size:13px!important;font-weight:600!important;line-height:1.35!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider{
+  display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;
+  background:#F7FAF9!important;border:1px solid #E6EFEA!important;border-radius:12px!important;
+  padding:8px 9px 8px 12px!important;box-sizing:border-box!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider input[type="range"]{
+  flex:1 1 auto!important;min-width:0!important;height:20px!important;margin:0!important;padding:0!important;
+  background:transparent!important;accent-color:#008069!important;-webkit-appearance:none!important;appearance:none!important;cursor:pointer!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider input[type="range"]::-webkit-slider-runnable-track{
+  height:6px!important;border-radius:999px!important;background:#DCE8E2!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none!important;appearance:none!important;width:18px!important;height:18px!important;margin-top:-6px!important;
+  border-radius:50%!important;background:#008069!important;border:2px solid #FFFFFF!important;box-shadow:0 1px 4px rgba(0,0,0,.22)!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider input[type="range"]::-moz-range-track{
+  height:6px!important;border-radius:999px!important;background:#DCE8E2!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider input[type="range"]::-moz-range-thumb{
+  width:16px!important;height:16px!important;border-radius:50%!important;background:#008069!important;border:2px solid #FFFFFF!important;box-shadow:0 1px 4px rgba(0,0,0,.22)!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-val{
+  flex:0 0 auto!important;min-width:62px!important;padding:5px 10px!important;box-sizing:border-box!important;
+  border-radius:999px!important;background:#E7FCE3!important;border:1px solid #CFE6DC!important;
+  color:#006F5B!important;-webkit-text-fill-color:#006F5B!important;
+  font-size:12.5px!important;font-weight:700!important;line-height:1.25!important;text-align:center!important;box-shadow:none!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-scale{
+  display:flex!important;justify-content:space-between!important;margin:4px 0 0!important;padding:0 74px 0 12px!important;
+  font-size:10px!important;font-weight:500!important;line-height:1.2!important;color:#8A9A9F!important;-webkit-text-fill-color:#8A9A9F!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-scale span{color:#8A9A9F!important;-webkit-text-fill-color:#8A9A9F!important}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .hint{
+  margin:6px 0 0!important;padding:0!important;font-size:11.5px!important;font-weight:400!important;line-height:1.45!important;
+  color:#667781!important;-webkit-text-fill-color:#667781!important;letter-spacing:0!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-bigtext{
+  display:flex!important;align-items:center!important;margin:12px 0 0!important;padding:12px 0 0!important;border-top:1px solid #EEF4F1!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-bigtext .check{
+  display:flex!important;align-items:center!important;gap:11px!important;min-height:36px!important;margin:0!important;padding:0!important;
+  font-size:13.5px!important;font-weight:500!important;line-height:1.35!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-bigtext #setBigText{
+  appearance:none!important;-webkit-appearance:none!important;
+  width:44px!important;height:26px!important;min-width:44px!important;min-height:26px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;
+  background:#CFDCD6!important;position:relative!important;flex:0 0 44px!important;cursor:pointer!important;box-shadow:inset 0 1px 2px rgba(17,27,33,.10)!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-bigtext #setBigText::after{
+  content:''!important;position:absolute!important;top:3px!important;left:3px!important;width:20px!important;height:20px!important;
+  border-radius:50%!important;background:#FFFFFF!important;box-shadow:0 1px 4px rgba(17,27,33,.22)!important;transition:left .16s!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-bigtext #setBigText:checked{background:#008069!important}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-bigtext #setBigText:checked::after{left:21px!important}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts #btnSaveSettings{
+  width:100%!important;height:48px!important;min-height:48px!important;margin:14px 0 0!important;padding:0 16px!important;
+  border:0!important;border-radius:12px!important;background:#008069!important;background-image:none!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:15px!important;font-weight:600!important;
+  box-shadow:0 4px 12px rgba(0,128,105,.22)!important;letter-spacing:0!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts #btnSaveSettings:hover{background:#006F5B!important}
+@media (max-width:420px){
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard{padding:14px 13px 12px!important;border-radius:16px!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-scale{padding-right:70px!important}
+}
+
+/* ================= v546 : X de fermeture des Reglages agrandi de 20 % ================= */
+html body #settingsModal#settingsModal#settingsModal .modal-card .zset-head .zset-close{
+  flex:0 0 43px!important;width:43px!important;height:43px!important;min-width:43px!important;min-height:43px!important;
+  background-size:18px 18px!important;
+}
+@media (max-width:380px){
+  html body #settingsModal#settingsModal#settingsModal .modal-card .zset-head .zset-close{
+    flex-basis:41px!important;width:41px!important;height:41px!important;min-width:41px!important;min-height:41px!important;
+    background-size:17px 17px!important;
+  }
+}
+
+/* ================= v547 : bouton Se deconnecter reduit horizontalement de 20 % (largeur 80 %, centre) ================= */
+html body #settingsModal#settingsModal#settingsModal .zlogout,
+html body #settingsModal#settingsModal#settingsModal .zcard-account .zlogout{
+  width:80%!important;max-width:80%!important;
+  margin-left:auto!important;margin-right:auto!important;
+}
