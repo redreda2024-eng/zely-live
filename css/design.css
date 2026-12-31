@@ -3989,3 +3989,36 @@ html body #memberSheet .sheet-loc-row .sheet-temp{
   font-size:12px!important;font-weight:700!important;line-height:1.25!important;white-space:nowrap!important;
 }
 html body #memberSheet .sheet-loc-row .sheet-temp.hidden{display:none!important}
+
+/* ================= v543 : deconnexion +1 cm, Configurer alertes + bouton play, cases a choix dans les alertes ================= */
+html body #settingsModal#settingsModal#settingsModal .zlogout,
+html body #settingsModal#settingsModal#settingsModal .zcard-account .zlogout{
+  top:-15mm!important;
+}
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay{
+  flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  margin:0 0 0 8px!important;padding:0!important;border-radius:50%!important;
+  display:grid!important;place-items:center!important;
+  background:#E7FCE3!important;border:1px solid #CFE6DC!important;color:#008069!important;
+  box-shadow:none!important;cursor:pointer!important;
+}
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay svg{
+  width:18px!important;height:18px!important;margin:0 0 0 2px!important;display:block!important;
+  fill:#008069!important;color:#008069!important;
+}
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay:hover{background:#D9FDD3!important;border-color:#9FD0BF!important}
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay:active{transform:scale(.96)!important}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check{
+  display:flex!important;align-items:flex-start!important;gap:10px!important;
+  margin:0!important;padding:6px 0!important;font-size:14px!important;line-height:1.4!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check input[type="checkbox"]{
+  appearance:auto!important;-webkit-appearance:checkbox!important;
+  width:22px!important;height:22px!important;min-width:22px!important;min-height:0!important;
+  margin:0!important;padding:0!important;border-radius:5px!important;
+  background:#FFFFFF!important;accent-color:#008069!important;
+  position:relative!important;flex:0 0 22px!important;cursor:pointer!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check input[type="checkbox"]::after{
+  display:none!important;content:none!important;
+}
