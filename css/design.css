@@ -4533,3 +4533,40 @@ html body #membersPendingList .pending-card .pending-code,
 html body #pendingList .pending-card .pending-code{
   font-weight:500!important;
 }
+
+/* ================= v568 : fenetre Bienvenue compacte, sans image, personnalisee et sans defilement ================= */
+html body #welcomeModal#welcomeModal#welcomeModal{display:grid!important;place-items:center!important;padding:16px!important;overflow:hidden!important}
+html body #welcomeModal.hidden{display:none!important}
+html body #welcomeModal#welcomeModal#welcomeModal .modal-card.welcome-card{
+  width:min(400px,calc(100vw - 24px))!important;max-width:400px!important;max-height:none!important;height:auto!important;
+  padding:26px 22px 20px!important;margin:0!important;overflow:visible!important;box-sizing:border-box!important;
+  border-radius:22px!important;background:#FFFFFF!important;border:0!important;box-shadow:0 24px 70px rgba(17,27,33,.28)!important;
+  text-align:center!important;display:block!important;
+}
+html body #welcomeModal .welcome-img{display:none!important}
+html body #welcomeModal .welcome-x{
+  position:absolute!important;top:12px!important;right:12px!important;
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  border-radius:50%!important;border:0!important;background:#F1F5F3!important;color:#008069!important;
+  box-shadow:none!important;display:grid!important;place-items:center!important;
+}
+html body #welcomeModal .welcome-x svg{width:18px!important;height:18px!important;display:block!important}
+html body #welcomeModal#welcomeModal#welcomeModal .welcome-title{
+  margin:6px 0 10px!important;font-size:21px!important;font-weight:600!important;line-height:1.25!important;
+  color:#111B21!important;-webkit-text-fill-color:#111B21!important;letter-spacing:-.01em!important;
+}
+html body #welcomeModal#welcomeModal#welcomeModal .welcome-text{
+  margin:0 0 20px!important;font-size:14px!important;font-weight:400!important;line-height:1.5!important;
+  color:#667781!important;-webkit-text-fill-color:#667781!important;
+}
+html body #welcomeModal#welcomeModal#welcomeModal #welcomeOk{
+  width:100%!important;min-height:48px!important;height:48px!important;margin:0!important;padding:0 16px!important;
+  border:0!important;border-radius:12px!important;background:#008069!important;background-image:none!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:15px!important;font-weight:600!important;
+  box-shadow:0 4px 12px rgba(0,128,105,.22)!important;cursor:pointer!important;
+}
+@media (max-width:640px){
+  html body #welcomeModal#welcomeModal#welcomeModal .modal-card.welcome-card{padding:24px 18px 18px!important}
+  html body #welcomeModal#welcomeModal#welcomeModal .welcome-title{font-size:19.5px!important}
+  html body #welcomeModal#welcomeModal#welcomeModal .welcome-text{font-size:13.5px!important;margin-bottom:16px!important}
+}

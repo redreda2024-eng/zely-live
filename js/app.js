@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=567" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=568" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4699,8 +4699,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   const clBtn=$('#gcClose'); if(clBtn) clBtn.onclick=()=>resolveGeoConsent(false);
   const gm=$('#geoConsentModal'); if(gm) gm.addEventListener('click',e=>{ if(e.target===gm) resolveGeoConsent(false); });
   let _welcomeResolve=null;
-  window._showWelcome=()=>new Promise(resolve=>{
+  window._showWelcome=(name)=>new Promise(resolve=>{
     _welcomeResolve=resolve;
+    const nm=String(name||'').trim();
+    const wt=$('#welcomeTitle'); if(wt) wt.textContent=nm?('Bonjour '+nm+', bienvenue !'):'Bienvenue !';
+    const wx=$('#welcomeText'); if(wx) wx.textContent=nm?('Bienvenue dans votre famille Zely Live, '+nm+'. Partagez votre position et retrouvez vos proches sur la carte.'):'Bienvenue dans votre famille Zely Live. Partagez votre position et retrouvez vos proches sur la carte.';
     openModal('welcomeModal');
     const ok=$('#welcomeOk'); if(ok) ok.focus();
   });
@@ -4710,7 +4713,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(wX) wX.onclick=()=>window._resolveWelcome();
   if(wm) wm.addEventListener('click',e=>{ if(e.target===wm) window._resolveWelcome(); });
 });
-async function showWelcome(){ if(typeof window._showWelcome==='function') return window._showWelcome(); }
+async function showWelcome(name){ if(typeof window._showWelcome==='function') return window._showWelcome(name); }
 
 let parentAuthMode='signup';
 let signupStep=1, signupLang='fr';
@@ -4960,7 +4963,7 @@ async function submitParentAuth(){
     // Fenetre de consentement au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('acct',phone);
     if(!okConsent){ authError('#parentError','Consentement de géolocalisation requis pour créer votre compte.'); return; }
-    await showWelcome();
+    await showWelcome($('#acctPrenom')?.value||'');
   }
   // 1) Demande de localisation (geste utilisateur) AVANT l'inscription
   if(window._parentAuthSubmitting) return;
@@ -5173,7 +5176,6 @@ async function joinAsMember(){
     // Fenetre de consentement legal au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('member',phone);
     if(!okConsent){ authError('#memberError','Consentement de géolocalisation requis pour rejoindre la famille.'); return; }
-    await showWelcome();
   }
   // Demande de localisation (geste utilisateur) AVANT la connexion — obligatoire sur iOS Safari
   const oldTxt=btn.innerHTML; btn.disabled=true; btn.textContent='Localisation en cours…';
@@ -5194,6 +5196,7 @@ async function joinAsMember(){
     try{ localStorage.setItem('zely_last_phone',phone); localStorage.setItem('zely_last_role','member'); }catch(e){}
     state.session={ role:'member', phone }; saveJSON(LS_SESSION,state.session);
     applyServerAccountToYou(r.account);
+    await showWelcome(r.account&&(r.account.prenom||r.account.nom)||'');
     enterRealApp(['Bienvenue dans ta famille !','Ta position réelle apparaîtra sur la carte de tes proches.']);
   }catch(e){ authError('#memberError', e.message||'Connexion au serveur impossible.'); }
 }
