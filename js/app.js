@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=565" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=566" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5840,7 +5840,7 @@ $('#btnDeleteMemberEdit').onclick=async()=>{
       else { const mm=MEMBERS.find(x=>x.id===editingTarget.id); if(mm&&mm.serverId) await apiFetch('/api/members/'+mm.serverId,'DELETE'); }
       closeModal('memberEditModal');
       await loadFamily(); await loadInvitesServer();
-      toast('Supprimé sur le serveur','La liste de la famille est à jour.');
+      toast('Membre supprimé','La liste de la famille est à jour.');
       return;
     }catch(e){ toast('Erreur',e.message); return; }
   }
@@ -5936,7 +5936,7 @@ $('#btnSaveMemberEdit').onclick=async()=>{
       await loadFamily(); await loadInvitesServer();
       renderMembers(); renderRail(); renderMembersView(); renderPending(); fillHistMembers();
       if(state.selected) selectMember(state.selected,false);
-      toast('Modifié sur le serveur', name);
+      toast('Modifications enregistrées', name);
       return;
     }catch(e){ authError('#meError', e.message||'Enregistrement impossible.'); return; }
   }
