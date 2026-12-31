@@ -4298,3 +4298,17 @@ html body #settingsModal#settingsModal#settingsModal #setPageAlerts #btnSaveSett
   }
   html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-scale{padding-right:68px!important}
 }
+
+/* ================= v556 : bouton + dans l'en-tete Famille pour ajouter un autre membre ================= */
+html body .view[data-view="membres"] .fam-head #btnAddMemberFromView#btnAddMemberFromView.add-relative-btn:not(.hidden){
+  display:grid!important;place-items:center!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  margin:0 0 0 auto!important;padding:0!important;border-radius:50%!important;
+  background:#008069!important;background-image:none!important;border:0!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:24px!important;font-weight:700!important;line-height:1!important;
+  box-shadow:0 3px 10px rgba(0,128,105,.25)!important;cursor:pointer!important;flex:0 0 auto!important;
+}
+html body .view[data-view="membres"] .fam-head #btnAddMemberFromView#btnAddMemberFromView.add-relative-btn:not(.hidden):hover{
+  background:#006F5B!important;
+}
