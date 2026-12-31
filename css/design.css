@@ -4168,3 +4168,22 @@ html body #settingsModal#settingsModal#settingsModal .zcard-account .zlogout{
   width:80%!important;max-width:80%!important;
   margin-left:auto!important;margin-right:auto!important;
 }
+
+/* ================= v548 : Reglages sur PC - volet fixe plein ecran, seul le contenu defile, jamais la page derriere ================= */
+html:has(#settingsModal:not(.hidden)), body:has(#settingsModal:not(.hidden)){overflow:hidden!important;height:100dvh!important;overscroll-behavior:none!important}
+html body #settingsModal#settingsModal#settingsModal{position:fixed!important;inset:0!important;overflow:hidden!important;overscroll-behavior:contain!important}
+html body #settingsModal#settingsModal#settingsModal .modal-card{overflow:hidden!important;overscroll-behavior:contain!important;display:flex!important;flex-direction:column!important}
+html body #settingsModal#settingsModal#settingsModal .zset-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+@media (min-width:900px){
+  html body #settingsModal#settingsModal#settingsModal .modal-card.set-card2.zset{top:0!important;bottom:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important}
+}
+/* ================= v549 : bouton Configurer alertes = chevron vert dans cercle vert clair (couleurs Zely) ================= */
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay{
+  background:#E7FCE3!important;border:1px solid #CFE6DC!important;color:#008069!important;
+  box-shadow:none!important;
+}
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay svg{
+  width:18px!important;height:18px!important;margin:0!important;display:block!important;
+  fill:none!important;stroke:#008069!important;color:#008069!important;
+}
+html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay:hover{background:#D9FDD3!important;border-color:#9FD0BF!important}
