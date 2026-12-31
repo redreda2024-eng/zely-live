@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=568" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=569" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4701,13 +4701,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   let _welcomeResolve=null;
   window._showWelcome=(name)=>new Promise(resolve=>{
     _welcomeResolve=resolve;
-    const nm=String(name||'').trim();
+    let nm=String(name||'').trim();
+    if(!nm){ try{ nm=String(lastUserName()||'').trim(); }catch(e){} }
     const wt=$('#welcomeTitle'); if(wt) wt.textContent=nm?('Bonjour '+nm+', bienvenue !'):'Bienvenue !';
     const wx=$('#welcomeText'); if(wx) wx.textContent=nm?('Bienvenue dans votre famille Zely Live, '+nm+'. Partagez votre position et retrouvez vos proches sur la carte.'):'Bienvenue dans votre famille Zely Live. Partagez votre position et retrouvez vos proches sur la carte.';
-    openModal('welcomeModal');
+    const wm=$('#welcomeModal'); if(wm){ wm.style.display='grid'; wm.classList.remove('hidden'); }
     const ok=$('#welcomeOk'); if(ok) ok.focus();
   });
-  window._resolveWelcome=()=>{ closeModal('welcomeModal'); const r=_welcomeResolve; _welcomeResolve=null; if(r) r(true); };
+  window._resolveWelcome=()=>{ const wm=$('#welcomeModal'); if(wm){ wm.classList.add('hidden'); wm.style.display='none'; } const r=_welcomeResolve; _welcomeResolve=null; if(r) r(true); };
   const wOk=$('#welcomeOk'), wX=$('#welcomeClose'), wm=$('#welcomeModal');
   if(wOk) wOk.onclick=()=>window._resolveWelcome();
   if(wX) wX.onclick=()=>window._resolveWelcome();

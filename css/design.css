@@ -4570,3 +4570,7 @@ html body #welcomeModal#welcomeModal#welcomeModal #welcomeOk{
   html body #welcomeModal#welcomeModal#welcomeModal .welcome-title{font-size:19.5px!important}
   html body #welcomeModal#welcomeModal#welcomeModal .welcome-text{font-size:13.5px!important;margin-bottom:16px!important}
 }
+
+/* ================= v569 : fermeture fiable de la fenetre Bienvenue ================= */
+html body #welcomeModal#welcomeModal#welcomeModal#welcomeModal.hidden,
+html body #welcomeModal#welcomeModal#welcomeModal[style*="display: none"]{display:none!important}
