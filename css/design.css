@@ -4813,3 +4813,31 @@ html body #chatConvList .conv-row .conv-badge{
   font-weight:600!important;font-size:10.5px!important;min-width:18px!important;height:18px!important;line-height:18px!important;
   border-radius:9px!important;padding:0 5px!important;
 }
+
+/* ================= v577 : liste des discussions - priorite maximale (plus de gras ni de bleu) ================= */
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row,
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row.has-unread{
+  background:#FFFFFF!important;border:0!important;border-bottom:1px solid #EEF2F0!important;border-radius:0!important;
+  box-shadow:none!important;padding:12px 14px!important;margin:0!important;
+}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row:last-child{border-bottom:0!important}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row:hover{background:#F7FAF9!important;border-color:transparent!important;border-bottom-color:#EEF2F0!important;transform:none!important}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-name,
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row.has-unread .conv-name{
+  font-size:15.5px!important;font-weight:500!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  letter-spacing:0!important;line-height:1.3!important;
+}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-preview,
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row.has-unread .conv-preview{
+  font-size:13px!important;font-weight:400!important;color:#667781!important;-webkit-text-fill-color:#667781!important;line-height:1.35!important;
+}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-meta{
+  font-size:11.5px!important;font-weight:400!important;color:#8696A0!important;-webkit-text-fill-color:#8696A0!important;
+}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-chev{
+  color:#C4CFCB!important;-webkit-text-fill-color:#C4CFCB!important;font-size:14px!important;font-weight:400!important;
+}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-badge{
+  background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-weight:600!important;font-size:10.5px!important;
+}
