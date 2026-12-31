@@ -4187,3 +4187,42 @@ html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay svg{
   fill:none!important;stroke:#008069!important;color:#008069!important;
 }
 html body #settingsModal#settingsModal#settingsModal .zcard.zrow .zplay:hover{background:#D9FDD3!important;border-color:#9FD0BF!important}
+
+/* ================= v550 : Reglages sur PC - suppression du volet lateral, fenetre centree avec fond opaque, contenu seul a defiler ================= */
+html body #authGate.hidden{display:none!important}
+html body #settingsModal#settingsModal#settingsModal.hidden{display:none!important}
+@media (min-width:900px){
+  html body #settingsModal#settingsModal#settingsModal{
+    position:fixed!important;inset:0!important;z-index:3000!important;
+    display:grid!important;align-items:center!important;justify-content:center!important;
+    padding:20px!important;margin:0!important;box-sizing:border-box!important;
+    background:rgba(17,27,33,.48)!important;background-image:none!important;
+    -webkit-backdrop-filter:blur(3px)!important;backdrop-filter:blur(3px)!important;
+    overflow:hidden!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal .modal-card.set-card2.zset{
+    position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+    width:min(470px,96vw)!important;max-width:470px!important;min-width:0!important;
+    height:min(900px,94dvh)!important;max-height:94dvh!important;
+    margin:0!important;border:0!important;border-radius:18px!important;
+    box-shadow:0 24px 70px rgba(0,0,0,.32)!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;
+    background:#FFFFFF!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal .modal-card.set-card2.zset .zset-head{
+    border-radius:0!important;
+  }
+}
+html body #settingsModal#settingsModal#settingsModal .zset-body{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+html body:has(#settingsModal:not(.hidden)),html:has(#settingsModal:not(.hidden)){
+  overflow:hidden!important;height:100dvh!important;overscroll-behavior:none!important;
+}
+
+/* ================= v551 : la page de connexion masquee (.hidden) reste vraiment masquee, priorite maximale ================= */
+html body #authGate#authGate#authGate.hidden,
+html body #authGate#authGate#authGate[hidden]{
+  display:none!important;
+}
