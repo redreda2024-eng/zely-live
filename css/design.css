@@ -4656,3 +4656,112 @@ html body #confirmDeleteMemberModal #confirmDeleteMemberOk:hover{background:#B32
 /* ================= v573 : fenetre Nouveau code provisoire visible AU-DESSUS de Modifier un membre ================= */
 html body #newCodeModal{z-index:2500!important}
 html body #newCodeModal.hidden{display:none!important}
+
+/* ================= v574 : refonte professionnelle de la messagerie (style app mondiale) ================= */
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar{padding:0 12px!important;gap:6px!important}
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar::before{
+  margin:0 auto!important;font-size:19px!important;font-weight:600!important;letter-spacing:-.01em!important;
+}
+html body #app #panel#panel#panel #chatView{background:#F5F7F6!important}
+html body #app #panel#panel#panel #chatView .chat-head{
+  background:#FFFFFF!important;border:0!important;border-bottom:1px solid #E5EBE8!important;border-radius:0!important;
+  margin:0!important;padding:10px 14px!important;gap:10px!important;align-items:center!important;flex:0 0 auto!important;
+}
+html body #chatView .chat-back{
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;flex:0 0 40px!important;
+  border:0!important;background:transparent!important;color:#111B21!important;border-radius:50%!important;box-shadow:none!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+}
+html body #chatView .chat-back svg{width:22px!important;height:22px!important;color:#111B21!important;fill:#111B21!important}
+html body #chatView .chat-x{display:none!important}
+html body #chatView #chatHeadAvatar{
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;
+  border-radius:50%!important;overflow:hidden!important;margin:0!important;box-shadow:none!important;
+}
+html body #chatView #chatHeadAvatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+html body #chatView .chat-head-main{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+html body #chatView .chat-head-main strong{
+  font-size:15.5px!important;font-weight:600!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  line-height:1.25!important;letter-spacing:-.01em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html body #chatView .chat-head-main span{
+  font-size:12px!important;font-weight:400!important;color:#667781!important;-webkit-text-fill-color:#667781!important;
+  line-height:1.3!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html body #app #panel#panel#panel #chatBox{
+  background:#F5F7F6!important;background-image:none!important;
+  padding:14px 12px 10px!important;gap:8px!important;
+}
+html body #app #chatBox .msg{
+  max-width:78%!important;padding:7px 11px 6px!important;border-radius:16px!important;border:1px solid transparent!important;
+  font-size:14.5px!important;line-height:1.4!important;box-shadow:none!important;position:relative!important;word-break:break-word!important;
+}
+html body #app #chatBox .msg.other{
+  background:#FFFFFF!important;border-color:#E5EBE8!important;border-bottom-left-radius:5px!important;
+  align-self:flex-start!important;box-shadow:0 1px 2px rgba(17,27,33,.04)!important;
+}
+html body #app #chatBox .msg.me{
+  background:#DDF3E6!important;border-color:#C8E8D6!important;border-bottom-right-radius:5px!important;
+  align-self:flex-end!important;box-shadow:0 1px 2px rgba(0,128,105,.06)!important;
+}
+html body #app #chatBox .msg.other,
+html body #app #chatBox .msg.other *:not(.msg-tools){color:#111B21!important;-webkit-text-fill-color:#111B21!important}
+html body #app #chatBox .msg.me,
+html body #app #chatBox .msg.me *:not(.msg-tools){color:#123D2E!important;-webkit-text-fill-color:#123D2E!important}
+html body #app #chatBox .msg .who{
+  display:block!important;margin:0 0 2px!important;font-size:11px!important;font-weight:600!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;letter-spacing:.01em!important;
+}
+html body #app #chatBox .msg time{
+  display:block!important;text-align:right!important;margin:3px 0 0!important;font-size:10.5px!important;font-weight:400!important;
+  color:#8696A0!important;-webkit-text-fill-color:#8696A0!important;white-space:nowrap!important;
+}
+html body #app #chatBox .msg.other time{color:#8696A0!important;-webkit-text-fill-color:#8696A0!important}
+html body #app #chatBox .msg.me time{color:#5E8C7A!important;-webkit-text-fill-color:#5E8C7A!important}
+html body #app #chatBox .msg-status{font-size:10.5px!important;font-weight:500!important;margin-left:4px!important;opacity:1!important}
+html body #app #chatBox .msg.me .msg-status.sent,
+html body #app #chatBox .msg.me .msg-status.read{color:#008069!important;-webkit-text-fill-color:#008069!important}
+html body #app #chatBox .msg-tools{
+  position:absolute!important;top:2px!important;right:4px!important;width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;
+  display:grid!important;place-items:center!important;padding:0!important;border:0!important;background:transparent!important;
+  font-size:11px!important;line-height:1!important;opacity:.35!important;box-shadow:none!important;
+}
+html body #chatQuickReplies.chat-quick-replies{
+  display:flex!important;flex-wrap:nowrap!important;gap:8px!important;overflow-x:auto!important;
+  grid-template-columns:none!important;padding:8px 12px 6px!important;background:#F5F7F6!important;flex:0 0 auto!important;
+  -webkit-overflow-scrolling:touch!important;scrollbar-width:none!important;
+}
+html body #chatQuickReplies.chat-quick-replies::-webkit-scrollbar{display:none!important}
+html body #chatQuickReplies button{
+  flex:0 0 auto!important;min-height:34px!important;height:34px!important;padding:0 14px!important;
+  border-radius:17px!important;border:1px solid #D7E3DE!important;background:#FFFFFF!important;
+  color:#0B6B55!important;-webkit-text-fill-color:#0B6B55!important;font-size:12.5px!important;font-weight:500!important;
+  white-space:nowrap!important;box-shadow:0 1px 2px rgba(17,27,33,.04)!important;
+}
+html body #chatQuickReplies button:hover,
+html body #chatQuickReplies button:active{background:#EAF6F1!important;border-color:#9FD0BF!important;color:#008069!important}
+html body #app #panel#panel#panel #chatView #chatForm.chat-form{
+  background:#FFFFFF!important;border:0!important;border-top:1px solid #E5EBE8!important;border-radius:0!important;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;margin:0!important;gap:8px!important;
+  align-items:center!important;flex:0 0 auto!important;
+}
+html body #chatView #chatForm #chatInput{
+  height:44px!important;min-height:44px!important;background:#F2F5F4!important;border:1px solid transparent!important;
+  border-radius:22px!important;padding:0 16px!important;font-size:14.5px!important;font-weight:400!important;color:#111B21!important;
+  box-shadow:none!important;
+}
+html body #chatView #chatForm #chatInput::placeholder{color:#8696A0!important;-webkit-text-fill-color:#8696A0!important}
+html body #chatView #chatForm #chatInput:focus{background:#FFFFFF!important;border-color:#008069!important;box-shadow:0 0 0 3px rgba(0,128,105,.12)!important}
+html body #chatView #chatForm button[type="submit"]{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;
+  border-radius:50%!important;background:#008069!important;background-image:none!important;border:0!important;color:#FFFFFF!important;
+  display:grid!important;place-items:center!important;padding:0!important;box-shadow:0 2px 6px rgba(0,128,105,.25)!important;
+}
+html body #chatView #chatForm button[type="submit"] svg{width:21px!important;height:21px!important;color:#FFFFFF!important;fill:#FFFFFF!important}
+/* Liste des conversations : lignes propres facon app moderne */
+html body #chatListView{padding:14px 14px 0!important}
+html body #chatListView .chat-list-head{margin:0 0 10px!important;padding:0 2px!important}
+html body #chatListView .chat-list-head h3{font-size:22px!important;font-weight:600!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;letter-spacing:-.02em!important}
+html body #chatConvList{border-radius:14px!important;overflow:hidden!important;border:1px solid #E5EBE8!important;background:#FFFFFF!important}
+html body #chatConvList > *{border-bottom:1px solid #EEF2F0!important}
+html body #chatConvList > *:last-child{border-bottom:0!important}
