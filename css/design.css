@@ -4022,3 +4022,8 @@ html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles
 html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check input[type="checkbox"]::after{
   display:none!important;content:none!important;
 }
+
+/* ================= v544 : un seul bouton Retour dans Reglages (fleche du haut contextuelle), plus de doublon en bas ================= */
+html body #settingsModal#settingsModal#settingsModal .zback{
+  display:none!important;
+}
