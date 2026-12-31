@@ -4487,3 +4487,27 @@ html body #memberEditModal#memberEditModal#memberEditModal .me-photo-actions{wid
   html body #memberEditModal#memberEditModal#memberEditModal .me-photo .ui-ic{width:68px!important;height:68px!important}
   html body #memberEditModal#memberEditModal#memberEditModal .me-photo-actions{width:190px!important;max-width:100%!important}
 }
+
+/* ================= v564 : cercle arrondi a la bonne taille (retour 140 px PC / 112 px mobile) ================= */
+html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-body{grid-template-columns:174px minmax(0,1fr)!important;gap:18px!important}
+html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo{
+  width:140px!important;height:140px!important;min-width:140px!important;min-height:140px!important;max-width:140px!important;max-height:140px!important;
+  aspect-ratio:1/1!important;border-radius:50%!important;overflow:hidden!important;flex:0 0 140px!important;
+  font-size:46px!important;
+}
+html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo img{
+  width:100%!important;height:100%!important;aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;
+  border-radius:50%!important;display:block!important;
+}
+html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo .ui-ic{width:52px!important;height:52px!important}
+html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo-actions{width:140px!important;max-width:100%!important}
+@media (max-width:640px){
+  html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-body{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+  html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo{
+    width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;max-width:112px!important;max-height:112px!important;
+    aspect-ratio:1/1!important;border-radius:50%!important;overflow:hidden!important;flex:0 0 112px!important;
+    font-size:38px!important;
+  }
+  html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo .ui-ic{width:44px!important;height:44px!important}
+  html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo-actions{width:112px!important;max-width:100%!important}
+}
