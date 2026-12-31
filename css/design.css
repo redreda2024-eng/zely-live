@@ -4335,3 +4335,17 @@ html body #memberEditModal .me-photo-actions{width:156px!important}
   html body #memberEditModal .me-photo{width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;font-size:38px!important}
   html body #memberEditModal .me-photo .ui-ic{width:44px!important;height:44px!important}
 }
+
+/* ================= v558 : cercle photo encore plus grand (Modifier un membre) ================= */
+html body #memberEditModal .me-body{grid-template-columns:222px minmax(0,1fr)!important}
+html body #memberEditModal .me-photo{
+  width:180px!important;height:180px!important;min-width:180px!important;min-height:180px!important;font-size:58px!important;
+}
+html body #memberEditModal .me-photo .ui-ic{width:64px!important;height:64px!important}
+html body #memberEditModal .me-photo-actions{width:180px!important;max-width:100%!important}
+@media (max-width:640px){
+  html body #memberEditModal .me-body{grid-template-columns:142px minmax(0,1fr)!important;gap:12px!important}
+  html body #memberEditModal .me-photo{width:132px!important;height:132px!important;min-width:132px!important;min-height:132px!important;font-size:44px!important}
+  html body #memberEditModal .me-photo .ui-ic{width:50px!important;height:50px!important}
+  html body #memberEditModal .me-photo-actions{width:132px!important}
+}
