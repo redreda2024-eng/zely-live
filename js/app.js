@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=569" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=570" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5369,6 +5369,7 @@ $('#btnCreateMember').onclick=async()=>{
   }catch(e){ authError('#amError', e.message||'Création impossible (serveur injoignable).'); }
 };
 $('#btnCopyProvCode').onclick=async()=>{ const inv=state._lastProvInv; if(!inv) return; try{ await navigator.clipboard.writeText(inv.code);}catch(e){} toast('Code copié',inv.code); };
+$('#btnCopyProvBoth').onclick=async()=>{ const inv=state._lastProvInv; if(!inv) return; const txt='Téléphone : '+inv.phone+'\nCode : '+inv.code; try{ await navigator.clipboard.writeText(txt); }catch(e){} toast('Téléphone et code copiés',inv.phone+' · '+inv.code); };
 
 /* ----- Parent : nommer son réseau / sa famille, renommer un membre ----- */
 const LS_CIRCLES='zely_circle_names', LS_LABELS='zely_member_labels';

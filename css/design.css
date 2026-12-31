@@ -4574,3 +4574,7 @@ html body #welcomeModal#welcomeModal#welcomeModal #welcomeOk{
 /* ================= v569 : fermeture fiable de la fenetre Bienvenue ================= */
 html body #welcomeModal#welcomeModal#welcomeModal#welcomeModal.hidden,
 html body #welcomeModal#welcomeModal#welcomeModal[style*="display: none"]{display:none!important}
+
+/* ================= v570 : bouton Copier code et telephone dans l'invitation ================= */
+html body #addMemberModal #amStepCode .row-btns{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:10px 0 12px!important}
+html body #addMemberModal #amStepCode .row-btns button{flex:1 1 160px!important;width:auto!important;min-height:44px!important;margin:0!important;padding:8px 10px!important;font-size:13.5px!important;white-space:normal!important;line-height:1.25!important}
