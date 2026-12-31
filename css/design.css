@@ -4226,3 +4226,75 @@ html body #authGate#authGate#authGate.hidden,
 html body #authGate#authGate#authGate[hidden]{
   display:none!important;
 }
+
+/* ================= v553 : page Configurer alertes sur une seule page, sans defilement, tout bien visible ================= */
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider input[type="range"]{
+  min-height:20px!important;height:20px!important;
+}
+html body #settingsModal#settingsModal#settingsModal .zset-body:has(#setPageAlerts:not(.hidden)){
+  padding:8px 10px 10px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard{
+  padding:12px 14px 12px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .zcard-pad h4{
+  font-size:17px!important;margin-bottom:2px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .zset-sub{
+  margin-bottom:8px!important;padding-bottom:8px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check{
+  padding:6px 0!important;min-height:33px!important;font-size:13px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-toggles .check:last-child{
+  padding-bottom:6px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .field-label{
+  margin:8px 0 4px!important;padding-top:8px!important;font-size:12.5px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-slider{
+  padding:5px 7px 5px 10px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-scale{
+  margin-top:2px!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts .hint{
+  margin-top:4px!important;font-size:11px!important;line-height:1.38!important;
+}
+html body #settingsModal#settingsModal#settingsModal #setPageAlerts #btnSaveSettings{
+  height:44px!important;min-height:44px!important;margin-top:10px!important;
+}
+/* PC : fenetre elargie pour cette page + deux colonnes, tout tient a l'ecran sans defiler */
+@media (min-width:900px){
+  html body #settingsModal#settingsModal#settingsModal:has(#setPageAlerts:not(.hidden)) .modal-card.set-card2.zset{
+    width:min(640px,96vw)!important;max-width:640px!important;
+    height:auto!important;max-height:94dvh!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    column-gap:24px!important;align-items:start!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > h4{
+    grid-column:1/-1!important;grid-row:1!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .zset-sub{
+    grid-column:1/-1!important;grid-row:2!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .set-toggles{
+    grid-column:1/-1!important;grid-row:3!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    column-gap:18px!important;align-items:start!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .field-label:nth-child(4){grid-column:1!important;grid-row:4!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .set-km-slider:nth-child(5){grid-column:1!important;grid-row:5!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .set-km-scale:nth-child(6){grid-column:1!important;grid-row:6!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .hint:nth-child(7){grid-column:1!important;grid-row:7!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .field-label:nth-child(8){grid-column:2!important;grid-row:4!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .set-km-slider:nth-child(9){grid-column:2!important;grid-row:5!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .set-km-scale:nth-child(10){grid-column:2!important;grid-row:6!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > .hint:nth-child(11){grid-column:2!important;grid-row:7!important}
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts > .zcard > #btnSaveSettings{
+    grid-column:1/-1!important;grid-row:8!important;
+  }
+  html body #settingsModal#settingsModal#settingsModal #setPageAlerts .set-km-scale{padding-right:68px!important}
+}
