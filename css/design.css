@@ -4615,3 +4615,40 @@ html body #shareConsentModal h3{margin:0 48px 6px 0!important;padding:0!importan
     min-height:44px!important;height:44px!important;margin:9px 0 0!important;font-size:14.5px!important;border-radius:11px!important;
   }
 }
+
+/* ================= v572 : fenetre de confirmation avant suppression d'un membre ================= */
+html body #confirmDeleteMemberModal{display:grid!important;place-items:center!important;padding:16px!important;z-index:2600!important}
+html body #confirmDeleteMemberModal.hidden{display:none!important}
+html body #confirmDeleteMemberModal .modal-card.confirm-del-card{
+  width:min(380px,calc(100vw - 24px))!important;max-width:380px!important;padding:0!important;margin:0!important;overflow:hidden!important;
+  border-radius:18px!important;background:#FFFFFF!important;box-shadow:0 24px 70px rgba(17,27,33,.30)!important;
+}
+html body #confirmDeleteMemberModal .confirm-del-head{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  padding:14px 14px 14px 18px!important;background:#008069!important;min-height:56px!important;box-sizing:border-box!important;
+}
+html body #confirmDeleteMemberModal .confirm-del-head h3{
+  flex:1 1 auto!important;min-width:0!important;margin:0!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:17px!important;font-weight:700!important;line-height:1.2!important;
+}
+html body #confirmDeleteMemberModal .confirm-del-head .me-close{
+  position:relative!important;margin:0!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important;
+  background-color:#FFFFFF!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008069' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:15px 15px!important;
+  border:0!important;box-shadow:none!important;color:transparent!important;font-size:0!important;
+}
+html body #confirmDeleteMemberModal .confirm-del-head .me-close::before,
+html body #confirmDeleteMemberModal .confirm-del-head .me-close::after{display:none!important;content:none!important}
+html body #confirmDeleteMemberModal .confirm-del-body{padding:16px 18px 6px!important}
+html body #confirmDeleteMemberModal .confirm-del-text{margin:0 0 6px!important;font-size:14px!important;line-height:1.45!important;color:#3B4A4A!important;-webkit-text-fill-color:#3B4A4A!important}
+html body #confirmDeleteMemberModal .confirm-del-name{margin:0!important;font-size:16px!important;font-weight:600!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;word-break:break-word!important}
+html body #confirmDeleteMemberModal .confirm-del-actions{
+  display:flex!important;gap:9px!important;padding:12px 18px 16px!important;
+}
+html body #confirmDeleteMemberModal .confirm-del-actions button{
+  flex:1 1 0!important;min-height:44px!important;height:44px!important;margin:0!important;padding:0 12px!important;
+  border-radius:11px!important;font-size:14px!important;font-weight:600!important;cursor:pointer!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+html body #confirmDeleteMemberModal #confirmDeleteCancel{background:#FFFFFF!important;border:1.5px solid #D5E2DC!important;color:#667781!important;-webkit-text-fill-color:#667781!important}
+html body #confirmDeleteMemberModal #confirmDeleteMemberOk{background:#D93025!important;border:1.5px solid #D93025!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:0 4px 12px rgba(217,48,37,.22)!important}
+html body #confirmDeleteMemberModal #confirmDeleteMemberOk:hover{background:#B3261E!important;border-color:#B3261E!important}

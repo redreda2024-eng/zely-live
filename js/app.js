@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=571" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=572" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5837,7 +5837,28 @@ $('#btnCopyNewCode').onclick=async()=>{
   try{ await navigator.clipboard.writeText(txt); toast('Copié','Numéro et code copiés.'); }
   catch(e){ toast('Copie impossible','Copiez le numéro et le code manuellement.'); }
 };
-$('#btnDeleteMemberEdit').onclick=async()=>{
+let _pendingDeleteTarget=null;
+$('#btnDeleteMemberEdit').onclick=()=>{
+  if(!editingTarget) return;
+  const t=editingTarget, isInv=t.kind==='invite';
+  let nm='ce proche';
+  if(isInv){ const inv=invitations.find(i=>i.id===t.id); nm=inv?inviteDisplayName(inv):'ce proche'; }
+  else { const mm=MEMBERS.find(x=>x.id===t.id); nm=(mm&&(mm.fn||mm.name))||t.title||'ce membre'; }
+  _pendingDeleteTarget=t;
+  const txt=$('#confirmDeleteText'), nel=$('#confirmDeleteName');
+  if(txt) txt.textContent=isInv?'Cette invitation sera supprimée définitivement.':'Ce membre sera retiré de votre famille. Sa position et ses données ne seront plus visibles.';
+  if(nel) nel.textContent=nm;
+  openModal('confirmDeleteMemberModal');
+};
+$('#confirmDeleteCancel').onclick=()=>{ _pendingDeleteTarget=null; closeModal('confirmDeleteMemberModal'); };
+$('#confirmDeleteMemberOk').onclick=async()=>{
+  const t=_pendingDeleteTarget; _pendingDeleteTarget=null;
+  closeModal('confirmDeleteMemberModal');
+  if(!t) return;
+  editingTarget=t;
+  await deleteEditingMember();
+};
+async function deleteEditingMember(){
   if(!editingTarget) return;
   if(authToken){
     try{
