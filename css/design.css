@@ -4652,3 +4652,7 @@ html body #confirmDeleteMemberModal .confirm-del-actions button{
 html body #confirmDeleteMemberModal #confirmDeleteCancel{background:#FFFFFF!important;border:1.5px solid #D5E2DC!important;color:#667781!important;-webkit-text-fill-color:#667781!important}
 html body #confirmDeleteMemberModal #confirmDeleteMemberOk{background:#D93025!important;border:1.5px solid #D93025!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:0 4px 12px rgba(217,48,37,.22)!important}
 html body #confirmDeleteMemberModal #confirmDeleteMemberOk:hover{background:#B3261E!important;border-color:#B3261E!important}
+
+/* ================= v573 : fenetre Nouveau code provisoire visible AU-DESSUS de Modifier un membre ================= */
+html body #newCodeModal{z-index:2500!important}
+html body #newCodeModal.hidden{display:none!important}
