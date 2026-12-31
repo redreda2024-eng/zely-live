@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=574" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=576" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2095,7 +2095,7 @@ function openChatWith(key){
   if(m){ av.style.setProperty('--c',m.color); av.innerHTML=avatarInner(m); }
   else { av.style.setProperty('--c','#0aa877'); av.innerHTML=groupAvatarInner(); }
   $('#chatHeadName').textContent=m?m.name:(circleNames[state.circle]||'Toute la famille');
-  $('#chatHeadHint').textContent=m?'Message direct — seuls vous deux voyez cette conversation.':'Discussion de groupe : toute la famille voit ces messages.';
+  $('#chatHeadHint').textContent=m?'Discussion privée':'Discussion de groupe';
   const inp=$('#chatInput');
   if(inp){ inp.placeholder=m?('Message à '+m.fn+'…'):'Message au famille…'; }
   renderChat();

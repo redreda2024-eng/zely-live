@@ -4765,3 +4765,51 @@ html body #chatListView .chat-list-head h3{font-size:22px!important;font-weight:
 html body #chatConvList{border-radius:14px!important;overflow:hidden!important;border:1px solid #E5EBE8!important;background:#FFFFFF!important}
 html body #chatConvList > *{border-bottom:1px solid #EEF2F0!important}
 html body #chatConvList > *:last-child{border-bottom:0!important}
+
+/* ================= v575 : finitions messagerie (fleches fines, sans menu flottant, puces qui ne coupent pas) ================= */
+html body #app #panel#panel#panel #chatView button.chat-back{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;background-image:none!important;
+  box-shadow:none!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;padding:0!important;
+  display:grid!important;place-items:center!important;
+}
+html body #app #panel#panel#panel #chatView button.chat-back:hover{background:#F2F5F4!important}
+html body #app #panel#panel#panel #chatView button.chat-back svg{
+  width:21px!important;height:21px!important;color:#111B21!important;fill:none!important;stroke:currentColor!important;
+  stroke-width:2.1!important;margin:0!important;
+}
+html body #app #panel#panel#panel .brandbar #btnHeaderSettings svg{
+  fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;width:22px!important;height:22px!important;
+}
+html body #app #chatBox .msg .msg-tools{display:none!important}
+html body #chatQuickReplies.chat-quick-replies{
+  flex-wrap:wrap!important;overflow:visible!important;row-gap:6px!important;column-gap:7px!important;
+  padding:8px 12px 6px!important;
+}
+html body #chatQuickReplies button{
+  min-height:32px!important;height:32px!important;padding:0 12px!important;font-size:12px!important;border-radius:16px!important;
+}
+html body #app #chatBox .msg{max-width:82%!important}
+
+/* ================= v576 : liste des discussions sans gras ni bleu ================= */
+html body #chatConvList .conv-row{background:#FFFFFF!important}
+html body #chatConvList .conv-row .conv-name{
+  font-size:15px!important;font-weight:500!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+  letter-spacing:0!important;line-height:1.3!important;
+}
+html body #chatConvList .conv-row.has-unread .conv-name{font-weight:500!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important}
+html body #chatConvList .conv-row .conv-preview{
+  font-size:13px!important;font-weight:400!important;color:#667781!important;-webkit-text-fill-color:#667781!important;line-height:1.35!important;
+}
+html body #chatConvList .conv-row.has-unread .conv-preview{font-weight:400!important;color:#667781!important;-webkit-text-fill-color:#667781!important}
+html body #chatConvList .conv-row .conv-meta{
+  font-size:11.5px!important;font-weight:400!important;color:#8696A0!important;-webkit-text-fill-color:#8696A0!important;
+}
+html body #chatConvList .conv-row .conv-chev{
+  color:#C4CFCB!important;-webkit-text-fill-color:#C4CFCB!important;font-weight:400!important;font-size:13px!important;
+}
+html body #chatConvList .conv-row .conv-badge{
+  background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-weight:600!important;font-size:10.5px!important;min-width:18px!important;height:18px!important;line-height:18px!important;
+  border-radius:9px!important;padding:0 5px!important;
+}
