@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=556" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=557" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5578,8 +5578,10 @@ function setEditPhotoUI(photo){
   const prev=$('#mePhotoPreview');
   prev.innerHTML = photo ? `<img src="${photo}" alt="">` : uiIcon('contact');
 }
+function updateMeTitlePhone(v){ const el=$('#meTitlePhone'); if(!el) return; const t=String(v||'').trim(); el.textContent=t?('\u00b7 '+t):''; }
 function fillEditForm(f){
   $('#meTitleFor').textContent=f.title;
+  updateMeTitlePhone(f.phone);
   setEditPhotoUI(f.photo);
   $('#mePrenom').value=f.prenom||''; $('#meNom').value=f.nom||'';
   const bdStr=String(f.birthday||'');
@@ -5593,6 +5595,7 @@ function fillEditForm(f){
   syncSexeBtn(); const sl0=$('#meSexeList'); if(sl0) sl0.classList.add('hidden'); const sb0=$('#meSexeBtn'); if(sb0) sb0.textContent=sb0.textContent.replace(/[▴▾]\s*$/,'').trim()+' ▾';
   ensureRelationOption($('#meRelation'), f.relation||'Membre');
   $('#mePhone').value=f.phone||'';
+  { const mp=$('#mePhone'); if(mp&&!mp._zelyPhoneBound){ mp._zelyPhoneBound=true; mp.addEventListener('input',()=>updateMeTitlePhone(mp.value)); } }
   $('#meAddress').value=f.address||'';
   // Telephone/Adresse retires de l'edition d'un compte membre (le Parent les renseigne a l'invitation)
   const hideBottom=!!(editingTarget&&editingTarget.kind==='member');

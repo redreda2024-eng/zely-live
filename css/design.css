@@ -4312,3 +4312,26 @@ html body .view[data-view="membres"] .fam-head #btnAddMemberFromView#btnAddMembe
 html body .view[data-view="membres"] .fam-head #btnAddMemberFromView#btnAddMemberFromView.add-relative-btn:not(.hidden):hover{
   background:#006F5B!important;
 }
+
+/* ================= v557 : telephone visible a droite du nom (Modifier un membre) + cercle photo agrandi ================= */
+html body #memberEditModal .me-head .me-for .me-for-phone{
+  color:#D8F5EA!important;-webkit-text-fill-color:#D8F5EA!important;
+  font-size:12px!important;font-weight:600!important;line-height:1.35!important;
+  white-space:nowrap!important;flex:0 0 auto!important;letter-spacing:.1px!important;
+}
+html body #memberEditModal .me-head .me-for .me-for-phone:empty{display:none!important}
+html body #memberEditModal .me-head .me-for{gap:6px!important;min-width:0!important}
+html body #memberEditModal .me-head .me-for strong{min-width:0!important;flex:0 1 auto!important}
+html body #memberEditModal .me-body{grid-template-columns:174px minmax(0,1fr)!important}
+html body #memberEditModal .me-photo{
+  width:140px!important;height:140px!important;min-width:140px!important;min-height:140px!important;font-size:46px!important;
+}
+html body #memberEditModal .me-photo .ui-ic{width:52px!important;height:52px!important}
+html body #memberEditModal .me-photo-actions{width:156px!important}
+@media (max-width:640px){
+  html body #memberEditModal .me-head .me-for .me-for-phone{font-size:11.5px!important}
+  html body #memberEditModal .me-head .me-for strong{max-width:38vw!important}
+  html body #memberEditModal .me-left{grid-template-columns:112px minmax(0,1fr)!important}
+  html body #memberEditModal .me-photo{width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;font-size:38px!important}
+  html body #memberEditModal .me-photo .ui-ic{width:44px!important;height:44px!important}
+}
