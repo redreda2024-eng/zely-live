@@ -4519,3 +4519,17 @@ html body #welcomeModal{z-index:7300!important}
 html body #geoConsentModal{z-index:7150!important}
 html body #forgotModal{z-index:7200!important}
 html body #resetApproveModal{z-index:7200!important}
+
+/* ================= v567 : fiches en attente sans gras (nom, statut, code) ================= */
+html body #membersPendingList .pending-card .m-name,
+html body #pendingList .pending-card .m-name{
+  font-weight:500!important;font-size:15px!important;letter-spacing:0!important;
+}
+html body #membersPendingList .pending-card .m-status,
+html body #pendingList .pending-card .m-status{
+  font-weight:400!important;
+}
+html body #membersPendingList .pending-card .pending-code,
+html body #pendingList .pending-card .pending-code{
+  font-weight:500!important;
+}
