@@ -4463,3 +4463,27 @@ html body #memberEditModal#memberEditModal .me-remove-btn{
   html body #memberEditModal .me-photo .ui-ic{width:58px!important;height:58px!important}
   html body #memberEditModal .me-photo-actions{width:160px!important;max-width:100%!important}
 }
+
+/* ================= v562 : cercle photo encore plus grand et parfaitement rond ================= */
+html body #memberEditModal#memberEditModal#memberEditModal .me-body{grid-template-columns:344px minmax(0,1fr)!important;gap:20px!important}
+html body #memberEditModal#memberEditModal#memberEditModal .me-photo{
+  width:300px!important;height:300px!important;min-width:300px!important;min-height:300px!important;max-width:300px!important;max-height:300px!important;
+  aspect-ratio:1/1!important;border-radius:50%!important;overflow:hidden!important;flex:0 0 300px!important;
+  font-size:92px!important;
+}
+html body #memberEditModal#memberEditModal#memberEditModal .me-photo img{
+  width:100%!important;height:100%!important;aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;
+  border-radius:50%!important;display:block!important;
+}
+html body #memberEditModal#memberEditModal#memberEditModal .me-photo .ui-ic{width:100px!important;height:100px!important}
+html body #memberEditModal#memberEditModal#memberEditModal .me-photo-actions{width:300px!important;max-width:100%!important;gap:8px!important}
+@media (max-width:640px){
+  html body #memberEditModal#memberEditModal#memberEditModal .me-body{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+  html body #memberEditModal#memberEditModal#memberEditModal .me-photo{
+    width:190px!important;height:190px!important;min-width:190px!important;min-height:190px!important;max-width:190px!important;max-height:190px!important;
+    aspect-ratio:1/1!important;border-radius:50%!important;overflow:hidden!important;flex:0 0 190px!important;
+    font-size:62px!important;
+  }
+  html body #memberEditModal#memberEditModal#memberEditModal .me-photo .ui-ic{width:68px!important;height:68px!important}
+  html body #memberEditModal#memberEditModal#memberEditModal .me-photo-actions{width:190px!important;max-width:100%!important}
+}
