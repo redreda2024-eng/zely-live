@@ -4511,3 +4511,11 @@ html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-p
   html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo .ui-ic{width:44px!important;height:44px!important}
   html body #memberEditModal#memberEditModal#memberEditModal#memberEditModal .me-photo-actions{width:112px!important;max-width:100%!important}
 }
+
+/* ================= v565 : fenetre Partager ma position AU-DESSUS de la connexion (Rejoindre ma famille) ================= */
+html body #shareConsentModal{z-index:7200!important}
+html body #shareConsentModal.hidden{display:none!important}
+html body #welcomeModal{z-index:7300!important}
+html body #geoConsentModal{z-index:7150!important}
+html body #forgotModal{z-index:7200!important}
+html body #resetApproveModal{z-index:7200!important}
