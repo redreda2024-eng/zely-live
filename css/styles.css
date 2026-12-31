@@ -205,10 +205,10 @@ button{font:inherit;cursor:pointer}
 [data-view="messages"] .conv-row{border-color:#e0e7fa;border-radius:18px;padding:12px;box-shadow:0 2px 9px rgba(13,36,99,.05)}
 [data-view="messages"] .conv-row:hover{border-color:#a8b6de;background:#f4f7fd}
 [data-view="messages"] .conv-row.has-unread{background:#ebeffb;border-left:4px solid #104ef8}
-[data-view="messages"] .conv-name{color:#092268;font-size:16px}
+[data-view="messages"] .conv-name{color:#111B21;font-size:15.5px;font-weight:500}
 [data-view="messages"] .conv-preview{color:#636e8c;font-size:13px}
-[data-view="messages"] .conv-meta{color:#7e93ce;font-size:12px;display:flex;align-items:center;gap:7px}
-.conv-chev{color:#314680;font-size:20px;font-weight:900;line-height:1}
+[data-view="messages"] .conv-meta{color:#8696A0;font-size:11.5px;display:flex;align-items:center;gap:7px;font-weight:400}
+.conv-chev{color:#C4CFCB;font-size:16px;font-weight:400;line-height:1}
 #panel:has(.view.active[data-view="messages"]) #bottomNav button{color:#314680}
 #panel:has(.view.active[data-view="messages"]) #bottomNav button.active{background:#ebeffb;color:#063dd5;box-shadow:inset 0 -3px 0 #104ef8}
 #panel:has(.view.active[data-view="messages"]) #bottomNav{background:#f4f7fd}
@@ -2048,7 +2048,7 @@ h2,h3{letter-spacing:-.2px}
 .member-row,.conv-row,.pending-card{border-radius:var(--d-r-md)!important;border:1px solid var(--d-line)!important;background:#fff!important;box-shadow:var(--d-shadow-sm)!important;padding:12px 14px!important;transition:background .12s, transform .12s}
 .member-row:hover,.conv-row:hover{background:var(--d-soft)!important}
 .member-row:active,.conv-row:active{transform:scale(.99)}
-.m-name,.conv-name{font-weight:800!important;color:var(--d-ink)!important;font-size:15.5px!important}
+.m-name{font-weight:800!important;color:var(--d-ink)!important;font-size:15.5px!important} .conv-name{font-weight:500!important;color:#111B21!important;font-size:15.5px!important}
 .m-status,.conv-preview{color:var(--d-sub)!important;font-size:13px!important}
 
 /* Bulles de chat */

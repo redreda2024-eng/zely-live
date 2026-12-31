@@ -4841,3 +4841,13 @@ html body #app #panel .view[data-view="messages"] #chatConvList .conv-badge{
   background:#008069!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
   font-weight:600!important;font-size:10.5px!important;
 }
+
+/* ================= v578 : suppression definitive du gras/bleu liste discussions (sources + surcouche) ================= */
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-name,
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-row.has-unread .conv-name{
+  font-weight:500!important;color:#111B21!important;-webkit-text-fill-color:#111B21!important;
+}
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-meta,
+html body #app #panel .view[data-view="messages"] #chatConvList .conv-chev{
+  font-weight:400!important;
+}

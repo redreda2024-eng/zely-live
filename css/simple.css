@@ -273,9 +273,9 @@ html body #chatBox .msg.me time,html body #chatBox .msg.me .who,html body #chatB
 html body #chatBox .msg.other time,html body #chatBox .msg:not(.me) time,html body #chatBox .msg .who{color:#53638A!important}
 html body :is(.chat-head,.chat-list-head,.chat-body,#chatBox,.msg-banner,.notif-chip,.notif-prompt){background-color:transparent!important;color:#14204A!important}
 html body .conv-row{background:#FFFFFF!important}
-html body .conv-name{color:#14204A!important;font-weight:700!important}
-html body .conv-preview{color:#53638A!important}
-html body .conv-meta,html body .conv-chev{color:#2448D8!important}
+html body .conv-name{color:#111B21!important;font-weight:500!important}
+html body .conv-preview{color:#667781!important}
+html body .conv-meta{color:#8696A0!important} html body .conv-chev{color:#C4CFCB!important}
 html body .conv-badge,html body .nav-badge,html body .msg-bubble-badge{background:#C81E1E!important;color:#fff!important;border:2px solid #fff!important}
 html body #chatView .chat-form input{background:#FFFFFF!important;color:#14204A!important;border:2px solid #DCE5FF!important}
 html body #chatView .chat-form button{background:#2448D8!important;color:#fff!important;border-radius:50%!important}
@@ -557,9 +557,9 @@ html body #app #panel .view[data-view="messages"] .conv-row,html body #app #pane
   box-shadow:0 3px 12px rgba(36,72,216,.06)!important; color:#14204A!important;
 }
 html body #app #panel .view[data-view="messages"] .conv-row:hover{background:#EEF2FF!important; border-color:#C9D5FF!important}
-html body #app #panel .view[data-view="messages"] .conv-name{color:#14204A!important; font-size:18px!important; font-weight:800!important}
-html body #app #panel .view[data-view="messages"] .conv-preview{color:#53638A!important; font-size:16px!important}
-html body #app #panel .view[data-view="messages"] .conv-meta,html body #app #panel .view[data-view="messages"] .conv-chev{color:#2448D8!important; font-size:15px!important}
+html body #app #panel .view[data-view="messages"] .conv-name{color:#111B21!important; font-size:15.5px!important; font-weight:500!important}
+html body #app #panel .view[data-view="messages"] .conv-preview{color:#667781!important; font-size:13px!important; font-weight:400!important}
+html body #app #panel .view[data-view="messages"] .conv-meta{color:#8696A0!important;font-size:11.5px!important;font-weight:400!important} html body #app #panel .view[data-view="messages"] .conv-chev{color:#C4CFCB!important;font-size:14px!important;font-weight:400!important}
 html body #app #panel .view[data-view="messages"] .conv-badge{background:#C81E1E!important; color:#FFFFFF!important; border:2px solid #FFFFFF!important}
 html body #chatView .chat-head{background:#FFFFFF!important; border-bottom:1px solid #E6ECFF!important}
 html body #chatView .chat-head-main strong{color:#14204A!important; font-size:19px!important}
@@ -1263,7 +1263,7 @@ html body #settingsModal .zrow .zswitch input:checked + .track::after{left:32px!
 html body #settingsModal .zset-close{transform:none!important}
 /* ================= v383 : tous les boutons fermer = icone circulaire bleue ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
-  background:#FFFFFF url('/close-blue.png?v=577') center center / cover no-repeat!important;
+  background:#FFFFFF url('/close-blue.png?v=578') center center / cover no-repeat!important;
   border:none!important; box-shadow:0 4px 14px rgba(36,72,216,.28)!important;
   color:transparent!important; font-size:0!important;
 }
@@ -1279,7 +1279,7 @@ html body:has(.modal:not(.hidden)) #mapCompass,html body:has(.modal:not(.hidden)
 /* ================= v393 : icone fermer en proprietes separees (le raccourci background etait rejete) ================= */
 html body :is(.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]){
   background-color:#FFFFFF!important;
-  background-image:url('/close-blue.png?v=577')!important;
+  background-image:url('/close-blue.png?v=578')!important;
   background-position:center center!important;
   background-size:cover!important;
   background-repeat:no-repeat!important;
