@@ -641,6 +641,8 @@ async function handleApi(req,res,url){
       let list=(DB.alerts||[]).filter(a=>a.circleId===me.circleId);
       // Un membre ne voit que ses propres alertes ; le Parent (proprietaire) voit tout le cercle.
       if(!isCircleOwner(me)) list=list.filter(a=>a.accountId===me.id);
+      // v580 : l'emetteur d'une reaction ne recoit jamais la notification de sa propre reaction.
+      list=list.filter(a=>a.type!=='reaction'||a.reactorId!==me.id);
       list = after? list.filter(a=>a.t>after) : list.slice(-120);
       list.sort((a,b)=>b.t-a.t);
       return json(res,200,{alerts:list});
@@ -648,6 +650,34 @@ async function handleApi(req,res,url){
     if(req.method==='DELETE' && route==='/api/alerts'){
       DB.alerts=(DB.alerts||[]).filter(a=>a.circleId!==me.circleId||(!isCircleOwner(me)&&a.accountId===me.id)); saveDB();
       return json(res,200,{ok:true});
+    }
+    const alertReactMatch=route.match(/^\/api\/alerts\/([\w-]+)\/react$/);
+    if(req.method==='POST' && alertReactMatch){
+      const al=(DB.alerts||[]).find(x=>x.id===alertReactMatch[1]&&x.circleId===me.circleId);
+      if(!al) return json(res,404,{error:'Alerte introuvable.'});
+      const rb=await readBody(req).catch(()=>({}));
+      const reaction=String((rb&&rb.reaction)||'❤️').slice(0,8); // eslint-disable-line
+      al.reactions=al.reactions||{};
+      const adding=al.reactions[me.id]!==reaction;
+      if(adding) al.reactions[me.id]=reaction; else delete al.reactions[me.id];
+      saveDB();
+      if(adding && al.accountId && al.accountId!==me.id){
+        const target=DB.accounts.find(a=>a.id===al.accountId && a.circleId===me.circleId);
+        if(target){
+          const reactorName=([me.prenom,me.nom].filter(Boolean).join(' ')||'Un membre');
+          const cleanTitle=String(al.title||'Alerte').replace(/^[^\p{L}\p{N}]+/u,'').slice(0,90);
+          const title='Réaction de '+reactorName;
+          const body=reactorName+' a réagi à votre alerte : '+cleanTitle;
+          pushAlert(me.circleId,'reaction',title,body,{accountId:target.id,reactorId:me.id,alertId:al.id,noReact:true});
+          if(webpush){
+            const payload=JSON.stringify({title,body,url:'/?view=alertes',tag:'react-'+al.id+'-'+me.id});
+            (DB.subs[target.id]||[]).forEach(sub=>pushSend(sub,payload).catch(err=>{
+              if(err&&err.statusCode&&(err.statusCode===404||err.statusCode===410||err.statusCode===403)){ DB.subs[target.id]=(DB.subs[target.id]||[]).filter(s=>s.endpoint!==sub.endpoint); saveDB(); }
+            }));
+          }
+        }
+      }
+      return json(res,200,{ok:true,reactions:al.reactions});
     }
     if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),circle:circleOf(me)});
     if(req.method==='POST' && route==='/api/auth/logout'){

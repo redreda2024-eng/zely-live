@@ -4851,3 +4851,38 @@ html body #app #panel .view[data-view="messages"] #chatConvList .conv-meta,
 html body #app #panel .view[data-view="messages"] #chatConvList .conv-chev{
   font-weight:400!important;
 }
+
+/* ================= v579 : page Messages - titre "Zely Live message" +15%, texte a gauche, X a droite pour fermer ================= */
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar{
+  justify-content:flex-start!important;gap:10px!important;padding:0 14px!important;
+}
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar::before{
+  content:"Zely Live message"!important;order:0!important;margin:0!important;flex:1 1 auto!important;
+  text-align:left!important;font-size:24px!important;font-weight:700!important;letter-spacing:-.01em!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;white-space:nowrap!important;line-height:1.1!important;
+}
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar #btnHeaderSettings{
+  order:2!important;margin:0 0 0 auto!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  flex:0 0 42px!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;
+  border-radius:50%!important;padding:0!important;display:grid!important;place-items:center!important;color:#FFFFFF!important;
+}
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar #btnHeaderSettings svg{display:none!important}
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar #btnHeaderSettings::before{
+  content:"\2715";color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:23px!important;font-weight:400!important;line-height:1!important;
+}
+html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar #btnHeaderBell{display:none!important}
+@media (max-width:420px){
+  html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar::before{font-size:24px!important}
+}
+/* v580 : bouton Reagir aux alertes au vert Zely Live (plus de bleu) */
+html body #app #alertList .alert-item .react-btn,
+html body #alertList .alert-item .react-btn{
+  border:1px solid #CFE6DC!important;background:#FFFFFF!important;color:#008069!important;
+  -webkit-text-fill-color:#008069!important;font-weight:600!important;
+}
+html body #app #alertList .alert-item .react-btn svg,
+html body #app #alertList .alert-item .react-btn .ui-ic{color:#008069!important;stroke:#008069!important}
+html body #app #alertList .alert-item .react-btn.on,
+html body #alertList .alert-item .react-btn.on{background:#E7FCE3!important;border-color:#008069!important;color:#008069!important}
+html body #app #alertList .alert-item .react-btn:hover,
+html body #alertList .alert-item .react-btn:hover{background:#F0FDF4!important;border-color:#008069!important;color:#008069!important}

@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=578" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=580" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -1130,6 +1130,22 @@ function openAlert(a){
   switchView('accueil');
   if(member){ selectMember(member.id,true); }
 }
+async function reactToAlert(a, btn){
+  if(!a) return;
+  const next=!a.reacted;
+  a.reacted=next;
+  const paint=()=>{ if(!btn) return; btn.classList.toggle('on',!!a.reacted); const sp=btn.querySelector('span'); if(sp) sp.textContent=a.reacted?'Réagi':'Réagir'; };
+  paint();
+  try{
+    if(a._sid && authToken){
+      const r=await apiFetch('/api/alerts/'+encodeURIComponent(a._sid)+'/react','POST',{reaction:'\u2764\uFE0F'});
+      if(r&&r.reactions){ a.reactions=r.reactions; a.reacted=!!r.reactions[state.myAccountId||'']; paint(); }
+    }
+  }catch(err){
+    a.reacted=!next; paint();
+    try{ toast('Réaction non envoyée', (err&&err.message)||'Vérifiez la connexion.'); }catch(_){}
+  }
+}
 function renderAlerts(){
   const wrap=$('#alertList');
   try{ renderToday(); }catch(e){}
@@ -1144,7 +1160,11 @@ function renderAlerts(){
     const when=(a.time instanceof Date)?a.time:new Date(a.time||Date.now());
     d.innerHTML=`<div class="alert-ic">${uiIcon(ic)}</div><div style="flex:1"><strong>${escHtml(cleanUiText(a.title))}</strong><p>${escHtml(cleanUiText(a.body))}</p><time>${when.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
       <br><button class="react-btn ${a.reacted?'on':''}">${uiIcon('heart')}<span>${a.reacted?'Réagi':'Réagir'}</span></button></div>`;
-    d.querySelector('.react-btn').onclick=e=>{ e.stopPropagation(); a.reacted=!a.reacted; renderAlerts(); };
+    const rb=d.querySelector('.react-btn');
+    if(rb){
+      if(a.type==='reaction'){ rb.remove(); }
+      else rb.onclick=e=>{ e.stopPropagation(); reactToAlert(a,rb); };
+    }
     d.onclick=()=>openAlert(a);
     d.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAlert(a); } };
     wrap.appendChild(d);
@@ -1483,7 +1503,7 @@ function openPlaceBubble(p){
 }
 function railSelectMember(id){
   const m=MEMBERS.find(x=>x.id===id); if(!m) return;
-  if(mapBubble && mapBubbleKind==='member' && mapBubbleKey===id){ closeMapBubble(); return; }
+  if(mapBubble && mapBubbleKind==='member' && mapBubbleKey===id){ closeMapBubble(); selectMember(id,true,5000); return; } // v580 : 2e photo = fiche membre (auto 5 s)
   hideQuickMember(); closeMapBubble();
   state.selected=id; state.focusId=id; renderMembers();
   try{
@@ -2214,7 +2234,7 @@ $$('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.i
 (()=>{ const ok=$('#navConfirmOk'); if(ok) ok.onclick=confirmNavConfirm; })();
 (()=>{ const st=$('#navPreviewStart'); if(st) st.onclick=confirmNavConfirm; const cn=$('#navPreviewCancel'); if(cn) cn.onclick=cancelNavConfirm; })();
 $('#btnHeaderBell').onclick=()=>switchView('alertes');
-$('#btnHeaderSettings').onclick=()=>{ goBackToPreviousMenu(); }; // v398 : bouton du haut = retour au menu precedent (pas quitter vers la carte)
+$('#btnHeaderSettings').onclick=()=>{ try{ if(typeof currentViewName==='function' && currentViewName()==='messages'){ switchView('accueil',{skipHistory:true,clean:true}); return; } }catch(e){} goBackToPreviousMenu(); }; // v579 : X de la page Messages = fermer vers la carte
 $('#btnFamilleClose').onclick=()=>{ switchView('accueil',{clean:true}); }; // v418 : croix de fermeture de la page Famille
 $('#btnSettingsMenu').onclick=()=>{ $('#mapPlusMenu').classList.remove('open'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };
 async function loadBatteryShortcut(){
@@ -2793,7 +2813,7 @@ function callMemberPhone(m){
 }
 const _quickCallBtn=$('#quickCall');
 if(_quickCallBtn) _quickCallBtn.onclick=e=>{ if(e) e.stopPropagation(); const m=MEMBERS.find(x=>x.id===state.selected); callMemberPhone(m); };
-$('#sheetClose').onclick=e=>{ if(e) e.stopPropagation(); $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
+$('#sheetClose').onclick=e=>{ if(e) e.stopPropagation(); if(sheetAutoTimer){ clearTimeout(sheetAutoTimer); sheetAutoTimer=null; } $('#memberSheet').classList.add('hidden'); state.selected=null; renderMembers(); };
 const _quickCloseBtn=$('#quickClose');
 if(_quickCloseBtn) _quickCloseBtn.addEventListener('click',e=>{ if(e){ e.stopPropagation(); e.preventDefault(); } hideQuickMember(); }); // v369 : le clic ne doit jamais traverser vers la carte/marqueur derriere
 $('#quickDetails').onclick=()=>{
@@ -4189,8 +4209,12 @@ async function loadAlertsServer(){
     alerts.forEach(a=>{
       lastAlertT=Math.max(lastAlertT,a.t||0);
       if(a.type==='msg') return;
-      if(state.alerts.some(x=>x._sid===a.id)) return;
-      state.alerts.push({ type:a.type, title:a.title, body:a.body, time:new Date(a.t), reacted:false, _sid:a.id, accountId:a.accountId||null, messageId:a.messageId||null });
+      const _existingAlert=state.alerts.find(x=>x._sid===a.id);
+      if(_existingAlert){
+        if(a.reactions){ _existingAlert.reactions=a.reactions; _existingAlert.reacted=!!a.reactions[state.myAccountId||'']; }
+        return;
+      }
+      state.alerts.push({ type:a.type, title:a.title, body:a.body, time:new Date(a.t), reacted:!!(a.reactions&&a.reactions[state.myAccountId||'']), reactions:a.reactions||{}, _sid:a.id, accountId:a.accountId||null, messageId:a.messageId||null });
       added++;
     });
     if(added){
