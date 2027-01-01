@@ -5130,3 +5130,352 @@ html body #app #panel#panel#panel#panel #chatListView .chat-list-head .clh-new:h
 html body #app #panel#panel#panel#panel .view[data-view="messages"] .chat-list-head .clh-new:hover{
   box-shadow:0 3px 8px rgba(0,128,105,.26),inset 0 1px 0 rgba(255,255,255,.20)!important;
 }
+
+/* ================= v589 : finition globale (en-tetes, titres noirs, boutons, cartes, messages, fiche membre, carte) ================= */
+:root{
+  --zl-green:#008069;
+  --zl-green-bright:#25D366;
+  --zl-green-soft:#E7FCE3;
+  --zl-green-line:#CFE6DC;
+  --zl-bubble-sent:#DDF3E6;
+  --zl-ink:#111B21;
+  --zl-muted:#667781;
+  --zl-faint:#8696A0;
+  --zl-line:#E5EBE8;
+  --zl-bg:#F0F2F5;
+  --zl-card:#FFFFFF;
+  --zl-shadow:0 2px 8px rgba(17,27,33,.06);
+  --zl-radius:16px;
+}
+
+/* 1. En-tetes verts par page + titres de contenu noirs, sans gras */
+html body #app #panel#panel#panel#panel#panel#panel .brandbar{
+  min-height:56px!important;height:56px!important;box-sizing:border-box!important;
+  padding:0 16px!important;background:var(--zl-green)!important;background-image:none!important;
+  border:0!important;box-shadow:0 1px 0 rgba(17,27,33,.06)!important;
+  display:flex!important;align-items:center!important;gap:10px!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .brandbar::before{
+  content:"Zely Live"!important;order:0!important;margin:0!important;flex:1 1 auto!important;
+  text-align:left!important;font-size:20px!important;font-weight:600!important;letter-spacing:-.01em!important;
+  line-height:1.1!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;white-space:nowrap!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="membres"]) .brandbar::before{content:"Famille"!important}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="lieux"]) .brandbar::before{content:"Lieux"!important}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="alertes"]) .brandbar::before{content:"Alertes"!important}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="historique"]) .brandbar::before{content:"Trajets"!important}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="agenda"]) .brandbar::before{content:"Agenda"!important}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="menu"]) .brandbar::before{content:"Menu"!important}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="messages"]) .brandbar::before{content:"Zely Live message"!important;font-size:22px!important}
+html body #app #panel#panel#panel#panel#panel#panel .brandbar #btnHeaderSettings{
+  order:2!important;margin:0 0 0 auto!important;width:40px!important;height:40px!important;
+  min-width:40px!important;min-height:40px!important;flex:0 0 40px!important;padding:0!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;background-image:none!important;box-shadow:none!important;color:#FFFFFF!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .brandbar #btnHeaderSettings::before{
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:22px!important;font-weight:400!important;line-height:1!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view-head h2,
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="membres"] .fam-head h2,
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="agenda"] .ag-title h2,
+html body #app #panel#panel#panel#panel#panel#panel .chat-list-head h3,
+html body #app #panel#panel#panel#panel#panel#panel .view > .section-title{
+  color:var(--zl-ink)!important;-webkit-text-fill-color:var(--zl-ink)!important;
+  font-size:20px!important;font-weight:600!important;letter-spacing:-.01em!important;line-height:1.25!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .chat-list-head h3{font-size:22px!important}
+html body #app #panel#panel#panel#panel#panel#panel .view > .section-title{
+  display:block!important;margin:14px 16px 8px!important;padding:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view > .section-title .count{
+  background:var(--zl-green-soft)!important;color:var(--zl-green)!important;-webkit-text-fill-color:var(--zl-green)!important;
+  border:1px solid var(--zl-green-line)!important;border-radius:999px!important;
+}
+html body #settingsModal#settingsModal#settingsModal#settingsModal .zcard h4,
+html body #settingsModal#settingsModal#settingsModal#settingsModal .zcard-pad h4{
+  color:var(--zl-ink)!important;-webkit-text-fill-color:var(--zl-ink)!important;
+  font-size:16.5px!important;font-weight:600!important;letter-spacing:0!important;line-height:1.3!important;
+}
+
+/* 2. Boutons d'action uniformes (pilule verte ~28 px) + boutons icones ronds ~34 px */
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-edit,.clh-new,#btnAddPlace,.ag-add-btn,.view-head .ghost-btn,#btnClearAlerts){
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  height:28px!important;min-height:28px!important;max-height:28px!important;width:auto!important;min-width:0!important;
+  padding:0 12px!important;margin:0!important;border:0!important;border-radius:999px!important;
+  background:var(--zl-green)!important;background-image:none!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:12px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;
+  box-shadow:0 2px 6px rgba(0,128,105,.22)!important;white-space:nowrap!important;cursor:pointer!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-edit,.clh-new,#btnAddPlace,.ag-add-btn,.view-head .ghost-btn,#btnClearAlerts) svg,
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-edit,.clh-new,#btnAddPlace,.ag-add-btn,.view-head .ghost-btn,#btnClearAlerts) .ui-ic,
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-edit,.clh-new,#btnAddPlace,.ag-add-btn,.view-head .ghost-btn,#btnClearAlerts) .lx{
+  width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;margin:0!important;
+  color:#FFFFFF!important;stroke:currentColor!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-edit,.clh-new,#btnAddPlace,.ag-add-btn,.view-head .ghost-btn,#btnClearAlerts) span{
+  font-size:12px!important;font-weight:600!important;line-height:1!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-edit,.clh-new,#btnAddPlace,.ag-add-btn,.view-head .ghost-btn,#btnClearAlerts):hover{
+  background:#006F5B!important;box-shadow:0 3px 9px rgba(0,128,105,.28)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-add,.place-edit,.place-nav-btn){
+  display:grid!important;place-items:center!important;
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  max-width:34px!important;max-height:34px!important;flex:0 0 34px!important;padding:0!important;margin:0!important;
+  border-radius:50%!important;border:0!important;
+  background:var(--zl-green)!important;background-image:none!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;box-shadow:0 2px 6px rgba(0,128,105,.20)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-add,.place-edit,.place-nav-btn) svg,
+html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-add,.place-edit,.place-nav-btn) .ui-ic{
+  width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;margin:0!important;
+  color:#FFFFFF!important;stroke:currentColor!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view .place-nav-btn span{display:none!important}
+
+/* 3. Cartes listes (Famille, Lieux, Plus) : blanches, arrondies, ombre douce */
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="membres"],
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="lieux"]{
+  background:var(--zl-bg)!important;background-image:none!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="membres"]),
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="lieux"]){
+  background:var(--zl-bg)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="membres"]) #views,
+html body #app #panel#panel#panel#panel#panel#panel:has(.view.active[data-view="lieux"]) #views{
+  background:transparent!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel #membersViewList{
+  padding:4px 14px 16px!important;display:flex!important;flex-direction:column!important;gap:10px!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel #membersViewList .fam-row{
+  display:flex!important;align-items:center!important;gap:12px!important;
+  margin:0!important;padding:12px 14px!important;min-height:0!important;box-sizing:border-box!important;
+  background:var(--zl-card)!important;border:1px solid var(--zl-line)!important;border-radius:var(--zl-radius)!important;
+  box-shadow:var(--zl-shadow)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel #membersViewList .fam-row.selected{
+  background:#F6FCF9!important;border-color:var(--zl-green-line)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel #membersViewList .fam-av{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;
+  font-size:15px!important;box-shadow:0 0 0 2px var(--zl-green-soft)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel #membersViewList .fam-name{
+  font-size:16px!important;font-weight:500!important;color:var(--zl-ink)!important;line-height:1.25!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel #membersViewList .fam-sub{
+  font-size:13px!important;font-weight:400!important;color:var(--zl-muted)!important;line-height:1.35!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="lieux"] #placeList{
+  padding:4px 14px 16px!important;display:flex!important;flex-direction:column!important;gap:10px!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  margin:0!important;padding:12px 14px!important;box-sizing:border-box!important;
+  background:var(--zl-card)!important;border:1px solid var(--zl-line)!important;border-radius:var(--zl-radius)!important;
+  box-shadow:var(--zl-shadow)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card .place-ic{
+  width:40px!important;height:40px!important;min-width:40px!important;flex:0 0 40px!important;
+  border-radius:12px!important;background:var(--zl-green-soft)!important;color:var(--zl-green)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card .place-ic svg{
+  width:20px!important;height:20px!important;color:var(--zl-green)!important;
+}
+html body #app #panel#panel#panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card h4{
+  font-size:15.5px!important;font-weight:500!important;color:var(--zl-ink)!important;line-height:1.3!important;
+}
+html body #moreSheet#moreSheet#moreSheet#moreSheet .more-list{
+  display:flex!important;flex-direction:column!important;gap:10px!important;padding:14px!important;background:transparent!important;
+}
+html body #moreSheet#moreSheet#moreSheet#moreSheet .more-list button{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
+  width:100%!important;min-height:0!important;margin:0!important;padding:12px 14px!important;box-sizing:border-box!important;
+  background:var(--zl-card)!important;border:1px solid var(--zl-line)!important;border-radius:var(--zl-radius)!important;
+  box-shadow:var(--zl-shadow)!important;color:var(--zl-ink)!important;text-align:left!important;
+}
+html body #moreSheet#moreSheet#moreSheet#moreSheet .more-ic{
+  flex:0 0 40px!important;width:40px!important;height:40px!important;border-radius:12px!important;
+  background:var(--zl-green-soft)!important;color:var(--zl-green)!important;
+}
+html body #moreSheet#moreSheet#moreSheet#moreSheet .more-ic svg{width:21px!important;height:21px!important;display:block!important}
+html body #moreSheet#moreSheet#moreSheet#moreSheet .more-txt b{
+  font-size:15.5px!important;font-weight:600!important;color:var(--zl-ink)!important;line-height:1.25!important;
+}
+html body #moreSheet#moreSheet#moreSheet#moreSheet .more-txt small{
+  font-size:12.5px!important;font-weight:400!important;color:var(--zl-muted)!important;line-height:1.35!important;
+}
+
+/* 4. Messagerie : bulles blanches / vert doux, heure grise, champ pilule, envoi rond */
+html body #app#app #panel#panel#panel#panel#panel#panel #chatView{background:#EFEAE2!important}
+html body #app#app #chatBox{background:#EFEAE2!important;padding:14px 12px 10px!important;gap:8px!important}
+html body #app#app #chatBox .msg{
+  max-width:78%!important;padding:7px 11px 6px!important;border-radius:14px!important;
+  font-size:14.5px!important;line-height:1.4!important;box-shadow:0 1px 1px rgba(17,27,33,.08)!important;
+}
+html body #app#app #chatBox .msg.other{
+  background:var(--zl-card)!important;border:0!important;border-bottom-left-radius:4px!important;
+}
+html body #app#app #chatBox .msg.me{
+  background:var(--zl-bubble-sent)!important;border:0!important;border-bottom-right-radius:4px!important;
+}
+html body #app#app #chatBox .msg time{font-size:11px!important;color:var(--zl-faint)!important;-webkit-text-fill-color:var(--zl-faint)!important}
+html body #app#app #chatBox .msg.me time{color:var(--zl-faint)!important;-webkit-text-fill-color:var(--zl-faint)!important}
+html body #app#app #panel#panel#panel#panel#panel#panel #chatForm{background:var(--zl-bg)!important;border-top:0!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important}
+html body #app#app #chatForm #chatInput{
+  height:42px!important;min-height:42px!important;border-radius:21px!important;background:var(--zl-card)!important;
+  border:1px solid transparent!important;padding:0 16px!important;font-size:14.5px!important;
+}
+html body #app#app #chatForm button[type="submit"]{
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;flex:0 0 40px!important;
+  border-radius:50%!important;background:var(--zl-green)!important;border:0!important;
+}
+html body #app#app #chatForm button[type="submit"] svg{width:19px!important;height:19px!important}
+
+/* Fiche membre : photo 64 px, 3 actions rondes icone au-dessus du libelle */
+html body #memberSheet#memberSheet#memberSheet#memberSheet{padding:20px!important;border-radius:20px!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-head{gap:14px!important;padding-right:50px!important;align-items:center!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-avatar{
+  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;flex:0 0 64px!important;
+  font-size:23px!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-head h3{font-size:20px!important;font-weight:600!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-grid{gap:8px!important;margin:16px 0 14px!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-grid div{border-radius:12px!important;padding:10px 12px!important;min-height:62px!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-grid strong{font-size:16px!important;font-weight:600!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions{
+  display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:10px!important;align-items:start!important;justify-items:center!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  width:82px!important;height:82px!important;min-height:82px!important;padding:6px!important;margin:0!important;
+  border-radius:50%!important;border:1.5px solid var(--zl-green-line)!important;
+  background:var(--zl-green-soft)!important;background-image:none!important;
+  color:var(--zl-green)!important;-webkit-text-fill-color:var(--zl-green)!important;
+  font-size:12px!important;font-weight:600!important;line-height:1.15!important;text-align:center!important;
+  box-shadow:none!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions button .ui-ic,
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions button svg{
+  width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;margin:0!important;
+  color:var(--zl-green)!important;stroke:currentColor!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetMsg,
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetCall{
+  background:var(--zl-green)!important;border-color:var(--zl-green)!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetMsg .ui-ic,
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetCall .ui-ic{
+  color:#FFFFFF!important;stroke:#FFFFFF!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetDir,
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetHist{grid-column:auto!important;width:82px!important}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetDevice{
+  grid-column:1 / -1!important;width:100%!important;height:42px!important;min-height:42px!important;border-radius:12px!important;
+  flex-direction:row!important;font-size:13px!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-round-btn{
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  display:grid!important;place-items:center!important;padding:0!important;border-radius:50%!important;
+}
+html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-round-btn .ui-ic{width:17px!important;height:17px!important}
+
+/* 5. Carte : marqueur 36 px, pointe ajustee, bulle blanche, barre unique Ma position + zoom */
+html body #app#app .pin{
+  position:relative!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;
+  width:42px!important;height:48px!important;margin:0!important;padding:0!important;
+}
+html body #app#app .pin-avatar{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  margin:0!important;border:2.5px solid #FFFFFF!important;border-radius:50%!important;box-sizing:border-box!important;
+  box-shadow:0 4px 14px rgba(17,27,33,.28)!important;overflow:hidden!important;position:relative!important;z-index:2!important;
+}
+html body #app#app .pin-avatar.is-online{
+  border:2.5px solid #FFFFFF!important;box-shadow:0 0 0 2px var(--zl-green-bright),0 4px 14px rgba(17,27,33,.30)!important;
+}
+html body #app#app .pin-avatar.me{box-shadow:0 0 0 2px var(--zl-green),0 4px 14px rgba(17,27,33,.28)!important}
+html body #app#app .pin-avatar .initials-avatar{font-size:14px!important;font-weight:600!important}
+html body #app#app .pin::after{
+  content:""!important;position:absolute!important;left:50%!important;top:33px!important;
+  transform:translateX(-50%)!important;border:4px solid transparent!important;border-top-color:#FFFFFF!important;
+  filter:drop-shadow(0 1px 1px rgba(17,27,33,.18))!important;
+}
+html body #app#app .pin-online-dot{top:-2px!important;right:1px!important;width:10px!important;height:10px!important;min-width:10px!important;min-height:10px!important}
+html body .zely-map-bubble .leaflet-popup-content-wrapper{
+  background:var(--zl-card)!important;border-radius:16px!important;box-shadow:0 8px 28px rgba(17,27,33,.18)!important;
+}
+html body .zely-map-bubble .leaflet-popup-tip{background:var(--zl-card)!important}
+
+html body #app#app #mapwrap .leaflet-control-zoom{
+  margin:0 10px 10px 0!important;border:0!important;border-radius:0 0 12px 12px!important;overflow:hidden!important;
+  box-shadow:0 2px 10px rgba(17,27,33,.16)!important;background:var(--zl-card)!important;
+}
+html body #app#app #mapwrap .leaflet-control-zoom a{
+  width:42px!important;height:42px!important;line-height:42px!important;font-size:23px!important;font-weight:500!important;
+  color:var(--zl-green)!important;background:var(--zl-card)!important;border:0!important;
+  border-bottom:1px solid var(--zl-line)!important;box-shadow:none!important;
+}
+html body #app#app #mapwrap .leaflet-control-zoom a:last-child{border-bottom:0!important}
+html body #app#app #mapwrap .leaflet-control-zoom a:hover{background:#F1F8F4!important;color:#006F5B!important}
+html body #app#app #avatarRail#avatarRail #btnLocateMe.rail-locate{
+  position:fixed!important;top:auto!important;right:10px!important;left:auto!important;
+  bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:12px 12px 0 0!important;
+  transform:translateY(5.67px)!important;
+  display:grid!important;place-items:center!important;z-index:1260!important;
+  background:var(--zl-card)!important;color:var(--zl-green)!important;
+  box-shadow:0 -1px 8px rgba(17,27,33,.10)!important;
+}
+html body #app#app #avatarRail#avatarRail #btnLocateMe.rail-locate svg{
+  width:21px!important;height:21px!important;color:var(--zl-green)!important;stroke:var(--zl-green)!important;display:block!important;margin:0!important;
+}
+@media (max-width:899px){
+  html body #app#app #mapwrap .leaflet-control-zoom{
+    margin:0 11px 10px 0!important;border-radius:0 0 12px 12px!important;
+  }
+  html body #app#app #mapwrap .leaflet-control-zoom a{
+    width:44px!important;height:44px!important;line-height:44px!important;font-size:25px!important;
+  }
+  html body #app#app #avatarRail#avatarRail #btnLocateMe.rail-locate{
+    right:11px!important;bottom:calc(187px + env(safe-area-inset-bottom,0px))!important;
+    width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+    border-radius:12px 12px 0 0!important;
+  }
+  html body #app#app #avatarRail#avatarRail #btnLocateMe.rail-locate svg{width:22px!important;height:22px!important}
+  html body #memberSheet#memberSheet#memberSheet#memberSheet{padding:16px!important;bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}
+  html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-avatar{
+    width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;flex:0 0 58px!important;font-size:21px!important;
+  }
+  html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions button,
+  html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetDir,
+  html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-actions #sheetHist{
+    width:76px!important;height:76px!important;min-height:76px!important;
+  }
+  html body #memberSheet#memberSheet#memberSheet#memberSheet .sheet-round-btn{
+    width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  }
+  html body #app #panel#panel#panel#panel#panel#panel .view :is(.fam-add,.place-edit,.place-nav-btn){
+    width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+    max-width:36px!important;max-height:36px!important;flex:0 0 36px!important;
+  }
+}
+@media (max-width:899px) and (max-height:680px){
+  html body #app#app #avatarRail#avatarRail #btnLocateMe.rail-locate{
+    bottom:calc(173px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
+html body #settingsModal#settingsModal#settingsModal#settingsModal .zprivacy strong{
+  color:var(--zl-ink)!important;-webkit-text-fill-color:var(--zl-ink)!important;
+  font-size:16.5px!important;font-weight:600!important;letter-spacing:0!important;
+}
+html body #settingsModal#settingsModal#settingsModal#settingsModal .zprivacy p{
+  color:var(--zl-muted)!important;-webkit-text-fill-color:var(--zl-muted)!important;
+  font-size:13.5px!important;font-weight:400!important;line-height:1.45!important;
+}
