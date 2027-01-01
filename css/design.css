@@ -4886,3 +4886,57 @@ html body #app #alertList .alert-item .react-btn.on,
 html body #alertList .alert-item .react-btn.on{background:#E7FCE3!important;border-color:#008069!important;color:#008069!important}
 html body #app #alertList .alert-item .react-btn:hover,
 html body #alertList .alert-item .react-btn:hover{background:#F0FDF4!important;border-color:#008069!important;color:#008069!important}
+
+/* ================= v581 : boutons Modifier = pastille ronde crayon, style Zely Live ================= */
+html body #authGate#authGate.signup-mode .signup-edit,
+html body #membersViewList .fam-edit,
+html body #app .member-edit-pen,
+html body #membersViewList .member-edit-pen{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;
+  flex:0 0 36px!important;padding:0!important;margin:0!important;text-indent:0!important;
+  border:1.5px solid #CFE6DC!important;border-radius:50%!important;
+  background:#F4FBF7!important;background-image:none!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  box-shadow:0 1px 2px rgba(0,128,105,.07)!important;cursor:pointer!important;
+  font-size:0!important;line-height:1!important;
+  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .12s ease!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit .ui-ic,
+html body #membersViewList .fam-edit .ui-ic,
+html body #app .member-edit-pen .ui-ic,
+html body #membersViewList .member-edit-pen .ui-ic,
+html body #app .member-edit-pen svg,
+html body #membersViewList .member-edit-pen svg{
+  width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;
+  display:block!important;color:#008069!important;stroke:#008069!important;-webkit-text-fill-color:#008069!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit:hover,
+html body #membersViewList .fam-edit:hover,
+html body #app .member-edit-pen:hover,
+html body #membersViewList .member-edit-pen:hover{
+  background:#E7FCE3!important;border-color:#008069!important;
+  box-shadow:0 2px 6px rgba(0,128,105,.16)!important;transform:translateY(-1px)!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit:active,
+html body #membersViewList .fam-edit:active,
+html body #app .member-edit-pen:active,
+html body #membersViewList .member-edit-pen:active{transform:scale(.95)!important;box-shadow:none!important}
+html body #authGate#authGate.signup-mode .signup-edit:focus-visible,
+html body #membersViewList .fam-edit:focus-visible,
+html body #app .member-edit-pen:focus-visible{outline:2px solid #008069!important;outline-offset:2px!important}
+/* Lieux : meme pastille ronde, vert doux */
+html body #app #panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card .place-edit{
+  width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;min-height:34px!important;max-height:34px!important;
+  flex:0 0 34px!important;border-radius:50%!important;
+  background:#F4FBF7!important;border:1.5px solid #CFE6DC!important;color:#008069!important;
+  box-shadow:0 1px 2px rgba(0,128,105,.07)!important;transition:background .16s ease,border-color .16s ease,transform .12s ease!important;
+}
+html body #app #panel#panel#panel#panel .view[data-view="lieux"] #placeList .place-card .place-edit:hover{
+  background:#E7FCE3!important;border-color:#008069!important;transform:translateY(-1px)!important;
+}
+@media (max-width:899px){
+  html body #authGate#authGate.signup-mode .signup-edit,
+  html body #membersViewList .fam-edit,
+  html body #app .member-edit-pen{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;flex:0 0 40px!important}
+}
