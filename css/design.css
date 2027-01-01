@@ -5092,3 +5092,18 @@ html body #membersViewList .member-edit-pen:active{
   html body #membersViewList .fam-edit span{font-size:10.5px!important}
   html body #membersViewList .fam-edit .ui-ic{width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important}
 }
+
+/* ================= v586 : titres principaux sans gras (Ma famille, pages) ================= */
+html body #app #panel#panel#panel#panel .view[data-view="membres"] .fam-head h2,
+html body #app #panel#panel#panel#panel .view[data-view="membres"] .fam-head h2 *,
+html body #app #panel#panel#panel#panel .view-head h2,
+html body #app #panel#panel#panel#panel .chat-list-head h3,
+html body #app #panel#panel#panel#panel .section-title{
+  font-weight:500!important;letter-spacing:-.01em!important;
+}
+html body #app #panel#panel#panel#panel .view[data-view="membres"] .fam-head .count,
+html body #app #panel#panel#panel#panel .view[data-view="membres"] .fam-head .fam-count,
+html body #app #panel#panel#panel#panel .view[data-view="membres"] .fam-head .count *,
+html body #app #panel#panel#panel#panel .section-title .count{
+  font-weight:500!important;
+}
