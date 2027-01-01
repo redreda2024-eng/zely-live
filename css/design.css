@@ -5107,3 +5107,26 @@ html body #app #panel#panel#panel#panel .view[data-view="membres"] .fam-head .co
 html body #app #panel#panel#panel#panel .section-title .count{
   font-weight:500!important;
 }
+
+/* ================= v588 : Discussions + bouton Nouveau message a droite, reduit de 20 % ================= */
+html body #app #panel#panel#panel#panel #chatListView .chat-list-head,
+html body #app #panel#panel#panel#panel .view[data-view="messages"] .chat-list-head{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
+  width:100%!important;
+}
+html body #app #panel#panel#panel#panel #chatListView .chat-list-head h3,
+html body #app #panel#panel#panel#panel .view[data-view="messages"] .chat-list-head h3{
+  flex:1 1 auto!important;min-width:0!important;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html body #app #panel#panel#panel#panel #chatListView .chat-list-head .clh-new,
+html body #app #panel#panel#panel#panel .view[data-view="messages"] .chat-list-head .clh-new{
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;margin:0 0 0 auto!important;
+  height:24px!important;min-height:24px!important;max-height:24px!important;
+  padding:0 9px 0 7px!important;gap:3px!important;
+  font-size:10px!important;line-height:1!important;border-radius:999px!important;white-space:nowrap!important;
+  box-shadow:0 2px 5px rgba(0,128,105,.20),inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+html body #app #panel#panel#panel#panel #chatListView .chat-list-head .clh-new:hover,
+html body #app #panel#panel#panel#panel .view[data-view="messages"] .chat-list-head .clh-new:hover{
+  box-shadow:0 3px 8px rgba(0,128,105,.26),inset 0 1px 0 rgba(255,255,255,.20)!important;
+}
