@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=580" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=584" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -5476,7 +5476,7 @@ function renderPending(){
         <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">${uiIcon('edit')}</button>
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">${uiIcon('edit')}<span>Modifier</span></button>
       </div>`;
     d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
     list.appendChild(d);
@@ -5539,7 +5539,7 @@ function renderMembersView(){
         <div class="fam-name">${escHtml(isYou ? 'Vous' : (m.fn||m.name))}</div>
         <div class="fam-sub">${escHtml(subTxt)}</div>
       </div>
-      ${canEditRow?`<button type="button" class="fam-edit" data-act="edit" title="Modifier ce membre" aria-label="Modifier ce membre">${uiIcon('edit')}</button>`:''}`;
+      ${canEditRow?`<button type="button" class="fam-edit" data-act="edit" title="Modifier ce membre" aria-label="Modifier ce membre">${uiIcon('edit')}<span>Modifier</span></button>`:''}`;
     row.onclick=e=>{ if(e.target.closest('.fam-edit')) return; if(m.hiddenFromMe){ if(parent) openMemberEditForMember(m); return; } selectMember(m.id,true); };
     const famEd=row.querySelector('.fam-edit'); if(famEd) famEd.onclick=e=>{ e.stopPropagation(); openMemberEditForMember(m); };
     if(parent||isYou){
@@ -5595,7 +5595,7 @@ function renderMembersPending(){
         <div class="m-status">Code <span class="pending-code">${inv.code}</span> · <span data-pending-exp="${inv.expiresAt}"></span></div>
       </div>
       <div class="row-actions">
-        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">${uiIcon('edit')}</button>
+        <button class="icon-btn member-edit-pen" data-act="edit" title="Modifier" aria-label="Modifier">${uiIcon('edit')}<span>Modifier</span></button>
       </div>`;
     d.querySelector('[data-act=edit]').onclick=()=>openMemberEditForInvite(inv);
     list.appendChild(d);

@@ -4969,3 +4969,90 @@ html body #app #panel#panel#panel:has(.view.active[data-view="messages"]) .brand
 @media (max-width:420px){
   html body #app #panel#panel#panel .brandbar::before{font-size:24px!important}
 }
+
+/* ================= v583 : boutons Modifier = pastille verte arrondie, crayon + texte blanc ================= */
+html body #authGate#authGate.signup-mode .signup-edit,
+html body #membersViewList .fam-edit,
+html body #app .member-edit-pen,
+html body #membersViewList .member-edit-pen{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  width:auto!important;height:34px!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  flex:0 0 auto!important;padding:0 13px 0 11px!important;margin:0!important;text-indent:0!important;
+  border:0!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#16B364 0%,#008069 100%)!important;
+  background-image:linear-gradient(135deg,#16B364 0%,#008069 100%)!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:13px!important;font-weight:600!important;line-height:1!important;letter-spacing:.1px!important;
+  box-shadow:0 3px 8px rgba(0,128,105,.24),inset 0 1px 0 rgba(255,255,255,.20)!important;
+  cursor:pointer!important;white-space:nowrap!important;
+  transition:transform .14s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit .ui-ic,
+html body #membersViewList .fam-edit .ui-ic,
+html body #app .member-edit-pen .ui-ic,
+html body #membersViewList .member-edit-pen .ui-ic,
+html body #app .member-edit-pen svg,
+html body #membersViewList .member-edit-pen svg{
+  width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;margin:0!important;
+  display:block!important;color:#FFFFFF!important;stroke:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit span,
+html body #membersViewList .fam-edit span,
+html body #app .member-edit-pen span,
+html body #membersViewList .member-edit-pen span{
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:13px!important;font-weight:600!important;line-height:1!important;letter-spacing:.1px!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit:hover,
+html body #membersViewList .fam-edit:hover,
+html body #app .member-edit-pen:hover,
+html body #membersViewList .member-edit-pen:hover{
+  filter:brightness(1.05)!important;transform:translateY(-1px)!important;
+  box-shadow:0 5px 12px rgba(0,128,105,.30),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  background-image:linear-gradient(135deg,#16B364 0%,#008069 100%)!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit:active,
+html body #membersViewList .fam-edit:active,
+html body #app .member-edit-pen:active,
+html body #membersViewList .member-edit-pen:active{
+  transform:scale(.97)!important;box-shadow:0 2px 5px rgba(0,128,105,.22)!important;filter:none!important;
+}
+html body #authGate#authGate.signup-mode .signup-edit:focus-visible,
+html body #membersViewList .fam-edit:focus-visible,
+html body #app .member-edit-pen:focus-visible{outline:2px solid #008069!important;outline-offset:2px!important}
+html body #authGate#authGate.signup-mode .signup-edit{height:32px!important;padding:0 11px 0 9px!important;font-size:12.5px!important}
+html body #authGate#authGate.signup-mode .signup-edit span{font-size:12.5px!important}
+@media (max-width:420px){
+  html body #membersViewList .fam-edit{height:32px!important;padding:0 10px 0 9px!important;font-size:12px!important;gap:5px!important}
+  html body #membersViewList .fam-edit span{font-size:12px!important}
+  html body #membersViewList .fam-edit .ui-ic{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important}
+}
+
+/* ================= v584 : bouton Nouveau message compact et elegant (pastille verte) ================= */
+html body #app #panel#panel#panel #chatListView .chat-list-head .clh-new,
+html body #app #panel#panel#panel .view[data-view="messages"] .chat-list-head .clh-new{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+  height:30px!important;min-height:30px!important;max-height:30px!important;
+  width:auto!important;min-width:0!important;padding:0 12px 0 10px!important;margin:0!important;
+  border:0!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#16B364 0%,#008069 100%)!important;
+  background-image:linear-gradient(135deg,#16B364 0%,#008069 100%)!important;
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  font-size:12px!important;font-weight:600!important;line-height:1!important;letter-spacing:.1px!important;
+  box-shadow:0 2px 6px rgba(0,128,105,.22),inset 0 1px 0 rgba(255,255,255,.18)!important;
+  cursor:pointer!important;white-space:nowrap!important;
+  transition:transform .14s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body #app #panel#panel#panel #chatListView .chat-list-head .clh-new:hover,
+html body #app #panel#panel#panel .view[data-view="messages"] .chat-list-head .clh-new:hover{
+  filter:brightness(1.05)!important;transform:translateY(-1px)!important;
+  box-shadow:0 4px 10px rgba(0,128,105,.28),inset 0 1px 0 rgba(255,255,255,.20)!important;
+}
+html body #app #panel#panel#panel #chatListView .chat-list-head .clh-new:active,
+html body #app #panel#panel#panel .view[data-view="messages"] .chat-list-head .clh-new:active{
+  transform:scale(.97)!important;filter:none!important;box-shadow:0 1px 4px rgba(0,128,105,.20)!important;
+}
+html body #app #panel#panel#panel #chatListView .chat-list-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+@media (max-width:360px){
+  html body #app #panel#panel#panel #chatListView .chat-list-head .clh-new{height:28px!important;min-height:28px!important;max-height:28px!important;padding:0 10px 0 8px!important;font-size:11.5px!important}
+}
