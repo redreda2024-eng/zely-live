@@ -5056,3 +5056,39 @@ html body #app #panel#panel#panel #chatListView .chat-list-head{display:flex!imp
 @media (max-width:360px){
   html body #app #panel#panel#panel #chatListView .chat-list-head .clh-new{height:28px!important;min-height:28px!important;max-height:28px!important;padding:0 10px 0 8px!important;font-size:11.5px!important}
 }
+
+/* ================= v585 : boutons Modifier reduits de 20 % (plus compacts, meme style) ================= */
+html body #membersViewList .fam-edit,
+html body #app .member-edit-pen,
+html body #membersViewList .member-edit-pen{
+  height:27px!important;min-height:27px!important;max-height:27px!important;
+  padding:0 10px 0 8px!important;gap:4px!important;
+  font-size:10.5px!important;letter-spacing:0!important;
+}
+html body #membersViewList .fam-edit .ui-ic,
+html body #app .member-edit-pen .ui-ic,
+html body #membersViewList .member-edit-pen .ui-ic,
+html body #app .member-edit-pen svg,
+html body #membersViewList .member-edit-pen svg{
+  width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important;
+}
+html body #membersViewList .fam-edit span,
+html body #app .member-edit-pen span,
+html body #membersViewList .member-edit-pen span{
+  font-size:10.5px!important;letter-spacing:0!important;
+}
+html body #membersViewList .fam-edit:hover,
+html body #app .member-edit-pen:hover,
+html body #membersViewList .member-edit-pen:hover{
+  box-shadow:0 3px 8px rgba(0,128,105,.26),inset 0 1px 0 rgba(255,255,255,.20)!important;
+}
+html body #membersViewList .fam-edit:active,
+html body #app .member-edit-pen:active,
+html body #membersViewList .member-edit-pen:active{
+  box-shadow:0 1px 3px rgba(0,128,105,.20)!important;
+}
+@media (max-width:420px){
+  html body #membersViewList .fam-edit{height:27px!important;min-height:27px!important;max-height:27px!important;padding:0 10px 0 8px!important;font-size:10.5px!important;gap:4px!important}
+  html body #membersViewList .fam-edit span{font-size:10.5px!important}
+  html body #membersViewList .fam-edit .ui-ic{width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important}
+}
