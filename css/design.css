@@ -5479,3 +5479,82 @@ html body #settingsModal#settingsModal#settingsModal#settingsModal .zprivacy p{
   color:var(--zl-muted)!important;-webkit-text-fill-color:var(--zl-muted)!important;
   font-size:13.5px!important;font-weight:400!important;line-height:1.45!important;
 }
+
+
+/* ================= v590 : rangees de conversations des fenetres Nouveau message et Transferer - fond blanc lisible ================= */
+html body #newChatModal#newChatModal #newChatList .conv-row,
+html body #forwardModal#forwardModal #forwardList .conv-row{
+  display:flex!important;align-items:center!important;gap:12px!important;
+  width:100%!important;margin:0 0 10px!important;padding:12px 14px!important;
+  box-sizing:border-box!important;text-align:left!important;
+  background:#FFFFFF!important;background-image:none!important;
+  border:1px solid var(--zl-line)!important;border-radius:var(--zl-radius)!important;
+  box-shadow:var(--zl-shadow)!important;color:var(--zl-ink)!important;
+  transform:none!important;
+}
+html body #newChatModal#newChatModal #newChatList .conv-row:hover,
+html body #forwardModal#forwardModal #forwardList .conv-row:hover,
+html body #newChatModal#newChatModal #newChatList .conv-row:active,
+html body #forwardModal#forwardModal #forwardList .conv-row:active{
+  background:#F4FAF7!important;background-image:none!important;
+  border-color:var(--zl-green-line)!important;box-shadow:var(--zl-shadow)!important;
+  transform:none!important;
+}
+html body #newChatModal#newChatModal #newChatList .conv-row .conv-name,
+html body #forwardModal#forwardModal #forwardList .conv-row .conv-name{
+  color:var(--zl-ink)!important;-webkit-text-fill-color:var(--zl-ink)!important;
+  font-size:15.5px!important;font-weight:600!important;line-height:1.25!important;
+}
+html body #newChatModal#newChatModal #newChatList .conv-row .conv-preview,
+html body #forwardModal#forwardModal #forwardList .conv-row .conv-preview{
+  color:var(--zl-muted)!important;-webkit-text-fill-color:var(--zl-muted)!important;
+  font-size:12.5px!important;font-weight:400!important;line-height:1.35!important;
+}
+html body #newChatModal#newChatModal #newChatList .conv-row .conv-meta,
+html body #forwardModal#forwardModal #forwardList .conv-row .conv-meta{
+  color:var(--zl-green)!important;-webkit-text-fill-color:var(--zl-green)!important;
+  font-size:18px!important;font-weight:500!important;
+}
+html body #newChatModal#newChatModal #newChatList .conv-row .m-avatar,
+html body #forwardModal#forwardModal #forwardList .conv-row .m-avatar{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;
+}
+/* v590 : en-tete propre des fenetres Nouvelle conversation et Transferer (croix a droite, titre lisible) */
+html body #newChatModal#newChatModal .modal-card,
+html body #forwardModal#forwardModal .modal-card{
+  position:relative!important;padding:20px 18px 18px!important;
+}
+html body #newChatModal#newChatModal .modal-card > .sheet-close,
+html body #forwardModal#forwardModal .modal-card > .sheet-close{
+  position:absolute!important;top:14px!important;right:14px!important;left:auto!important;bottom:auto!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex:0 0 36px!important;
+  margin:0!important;z-index:6!important;
+  background:#FFFFFF!important;background-image:none!important;
+  border:2px solid var(--zl-green)!important;color:var(--zl-green)!important;
+  box-shadow:0 2px 8px rgba(0,128,105,.16)!important;
+}
+html body #newChatModal#newChatModal .modal-card > .sheet-close::before,
+html body #forwardModal#forwardModal .modal-card > .sheet-close::before{
+  content:"\00D7"!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  position:absolute!important;inset:0!important;
+  font-size:24px!important;font-weight:600!important;line-height:1!important;color:var(--zl-green)!important;
+  -webkit-text-fill-color:var(--zl-green)!important;
+}
+html body #newChatModal#newChatModal .modal-card > h3,
+html body #forwardModal#forwardModal .modal-card > h3{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  margin:0 46px 8px 0!important;padding:0!important;
+  color:var(--zl-ink)!important;-webkit-text-fill-color:var(--zl-ink)!important;
+  font-size:20px!important;font-weight:600!important;line-height:1.25!important;letter-spacing:-.01em!important;
+}
+html body #newChatModal#newChatModal .modal-card > h3 .lx,
+html body #forwardModal#forwardModal .modal-card > h3 .lx{
+  width:22px!important;height:22px!important;min-width:22px!important;flex:0 0 22px!important;
+  color:var(--zl-green)!important;margin:0!important;
+}
+html body #newChatModal#newChatModal .modal-card > .hint,
+html body #forwardModal#forwardModal .modal-card > .hint{
+  margin:0 0 14px!important;padding:0!important;
+  color:var(--zl-muted)!important;-webkit-text-fill-color:var(--zl-muted)!important;
+  font-size:13.5px!important;font-weight:400!important;line-height:1.45!important;
+}
