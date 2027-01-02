@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=592" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=593" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2178,8 +2178,8 @@ function _navCarteDepuisTrajets(target){
   // v462 : dans Trajets, toucher Carte ne ferme plus la page ; seule la fleche retour la quitte.
   return (target==='accueil' && currentViewName()==='historique');
 }
-$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); }); // v404 : Carte masque le panneau-liste
-$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); });
+$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; if(b.dataset.nav==='membres' && currentViewName()==='membres'){ switchView('accueil',{clean:true}); return; } switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); }); // v404 : Carte masque le panneau-liste ; v593 : Famille affiche/masque
+$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; if(b.dataset.nav==='membres' && currentViewName()==='membres'){ switchView('accueil',{clean:true}); return; } switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); });
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 const _btnMapPlus=$('#btnMapPlus'); if(_btnMapPlus) _btnMapPlus.onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };
