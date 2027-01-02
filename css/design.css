@@ -194,6 +194,14 @@ html body #moreSheet .more-list button{background:#F0F2F5!important}
   html body #app #panel#panel#panel:not(.hidden) ~ #mapwrap{top:0!important}
   html body #app:has(#panel#panel#panel:not(.hidden))::before{display:none!important}
 }
+/* v592 : telephone - bande verte 58 px masquee par defaut, reaffichee uniquement carte seule sans fenetre */
+@media (max-width:899px){
+  html body #app::before{display:none!important}
+  html body #app:has(#panel .view.active[data-view="accueil"]):has(#panel#panel#panel.hidden):not(:has(.modal:not(.hidden)))::before{display:block!important}
+}
+@media (min-width:900px){
+  html body #app::before{display:none!important}
+}
 @media (min-width:900px){
   html body #app::before{display:none!important}
 }
@@ -5565,4 +5573,10 @@ html body #forwardModal#forwardModal .modal-card > .hint{
   margin:0 0 14px!important;padding:0!important;
   color:var(--zl-muted)!important;-webkit-text-fill-color:var(--zl-muted)!important;
   font-size:13.5px!important;font-weight:400!important;line-height:1.45!important;
+}
+/* ================= v592 : telephone - la bande verte "Zely Live" de l'en-tete disparait sur la Carte (carte propre) et sur l'accueil ================= */
+@media (max-width:899px){
+  html body #app #panel#panel#panel#panel#panel#panel#panel:has(.view.active[data-view="accueil"]) .brandbar,
+  html body.map-clean #app #panel#panel#panel#panel#panel#panel#panel .brandbar{display:none!important}
+  html body #app #panel#panel#panel#panel#panel#panel#panel #bottomNav{border-top:1px solid var(--zl-line)!important}
 }
