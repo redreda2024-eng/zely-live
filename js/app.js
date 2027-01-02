@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=593" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=594" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2194,9 +2194,14 @@ $('#mpClose').onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remo
 document.addEventListener('click',e=>{ const m=$('#mapPlusMenu'); if(m&&m.classList.contains('open')&&!e.target.closest('#mapNav')) m.classList.remove('open'); });
 $('#btnCloseWindow').onclick=()=>switchView('accueil');
 const _btnTopMore=$('#btnTopMore');
-if(_btnTopMore) _btnTopMore.onclick=e=>{ if(e) e.stopPropagation(); openModal('moreSheet'); };
+if(_btnTopMore) _btnTopMore.onclick=e=>{ if(e) e.stopPropagation(); toggleMoreSheet(); };
 const _btnNavPlus=$('#btnNavPlus');
-if(_btnNavPlus) _btnNavPlus.onclick=e=>{ if(e) e.stopPropagation(); openModal('moreSheet'); };
+if(_btnNavPlus) _btnNavPlus.onclick=e=>{ if(e) e.stopPropagation(); toggleMoreSheet(); };
+function toggleMoreSheet(){
+  // v594 : le bouton Plus affiche la fenetre au premier appui et la masque au second
+  const m=$('#moreSheet'); if(!m) return;
+  if(m.classList.contains('hidden')) openModal('moreSheet'); else closeModal('moreSheet');
+}
 $$('#moreSheet [data-more-nav]').forEach(b=>b.onclick=()=>{ closeModal('moreSheet'); switchView(b.dataset.moreNav,{fromPlus:true}); }); // v398 : la fleche retour rouvrira ce menu Plus
 const _moreSettings=$('#moreSettings');
 if(_moreSettings) _moreSettings.onclick=()=>{ closeModal('moreSheet'); applyCircleNames(); openModal('settingsModal'); loadBatteryShortcut(); };

@@ -5580,3 +5580,54 @@ html body #forwardModal#forwardModal .modal-card > .hint{
   html body.map-clean #app #panel#panel#panel#panel#panel#panel#panel .brandbar{display:none!important}
   html body #app #panel#panel#panel#panel#panel#panel#panel #bottomNav{border-top:1px solid var(--zl-line)!important}
 }
+/* ================= v594 : telephone - fenetre Plus remontee comme Famille, en-tete vert titre a gauche croix a droite, barre du bas visible ================= */
+@media (max-width:899px){
+  html body #moreSheet#moreSheet.modal{
+    display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;
+    padding:0!important;
+    background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    pointer-events:none!important;
+  }
+  html body #moreSheet#moreSheet#moreSheet .modal-card.more-card{
+    pointer-events:auto!important;position:fixed!important;left:0!important;right:0!important;top:0!important;
+    bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+    width:100%!important;max-width:100%!important;margin:0!important;
+    height:auto!important;max-height:none!important;min-height:0!important;
+    border-radius:0!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;background:#F7F9F8!important;
+  }
+  html body.map-clean #moreSheet#moreSheet#moreSheet .modal-card.more-card{
+    bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;
+  }
+  html body #moreSheet#moreSheet#moreSheet .more-head{
+    height:56px!important;min-height:56px!important;max-height:56px!important;flex:0 0 56px!important;
+    padding:0 16px!important;gap:10px!important;align-items:center!important;justify-content:flex-start!important;
+    background:#008069!important;background-image:none!important;box-shadow:0 1px 0 rgba(17,27,33,.06)!important;
+  }
+  html body #moreSheet#moreSheet#moreSheet .more-head-txt{
+    order:0!important;margin:0!important;flex:1 1 auto!important;min-width:0!important;
+    align-items:flex-start!important;text-align:left!important;gap:0!important;
+  }
+  html body #moreSheet#moreSheet#moreSheet .more-head h3{
+    font-size:20px!important;font-weight:600!important;letter-spacing:-.01em!important;line-height:1.1!important;
+    color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+  }
+  html body #moreSheet#moreSheet#moreSheet .more-head p{display:none!important}
+  html body #moreSheet#moreSheet#moreSheet .more-head .icon-btn{
+    order:2!important;margin:0 0 0 auto!important;flex:0 0 40px!important;
+    width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:50%!important;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;
+    background-repeat:no-repeat!important;background-position:center center!important;background-size:22px 22px!important;
+    background-color:transparent!important;border:0!important;box-shadow:none!important;
+    color:transparent!important;-webkit-text-fill-color:transparent!important;font-size:0!important;line-height:0!important;
+    display:grid!important;place-items:center!important;padding:0!important;
+  }
+  html body #moreSheet#moreSheet#moreSheet .more-list{
+    flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+    display:flex!important;flex-direction:column!important;gap:10px!important;padding:14px!important;background:transparent!important;
+  }
+  html body:has(#moreSheet:not(.hidden)) #app #panel#panel#panel #bottomNav button{color:#54656F!important}
+  html body:has(#moreSheet:not(.hidden)) #app #panel#panel#panel #bottomNav button > span{background:transparent!important}
+  html body:has(#moreSheet:not(.hidden)) #app #panel#panel#panel #bottomNav #btnNavPlus{color:#111B21!important}
+  html body:has(#moreSheet:not(.hidden)) #app #panel#panel#panel #bottomNav #btnNavPlus > span{background:#D8FDD2!important}
+}
