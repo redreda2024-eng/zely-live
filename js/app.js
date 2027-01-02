@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=594" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=595" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -2178,8 +2178,20 @@ function _navCarteDepuisTrajets(target){
   // v462 : dans Trajets, toucher Carte ne ferme plus la page ; seule la fleche retour la quitte.
   return (target==='accueil' && currentViewName()==='historique');
 }
-$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; if(b.dataset.nav==='membres' && currentViewName()==='membres'){ switchView('accueil',{clean:true}); return; } switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); }); // v404 : Carte masque le panneau-liste ; v593 : Famille affiche/masque
-$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>{ if(_navCarteDepuisTrajets(b.dataset.nav)) return; if(b.dataset.nav==='membres' && currentViewName()==='membres'){ switchView('accueil',{clean:true}); return; } switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined); });
+function _navBottomClick(b){
+  // v595 : chaque bouton ferme l'autre fenetre ouverte puis affiche son propre contenu
+  const ms=$('#moreSheet');
+  const plusOpen=!!(ms&&!ms.classList.contains('hidden'));
+  if(plusOpen) closeModal('moreSheet');
+  if(_navCarteDepuisTrajets(b.dataset.nav)) return;
+  if(b.dataset.nav==='membres'){
+    if(!plusOpen && currentViewName()==='membres'){ switchView('accueil',{clean:true}); return; }
+    switchView('membres'); return;
+  }
+  switchView(b.dataset.nav, b.dataset.nav==='accueil'?{clean:true}:undefined);
+}
+$$('#bottomNav button[data-nav]').forEach(b=>b.onclick=()=>_navBottomClick(b)); // v404 : Carte masque le panneau-liste ; v593 : Famille affiche/masque ; v595 : un seul menu a la fois
+$$('#mapNav button[data-nav]').forEach(b=>b.onclick=()=>_navBottomClick(b));
 $$('.menu-card[data-nav]').forEach(b=>b.onclick=()=>switchView(b.dataset.nav));
 const _btnMapPlus=$('#btnMapPlus'); if(_btnMapPlus) _btnMapPlus.onclick=e=>{ e.stopPropagation(); $('#mapPlusMenu').classList.remove('open'); switchView(state.lastView||'membres'); };
 const _msgBubble=$('#msgBubbleBtn'); if(_msgBubble) _msgBubble.onclick=e=>{ e.stopPropagation(); switchView('messages'); };
@@ -2199,8 +2211,12 @@ const _btnNavPlus=$('#btnNavPlus');
 if(_btnNavPlus) _btnNavPlus.onclick=e=>{ if(e) e.stopPropagation(); toggleMoreSheet(); };
 function toggleMoreSheet(){
   // v594 : le bouton Plus affiche la fenetre au premier appui et la masque au second
+  // v595 : ouvrir Plus ferme la page Famille (ou toute autre page) pour n'avoir qu'un menu
   const m=$('#moreSheet'); if(!m) return;
-  if(m.classList.contains('hidden')) openModal('moreSheet'); else closeModal('moreSheet');
+  if(m.classList.contains('hidden')){
+    if(currentViewName()!=='accueil' || !document.body.classList.contains('map-clean')) switchView('accueil',{clean:true});
+    openModal('moreSheet');
+  } else closeModal('moreSheet');
 }
 $$('#moreSheet [data-more-nav]').forEach(b=>b.onclick=()=>{ closeModal('moreSheet'); switchView(b.dataset.moreNav,{fromPlus:true}); }); // v398 : la fleche retour rouvrira ce menu Plus
 const _moreSettings=$('#moreSettings');
