@@ -189,6 +189,14 @@ html body #moreSheet .more-list button{background:#F0F2F5!important}
   html body #app.map-full #panel#panel#panel:has(.view.active:not([data-view="accueil"])){height:100dvh!important;border-radius:0!important;z-index:1500!important}
   html body #app:has(#panel .view.active:not([data-view="accueil"])) #notifPrompt{display:none!important}
 }
+/* v591 : telephone - bande verte du haut et logo flottant masques des que le panneau couvre l'ecran */
+@media (max-width:899px){
+  html body #app #panel#panel#panel:not(.hidden) ~ #mapwrap{top:0!important}
+  html body #app:has(#panel#panel#panel:not(.hidden))::before{display:none!important}
+}
+@media (min-width:900px){
+  html body #app::before{display:none!important}
+}
 
 /* ===== style messagerie sur tous les écrans ===== */
 /* toutes les fenêtres : en-tête vert, fond clair */
@@ -2103,14 +2111,14 @@ html body #histZenExit.hist-zen-exit .ui-ic{width:22px!important;height:22px!imp
 
 /* ================= v466 : telephone - la bande verte du haut est remplacee par le logo Zely Live seulement ================= */
 @media (max-width:899px){
-  html body #app::before{
+  html body #app:has(#panel .view.active[data-view="accueil"])::before{
     content:""!important;
     position:fixed!important;left:12px!important;right:auto!important;
     top:calc(env(safe-area-inset-top,0px) + 8px)!important;
     width:136px!important;height:46px!important;
     padding:0!important;margin:0!important;
     background:transparent!important;background-color:transparent!important;
-    background-image:url("/logo.png?v=466")!important;background-repeat:no-repeat!important;
+    background-image:url("/logo.png?v=590")!important;background-repeat:no-repeat!important;
     background-position:left center!important;background-size:contain!important;
     border-radius:10px!important;box-shadow:0 4px 14px rgba(17,27,33,.16)!important;
     color:transparent!important;font-size:0!important;line-height:0!important;
