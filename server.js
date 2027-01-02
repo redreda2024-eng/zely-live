@@ -312,10 +312,54 @@ function parseUA(ua){
 function hashPassword(pw){ const salt=crypto.randomBytes(16).toString('hex'); return salt+':'+crypto.scryptSync(String(pw),salt,64).toString('hex'); }
 function checkPassword(pw,stored){ try{ const [salt,hash]=String(stored).split(':'); const h=crypto.scryptSync(String(pw),salt,64); return crypto.timingSafeEqual(Buffer.from(hash,'hex'),h); }catch(e){ return false; } }
 const DUMMY_HASH=hashPassword('zely-dummy-timing-equalizer');
+/* v596 : e-mail de recuperation (Parent uniquement) + code temporaire via Brevo */
+const BREVO_API_KEY=process.env.BREVO_API_KEY||'';
+const BREVO_SENDER_EMAIL=process.env.BREVO_SENDER_EMAIL||'';
+const BREVO_SENDER_NAME=process.env.BREVO_SENDER_NAME||'Zely Live';
+const BREVO_API_URL=process.env.BREVO_API_URL||'https://api.brevo.com/v3/smtp/email';
+function normEmail(v){ return String(v||'').trim().toLowerCase(); }
+function validEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length<=254; }
+function makeEmailCode(){ return String(crypto.randomInt(0,1000000)).padStart(6,'0'); }
+function hashEmailCode(code){ return crypto.createHash('sha256').update(String(code)).digest('hex'); }
+function maskEmail(e){ const [u,d]=String(e||'').split('@'); if(!u||!d) return ''; return u.slice(0,2)+(u.length>2?'***':'')+'@'+d; }
+async function sendBrevoEmail(to,subject,text,html){
+  if(!BREVO_API_KEY||!BREVO_SENDER_EMAIL) return {ok:false,error:'config'};
+  try{
+    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch(BREVO_API_URL,{method:'POST',signal:ctl.signal,headers:{'api-key':BREVO_API_KEY,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({sender:{email:BREVO_SENDER_EMAIL,name:BREVO_SENDER_NAME},to:[{email:to}],subject,textContent:text,htmlContent:html})});
+    clearTimeout(timer);
+    if(!r.ok){ const body=(await r.text()).slice(0,300); return {ok:false,error:'HTTP '+r.status+' '+body}; }
+    return {ok:true};
+  }catch(e){ return {ok:false,error:(e&&e.message)||'reseau'}; }
+}
+function storeEmailCode(email,purpose,extra){
+  DB.emailCodes=DB.emailCodes||[];
+  DB.emailCodes.forEach(x=>{ if(x.email===email&&x.purpose===purpose&&!x.usedAt) x.usedAt=Date.now(); });
+  const code=makeEmailCode();
+  const rec=Object.assign({id:uid('ec'),email,purpose,codeHash:hashEmailCode(code),createdAt:Date.now(),expiresAt:Date.now()+15*60*1000,attempts:0,usedAt:null},extra||{});
+  DB.emailCodes.push(rec);
+  if(DB.emailCodes.length>500) DB.emailCodes.splice(0,DB.emailCodes.length-500);
+  return {rec,code};
+}
+function consumeEmailCode(email,purpose,code){
+  DB.emailCodes=DB.emailCodes||[];
+  const rec=DB.emailCodes.filter(x=>x.email===email&&x.purpose===purpose&&!x.usedAt).sort((a,b)=>b.createdAt-a.createdAt)[0];
+  if(!rec) return {ok:false,error:'Demandez un code par e-mail.'};
+  if(Date.now()>rec.expiresAt) return {ok:false,error:'Code expire. Demandez un nouveau code.'};
+  if(rec.attempts>=5) return {ok:false,error:'Trop de tentatives. Demandez un nouveau code.'};
+  if(!/^\d{6}$/.test(String(code||''))||rec.codeHash!==hashEmailCode(String(code||''))){ rec.attempts=(rec.attempts||0)+1; saveDB(); return {ok:false,error:'Code incorrect.'}; }
+  rec.usedAt=Date.now();
+  return {ok:true,rec};
+}
+function emailCodeMessage(code,title){
+  const text=title+'\n\nVotre code Zely Live est : '+code+'\n\nCe code est valable 15 minutes. Si vous n\'etes pas a l\'origine de cette demande, ignorez cet e-mail.\n\nL\'equipe Zely Live';
+  const html='<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111B21"><h2 style="color:#008069;margin:0 0 12px">'+title+'</h2><p>Votre code de verification Zely Live est :</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;color:#008069;margin:16px 0">'+code+'</p><p>Ce code est valable <b>15 minutes</b>.</p><p style="color:#667781;font-size:13px">Si vous n\'etes pas a l\'origine de cette demande, ignorez cet e-mail.</p><p style="color:#667781;font-size:13px">L\'equipe Zely Live</p></div>';
+  return {text,html};
+}
 function genCode(){ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c=''; for(let i=0;i<6;i++) c+=A[Math.floor(Math.random()*A.length)]; return 'ZL-'+c; }
 function publicAccount(a){
   if(!a) return null;
-  const {passwordHash,tokens,geoConsent,...pub}=a;
+  const {passwordHash,tokens,geoConsent,email,emailVerifiedAt,...pub}=a;
   if(pub.device&&typeof pub.device==='object'){ const {ua,...dv}=pub.device; pub.device=dv; }
   return pub;
 }
@@ -394,6 +438,24 @@ async function handleApi(req,res,url){
       const expired=Date.now()>inv.expiresAt;
       return json(res,200,{invited:true, expired, codeMatches:!expired && String(inv.code).toUpperCase()===code});
     }
+    if(req.method==='POST' && route==='/api/auth/email-code'){
+      const b=await readBody(req);
+      const email=normEmail(b.email);
+      if(!validEmail(email)) return json(res,400,{error:'Adresse e-mail invalide.'});
+      if(String(b.purpose||'signup')!=='signup') return json(res,400,{error:'Type de code invalide.'});
+      if(rateLimited('emailcode:'+email,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
+      if(rateLimited('emailcode-ip:'+clientIp(req),30,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
+      const {rec,code}=storeEmailCode(email,'signup');
+      const msg=emailCodeMessage(code,'Vérifiez votre e-mail');
+      const sent=await sendBrevoEmail(email,'Zely Live - Code de vérification',msg.text,msg.html);
+      if(!sent.ok){
+        rec.usedAt=Date.now();
+        saveDB();
+        return json(res,503,{error:'Envoi de l\'e-mail impossible pour le moment. Réessayez plus tard.'});
+      }
+      saveDB();
+      return json(res,200,{ok:true});
+    }
     if(req.method==='POST' && route==='/api/auth/signup'){
       const b=await readBody(req);
       const phone=digits(b.phone), password=String(b.password||'');
@@ -402,9 +464,14 @@ async function handleApi(req,res,url){
       if(b.adult18!==true) return json(res,400,{error:'Confirmation 18 ans ou plus requise pour le Parent responsable.'});
       if(rateLimited('signup:'+clientIp(req),10,3600*1000)) return json(res,429,{error:'Trop de tentatives. Réessayez dans une heure.'});
       if(!String(b.prenom||'').trim()) return json(res,400,{error:'Le prénom est requis.'});
+      const email=normEmail(b.email), emailCode=String(b.emailCode||'').trim();
+      if(!validEmail(email)) return json(res,400,{error:'Adresse e-mail valide requise pour le compte Parent.'});
+      if(!/^\d{6}$/.test(emailCode)) return json(res,400,{error:'Code de vérification e-mail requis (6 chiffres).'});
       if(accountByPhone(phone)) return json(res,409,{error:'Ce numéro a déjà un compte. Connectez-vous.'});
+      const ec=consumeEmailCode(email,'signup',emailCode);
+      if(!ec.ok) return json(res,400,{error:ec.error});
       const circleId=uid('circle');
-      const account={ id:uid('acc'), phone, passwordHash:hashPassword(password),
+      const account={ id:uid('acc'), phone, passwordHash:hashPassword(password), email, emailVerifiedAt:Date.now(),
         prenom:String(b.prenom).trim(), nom:String(b.nom||'').trim(), photo:b.photo||null, device:b.device||parseUA(req.headers['user-agent']),
         address:b.address||null, birthDay:(b.birthDay!=null&&Number.isFinite(+b.birthDay))?Math.max(1,Math.min(31,Math.round(+b.birthDay))):null, birthMonth:(b.birthMonth!=null&&Number.isFinite(+b.birthMonth))?Math.max(1,Math.min(12,Math.round(+b.birthMonth))):null, role:'parent', circleId, relation:'Vous',
         age:b.age!=null?b.age:null, adult18:!!b.adult18, sexe:b.sexe||null, createdAt:Date.now(),
@@ -421,12 +488,28 @@ async function handleApi(req,res,url){
       if(rateLimited(rlKey,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
       const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,phone));
       if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
-      const name=[accounts[0].prenom,accounts[0].nom].filter(Boolean).join(' ')||'Membre';
-      const circles=[...new Set(accounts.map(a=>a.circleId).filter(Boolean))];
       DB.resetRequests=DB.resetRequests||[];
       // Une seule demande active par numero
       DB.resetRequests.forEach(r=>{ if(samePhone(r.phone,phone)&&r.status==='pending') r.status='expired'; });
-      const rec={id:uid('rr'),phone:accounts[0].phone,digits:phone,accountIds:accounts.map(a=>a.id),circles,name,requestedAt:Date.now(),expiresAt:Date.now()+15*60*1000,status:'pending'};
+      // v596 : Parent proprietaire => code temporaire envoye par e-mail (Brevo). Membre => validation par le Parent.
+      const ownerAcct=accounts.find(a=>{ const c=a.circleId&&DB.circles[a.circleId]; return !!(c&&c.ownerId===a.id); });
+      if(ownerAcct){
+        const email=normEmail(ownerAcct.email);
+        if(!validEmail(email)) return json(res,409,{error:'Ce compte Parent n\'a pas d\'e-mail de récupération. Connectez-vous pour en ajouter un dans Réglages.'});
+        if(rateLimited('forgot-email:'+email,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
+        const code=makeEmailCode();
+        const rec={id:uid('rr'),channel:'email',phone:ownerAcct.phone,digits:phone,accountIds:[ownerAcct.id],circles:[ownerAcct.circleId],name:[ownerAcct.prenom,ownerAcct.nom].filter(Boolean).join(' ')||'Parent',email,codeHash:hashEmailCode(code),attempts:0,requestedAt:Date.now(),expiresAt:Date.now()+15*60*1000,status:'pending'};
+        DB.resetRequests.push(rec);
+        if(DB.resetRequests.length>500) DB.resetRequests.splice(0,DB.resetRequests.length-500);
+        const msg=emailCodeMessage(code,'Réinitialisation de votre mot de passe');
+        const sent=await sendBrevoEmail(email,'Zely Live - Code de réinitialisation',msg.text,msg.html);
+        if(!sent.ok){ rec.status='expired'; saveDB(); return json(res,503,{error:'Envoi de l\'e-mail impossible pour le moment. Réessayez plus tard.'}); }
+        saveDB();
+        return json(res,200,{ok:true,pending:true,requestId:rec.id,emailSent:true,channel:'email',maskedEmail:maskEmail(email)});
+      }
+      const name=[accounts[0].prenom,accounts[0].nom].filter(Boolean).join(' ')||'Membre';
+      const circles=[...new Set(accounts.map(a=>a.circleId).filter(Boolean))];
+      const rec={id:uid('rr'),channel:'parent',phone:accounts[0].phone,digits:phone,accountIds:accounts.map(a=>a.id),circles,name,requestedAt:Date.now(),expiresAt:Date.now()+15*60*1000,status:'pending'};
       DB.resetRequests.push(rec);
       if(DB.resetRequests.length>500) DB.resetRequests.splice(0,DB.resetRequests.length-500);
       // Notifie le Parent (cloche + push) : il valide ou refuse dans l'app
@@ -456,6 +539,7 @@ async function handleApi(req,res,url){
       if(password.length<6) return json(res,400,{error:'Le nouveau mot de passe doit contenir au moins 6 caractères.'});
       const r=(DB.resetRequests||[]).find(x=>x.id===id);
       if(!r) return json(res,404,{error:'Demande introuvable.'});
+      if(r.channel==='email') return json(res,409,{error:'Utilisez le code envoyé par e-mail.'});
       if(r.status==='refused') return json(res,403,{error:'Demande refusée par le Parent.'});
       if(r.status!=='approved') return json(res,409,{error:'En attente de la validation du Parent.'});
       if(Date.now()>r.expiresAt) return json(res,410,{error:'Demande expirée. Refaites une demande.'});
@@ -463,6 +547,28 @@ async function handleApi(req,res,url){
       if(!accounts.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
       accounts.forEach(a=>{ a.passwordHash=hashPassword(password); });
       r.status='done'; r.doneAt=Date.now(); saveDB();
+      return json(res,200,{ok:true});
+    }
+    if(req.method==='POST' && route==='/api/auth/reset-email-password'){
+      const b=await readBody(req);
+      const id=String(b.id||''), code=String(b.code||'').trim(), password=String(b.password||'');
+      if(!/^\d{6}$/.test(code)) return json(res,400,{error:'Code e-mail invalide (6 chiffres).'});
+      if(password.length<6) return json(res,400,{error:'Le nouveau mot de passe doit contenir au moins 6 caractères.'});
+      const r=(DB.resetRequests||[]).find(x=>x.id===id);
+      if(!r||r.channel!=='email') return json(res,404,{error:'Demande introuvable.'});
+      if(r.status==='done') return json(res,409,{error:'Cette demande est déjà utilisée.'});
+      if(r.status!=='pending') return json(res,410,{error:'Demande expirée. Refaites une demande.'});
+      if(Date.now()>r.expiresAt) return json(res,410,{error:'Code expiré. Refaites une demande.'});
+      if((r.attempts||0)>=5) return json(res,429,{error:'Trop de tentatives. Refaites une demande.'});
+      if(r.codeHash!==hashEmailCode(code)){ r.attempts=(r.attempts||0)+1; saveDB(); return json(res,400,{error:'Code incorrect.'}); }
+      const accounts=(DB.accounts||[]).filter(a=>samePhone(a.phone,r.phone)&&(a.circleId&&DB.circles[a.circleId]&&DB.circles[a.circleId].ownerId===a.id||(r.accountIds||[]).includes(a.id)));
+      const targets=accounts.length?accounts:(DB.accounts||[]).filter(a=>(r.accountIds||[]).includes(a.id));
+      if(!targets.length) return json(res,404,{error:'Aucun compte trouvé avec ce numéro.'});
+      targets.forEach(a=>{ a.passwordHash=hashPassword(password); });
+      // Securite : les anciennes sessions de ce compte sont revoquees apres reinitialisation.
+      const ids=new Set(targets.map(a=>a.id));
+      if(DB.tokens) Object.keys(DB.tokens).forEach(k=>{ const e=DB.tokens[k]; const aid=e&&typeof e==='object'?e.a:e; if(aid&&ids.has(aid)) delete DB.tokens[k]; });
+      r.status='done'; r.doneAt=Date.now(); r.attempts=r.attempts||0; saveDB();
       return json(res,200,{ok:true});
     }
     if(req.method==='POST' && route==='/api/auth/login'){
@@ -571,6 +677,31 @@ async function handleApi(req,res,url){
     const me=needAuth();
     if(route.startsWith('/api/') && !me) return json(res,401,{error:'Non connecté.'});
 
+    // v596 : e-mail de recuperation du Parent (ajout/modification depuis Reglages)
+    if(req.method==='POST' && route==='/api/account/email-code'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent propriétaire du cercle.'});
+      const b=await readBody(req);
+      const email=normEmail(b.email);
+      if(!validEmail(email)) return json(res,400,{error:'Adresse e-mail invalide.'});
+      if(rateLimited('emailchange:'+me.id,5,10*60*1000)) return json(res,429,{error:'Trop de demandes. Réessayez dans quelques minutes.'});
+      const {rec,code}=storeEmailCode(email,'change',{accountId:me.id});
+      const msg=emailCodeMessage(code,'Vérifiez votre adresse e-mail');
+      const sent=await sendBrevoEmail(email,'Zely Live - Code de vérification',msg.text,msg.html);
+      if(!sent.ok){ rec.usedAt=Date.now(); saveDB(); return json(res,503,{error:'Envoi de l\'e-mail impossible pour le moment. Réessayez plus tard.'}); }
+      saveDB();
+      return json(res,200,{ok:true,maskedEmail:maskEmail(email)});
+    }
+    if(req.method==='POST' && route==='/api/account/email-verify'){
+      if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent propriétaire du cercle.'});
+      const b=await readBody(req);
+      const email=normEmail(b.email), code=String(b.code||'').trim();
+      if(!validEmail(email)) return json(res,400,{error:'Adresse e-mail invalide.'});
+      const ec=consumeEmailCode(email,'change',code);
+      if(!ec.ok) return json(res,400,{error:ec.error});
+      me.email=email; me.emailVerifiedAt=Date.now(); saveDB();
+      return json(res,200,{ok:true,email});
+    }
+
     // v477 : pulsation de connexion (en ligne = pulsation ou position de moins de 30 s)
     if(req.method==='POST' && route==='/api/heartbeat'){
       liveSeen[me.id]=Date.now();
@@ -610,7 +741,7 @@ async function handleApi(req,res,url){
 
     if(req.method==='GET' && route==='/api/reset-requests'){
       if(!isCircleOwner(me)) return json(res,200,{requests:[]});
-      const list=(DB.resetRequests||[]).filter(r=>r.status==='pending'&&Date.now()<=r.expiresAt&&Array.isArray(r.circles)&&r.circles.includes(me.circleId));
+      const list=(DB.resetRequests||[]).filter(r=>r.channel!=='email'&&r.status==='pending'&&Date.now()<=r.expiresAt&&Array.isArray(r.circles)&&r.circles.includes(me.circleId));
       return json(res,200,{requests:list.map(r=>({id:r.id,phone:r.phone,name:r.name||'Membre',requestedAt:r.requestedAt}))});
     }
     const resetRespMatch=route.match(/^\/api\/reset-requests\/([\w-]+)\/respond$/);
@@ -618,6 +749,7 @@ async function handleApi(req,res,url){
       if(!isCircleOwner(me)) return json(res,403,{error:'Réservé au Parent.'});
       const r=(DB.resetRequests||[]).find(x=>x.id===resetRespMatch[1]);
       if(!r) return json(res,404,{error:'Demande introuvable.'});
+      if(r.channel==='email') return json(res,400,{error:'Cette demande se valide par e-mail.'});
       if(!Array.isArray(r.circles)||!r.circles.includes(me.circleId)) return json(res,403,{error:'Accès refusé.'});
       if(r.status!=='pending') return json(res,409,{error:'Demande déjà traitée.'});
       const b=await readBody(req);
@@ -679,7 +811,7 @@ async function handleApi(req,res,url){
       }
       return json(res,200,{ok:true,reactions:al.reactions});
     }
-    if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),circle:circleOf(me)});
+    if(req.method==='GET' && route==='/api/me') return json(res,200,{account:publicAccount(me),email:me.email||null,circle:circleOf(me)});
     if(req.method==='POST' && route==='/api/auth/logout'){
       const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
       if(token) delete DB.tokens[crypto.createHash('sha256').update(token).digest('hex')];

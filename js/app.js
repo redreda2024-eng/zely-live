@@ -661,7 +661,7 @@ function showSysNotif(title, body, tag, url){
 /* v394 definitif : l'icone circulaire bleue est une vraie image dans chaque bouton fermer (aucun CSS concurrent ne peut la masquer) */
 function initCloseIcons(){
   document.querySelectorAll('.q-close,.sheet-close,.me-close,.zset-close,.geo-modal-x,.welcome-x,#btnCloseWindow,button.icon-btn[data-close]').forEach(b=>{
-    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=595" alt="" width="48" height="48">';
+    b.innerHTML='<img class="close-blue-img" src="/close-blue.png?v=596" alt="" width="48" height="48">';
   });
 }
 try{ initCloseIcons(); }catch(e){}
@@ -4778,6 +4778,26 @@ function phoneWithDial(dialId, inputId){
 }
 function signupPhone(){ return phoneWithDial('acctDial','parentPhone'); }
 function loginPhone(){ return phoneWithDial('loginDial','parentPhone'); }
+function normEmailClient(v){ return String(v||'').trim().toLowerCase(); }
+function validEmailClient(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'')) && String(v||'').length<=254; }
+let _signupEmailLastSent=0, _signupEmailAddr='';
+async function sendSignupEmailCode(){
+  const email=normEmailClient($('#acctEmail')?.value||'');
+  const hint=$('#signupEmailHint'), btn=$('#btnSignupEmailCode');
+  authError('#parentError','');
+  if(!validEmailClient(email)){ authError('#parentError','Adresse e-mail invalide.'); $('#acctEmail')?.focus(); return; }
+  const cool=Math.ceil((_signupEmailLastSent+30000-Date.now())/1000);
+  if(cool>0){ if(hint) hint.textContent='Patientez '+cool+' s avant de redemander un code.'; return; }
+  if(btn){ btn.disabled=true; btn.textContent='Envoi...'; }
+  try{
+    await apiFetch('/api/auth/email-code','POST',{email,purpose:'signup'});
+    _signupEmailLastSent=Date.now(); _signupEmailAddr=email;
+    if(hint) hint.textContent='Code envoyé à '+email+'. Vérifiez aussi les courriers indésirables.';
+    if(btn) btn.textContent='Renvoyer le code';
+    const ci=$('#acctEmailCode'); if(ci) ci.focus();
+  }catch(e){ authError('#parentError', e.message||'Envoi de l\'e-mail impossible.'); if(btn) btn.textContent='Recevoir le code'; }
+  finally{ if(btn) btn.disabled=false; }
+}
 function showSignupStep(n){
   signupStep=Math.max(1,Math.min(3,+n||1));
   const L=SIGNUP_I18N[signupLang]||SIGNUP_I18N.fr;
@@ -4801,6 +4821,7 @@ function fillSignupSummary(){
     const sn=$('#signupSumName'); if(sn) sn.textContent=[prenom,nom].filter(Boolean).join(' ')||'—';
     const dial=($('#acctDial')?.value||'212'); const num=($('#parentPhone')?.value||'').replace(/\D/g,'').replace(/^0/,'');
     const sp=$('#signupSumPhone'); if(sp) sp.textContent=num?('+'+dial+' '+num):'—';
+    const se=$('#signupSumEmail'); if(se) se.textContent=normEmailClient($('#acctEmail')?.value||'')||'—';
     const d=($('#acctBirthDay')?.value||''), ms=$('#acctBirthMonth'); const m=ms?ms.value:'';
     const mName=(ms&&ms.selectedOptions&&ms.selectedOptions[0])?ms.selectedOptions[0].textContent:'';
     const sb=$('#signupSumBirth'); if(sb) sb.textContent=(d&&m)?(d+' '+mName):'—';
@@ -4867,6 +4888,11 @@ function signupValidateStep(){
     return true;
   }
   if(signupStep===2){
+    const em=normEmailClient($('#acctEmail')?.value||'');
+    if(!validEmailClient(em)){ authError('#parentError','Adresse e-mail valide requise pour le compte Parent.'); $('#acctEmail')?.focus(); return false; }
+    const emc=String($('#acctEmailCode')?.value||'').trim();
+    if(!/^\d{6}$/.test(emc)){ authError('#parentError','Entrez le code de vérification reçu par e-mail (6 chiffres).'); $('#acctEmailCode')?.focus(); return false; }
+    if(_signupEmailAddr && _signupEmailAddr!==em){ authError('#parentError','L\'adresse e-mail a changé : recevez un nouveau code.'); $('#acctEmailCode')?.focus(); return false; }
     if($('#acctPassword').value.length<6){ authError('#parentError','Mot de passe trop court (6 caractères minimum).'); $('#acctPassword').focus(); return false; }
     const bd=$('#acctBirthDay').value, bm=$('#acctBirthMonth').value;
     if(!bd){ authError('#parentError','Choisissez le jour de naissance.'); $('#acctBirthDay').focus(); return false; }
@@ -4879,7 +4905,7 @@ function setParentAuthMode(mode){
   parentAuthMode=mode;
   const login=mode==='login';
   const ag=$('#authGate'); if(ag) ag.classList.toggle('signup-mode',!login);
-  ['acctPhotoRow','acctNameRow','acctBirthRow','acctAddrBox','acct18Row','acctGeoConsentRow'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
+  ['acctPhotoRow','acctNameRow','acctBirthRow','acctAddrBox','acct18Row','acctGeoConsentRow','signupEmailBox'].forEach(id=>{ const el=$('#'+id); if(el) el.classList.toggle('hidden',login); });
   const btn=$('#btnParentSendOtp');
   if(btn) btn.innerHTML=login
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>Se connecter</span>'
@@ -4904,11 +4930,12 @@ function setParentAuthMode(mode){
 let _forgotReqId=null, _forgotPoll=null;
 function forgotErr(sel,msg){ const el=$(sel); if(!el) return; if(!msg){ el.classList.add('hidden'); el.textContent=''; return; } el.textContent=msg; el.classList.remove('hidden'); }
 function forgotStep(n){
-  const s1=$('#forgotStep1'), s2=$('#forgotStep2'), s3=$('#forgotStep3');
+  const s1=$('#forgotStep1'), s2=$('#forgotStep2'), s3=$('#forgotStep3'), se=$('#forgotStepEmail');
   if(s1) s1.classList.toggle('hidden',n!==1);
   if(s2) s2.classList.toggle('hidden',n!==2);
   if(s3) s3.classList.toggle('hidden',n!==3);
-  forgotErr('#forgotError',''); forgotErr('#forgotError2',''); forgotErr('#forgotError3','');
+  if(se) se.classList.toggle('hidden',n!==4);
+  forgotErr('#forgotError',''); forgotErr('#forgotError2',''); forgotErr('#forgotError3',''); forgotErr('#forgotEmailError','');
 }
 function stopForgotPoll(){ if(_forgotPoll){ clearInterval(_forgotPoll); _forgotPoll=null; } }
 $('#btnForgotPwd').onclick=()=>{
@@ -4916,6 +4943,8 @@ $('#btnForgotPwd').onclick=()=>{
   const fp=$('#forgotPhone'); if(fp) fp.value=cur;
   const np=$('#forgotNewPwd'), np2=$('#forgotNewPwd2');
   if(np) np.value=''; if(np2) np2.value='';
+  const ep=$('#forgotEmailCode'), en=$('#forgotEmailNewPwd'), en2=$('#forgotEmailNewPwd2');
+  if(ep) ep.value=''; if(en) en.value=''; if(en2) en2.value='';
   stopForgotPoll(); _forgotReqId=null;
   forgotStep(1);
   openModal('forgotModal');
@@ -4923,6 +4952,8 @@ $('#btnForgotPwd').onclick=()=>{
 };
 $('#forgotClose').onclick=()=>{ stopForgotPoll(); closeModal('forgotModal'); };
 $('#btnForgotBack').onclick=()=>{ stopForgotPoll(); forgotStep(1); };
+$('#btnForgotEmailBack').onclick=()=>{ stopForgotPoll(); _forgotReqId=null; forgotStep(1); };
+$('#forgotEmailCode')?.addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
 $('#btnForgotSend').onclick=async()=>{
   const phone=($('#forgotPhone').value||'').trim();
   forgotErr('#forgotError','');
@@ -4931,6 +4962,13 @@ $('#btnForgotSend').onclick=async()=>{
   try{
     const r=await apiFetch('/api/auth/forgot-password','POST',{phone});
     _forgotReqId=r.requestId;
+    if(r.emailSent){
+      // Parent proprietaire : code temporaire envoye par e-mail (Brevo)
+      const fm=$('#forgotEmailMask'); if(fm) fm.textContent=r.maskedEmail||'votre e-mail';
+      forgotStep(4);
+      setTimeout(()=>{ const ec=$('#forgotEmailCode'); if(ec) ec.focus(); },80);
+      return;
+    }
     forgotStep(2);
     stopForgotPoll();
     const check=async()=>{
@@ -4945,7 +4983,24 @@ $('#btnForgotSend').onclick=async()=>{
     _forgotPoll=setInterval(check,2500);
     setTimeout(check,1500);
   }catch(e){ forgotErr('#forgotError', e.message||'Envoi impossible.'); }
-  finally{ if(btn){ btn.disabled=false; btn.textContent='Demander au Parent'; } }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Envoyer la demande'; } }
+};
+$('#btnForgotEmailReset').onclick=async()=>{
+  const code=String($('#forgotEmailCode').value||'').trim();
+  const p1=$('#forgotEmailNewPwd').value||'', p2=$('#forgotEmailNewPwd2').value||'';
+  forgotErr('#forgotEmailError','');
+  if(!/^\d{6}$/.test(code)){ forgotErr('#forgotEmailError','Entrez le code reçu par e-mail (6 chiffres).'); return; }
+  if(p1.length<6){ forgotErr('#forgotEmailError','Le nouveau mot de passe doit contenir au moins 6 caracteres.'); return; }
+  if(p1!==p2){ forgotErr('#forgotEmailError','Les deux mots de passe ne sont pas identiques.'); return; }
+  const btn=$('#btnForgotEmailReset'); if(btn){ btn.disabled=true; btn.textContent='Reinitialisation...'; }
+  try{
+    await apiFetch('/api/auth/reset-email-password','POST',{id:_forgotReqId,code,password:p1});
+    closeModal('forgotModal');
+    const pp=$('#parentPhone'); if(pp) pp.value=($('#forgotPhone').value||'').trim();
+    const ap=$('#acctPassword'); if(ap){ ap.value=''; ap.focus(); }
+    toast('Mot de passe modifié','Connectez-vous avec votre nouveau mot de passe.');
+  }catch(e){ forgotErr('#forgotEmailError', e.message||'Reinitialisation impossible.'); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Réinitialiser le mot de passe'; } }
 };
 $('#btnForgotReset').onclick=async()=>{
   const p1=$('#forgotNewPwd').value||'', p2=$('#forgotNewPwd2').value||'';
@@ -5005,6 +5060,11 @@ async function submitParentAuth(){
     const bdVal=$('#acctBirthDay')?$('#acctBirthDay').value.trim():'', bmVal=$('#acctBirthMonth')?$('#acctBirthMonth').value.trim():'';
     if(!/^\d{1,2}$/.test(bdVal)||+bdVal<1||+bdVal>31){ authError('#parentError','Jour de naissance invalide (1 à 31).'); const el=$('#acctBirthDay'); if(el) el.focus(); return; }
     if(!/^\d{1,2}$/.test(bmVal)||+bmVal<1||+bmVal>12){ authError('#parentError','Mois de naissance invalide (1 à 12).'); const el=$('#acctBirthMonth'); if(el) el.focus(); return; }
+    const signupEmail=normEmailClient($('#acctEmail')?.value||'');
+    const signupEmailCode=String($('#acctEmailCode')?.value||'').trim();
+    if(!validEmailClient(signupEmail)){ authError('#parentError','Adresse e-mail valide requise pour le compte Parent.'); $('#acctEmail')?.focus(); return; }
+    if(!/^\d{6}$/.test(signupEmailCode)){ authError('#parentError','Entrez le code de vérification reçu par e-mail (6 chiffres).'); $('#acctEmailCode')?.focus(); return; }
+    if(_signupEmailAddr && _signupEmailAddr!==signupEmail){ authError('#parentError','L\'adresse e-mail a changé : recevez un nouveau code.'); $('#acctEmailCode')?.focus(); return; }
     if(!$('#acct18').checked){ authError('#parentError','Vous devez confirmer avoir 18 ans ou plus pour créer un compte Parent.'); return; }
     // Fenetre de consentement au premier plan apres saisie du mot de passe
     const okConsent=await askGeoConsent('acct',phone);
@@ -5061,9 +5121,10 @@ async function submitParentAuth(){
         if(addrObj.lat==null&&address.text){ const g=await geocodeAddressSmart(address.text); if(g){ addrObj.lat=g.lat; addrObj.lng=g.lng; } }
       }
       const birthDay=+$('#acctBirthDay').value, birthMonth=+$('#acctBirthMonth').value;
-      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,photo:acctPhotoData,address:addrObj,birthDay,birthMonth,adult18:true,geoConsent:currentGeoConsentPayload('acct',phone),device:deviceInfo()});
+      r=await apiFetch('/api/auth/signup','POST',{phone,password,prenom,nom,email:signupEmail,emailCode:signupEmailCode,photo:acctPhotoData,address:addrObj,birthDay,birthMonth,adult18:true,geoConsent:currentGeoConsentPayload('acct',phone),device:deviceInfo()});
       try{ localStorage.removeItem(LS_ACCOUNT_DRAFT); }catch(e){}
       try{ localStorage.removeItem(LS_OTP); }catch(e){}
+      _signupEmailLastSent=0; _signupEmailAddr='';
     }
     setToken(r.token);
     const loggedRole=(r.account&&r.account.role==='parent')?'parent':'member';
@@ -5137,6 +5198,8 @@ $$('[data-auth-back]').forEach(b=>b.onclick=()=>{
   showAuthStep(dest);
 });
 $('#btnParentSendOtp').onclick=sendParentOtp;
+$('#btnSignupEmailCode')?.addEventListener('click',()=>{ void sendSignupEmailCode(); });
+$('#acctEmailCode')?.addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
 $('#btnVerifyOtp').onclick=verifyParentOtp;
 $('#otpInput').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
 $('#otpInput').addEventListener('keydown',e=>{ if(e.key==='Enter') verifyParentOtp(); });
@@ -6588,11 +6651,60 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
     const ai=($('#accountInfo')&&$('#accountInfo').textContent)||'Non connecté'; const ai2=$('#accountInfo2'); if(ai2) ai2.textContent=ai;
     const bsub=$('#zBatterySub'); if(bsub){ let b=null; try{ if(typeof devBattery!=='undefined'&&devBattery!=null) b=devBattery; }catch(e){} if(b==null) b=MEMBERS[0].battery; bsub.textContent=(b!=null?b+'%':'Batterie inconnue')+' · Partagée à '+fmtTime(new Date()); }
   };
+  const loadAccountEmail=async()=>{
+    const card=$('#setEmailCard'); if(!card) return;
+    const isParent=!!(state.session&&state.session.role==='parent');
+    card.classList.toggle('hidden',!isParent);
+    if(!isParent) return;
+    try{
+      const r=await apiFetch('/api/me');
+      const em=normEmailClient(r.email||'');
+      const cur=$('#setEmailCurrent');
+      if(cur) cur.textContent=em?('E-mail enregistré : '+em):'Aucun e-mail enregistré. Ajoutez-en un pour récupérer votre mot de passe.';
+      const inp=$('#setEmailInput'); if(inp&&!inp.value&&em) inp.value=em;
+    }catch(e){}
+  };
+  window._loadAccountEmail=loadAccountEmail;
+  const bSendEmail=$('#btnSendSetEmailCode');
+  if(bSendEmail) bSendEmail.onclick=async()=>{
+    const email=normEmailClient($('#setEmailInput')?.value||'');
+    const st=$('#setEmailStatus');
+    if(!validEmailClient(email)){ if(st) st.textContent='Adresse e-mail invalide.'; $('#setEmailInput')?.focus(); return; }
+    bSendEmail.disabled=true; bSendEmail.textContent='Envoi...';
+    try{
+      await apiFetch('/api/account/email-code','POST',{email});
+      const row=$('#setEmailCodeRow'); if(row) row.classList.remove('hidden');
+      if(st) st.textContent='Code envoyé à '+email+'. Vérifiez aussi les courriers indésirables.';
+      bSendEmail.textContent='Renvoyer le code';
+      $('#setEmailCode')?.focus();
+    }catch(e){ if(st) st.textContent=e.message||'Envoi impossible.'; }
+    finally{ bSendEmail.disabled=false; }
+  };
+  const bVerifyEmail=$('#btnVerifySetEmail');
+  if(bVerifyEmail) bVerifyEmail.onclick=async()=>{
+    const email=normEmailClient($('#setEmailInput')?.value||'');
+    const code=String($('#setEmailCode')?.value||'').trim();
+    const st=$('#setEmailStatus');
+    if(!validEmailClient(email)){ if(st) st.textContent='Adresse e-mail invalide.'; return; }
+    if(!/^\d{6}$/.test(code)){ if(st) st.textContent='Entrez le code reçu par e-mail (6 chiffres).'; return; }
+    bVerifyEmail.disabled=true; bVerifyEmail.textContent='Enregistrement...';
+    try{
+      await apiFetch('/api/account/email-verify','POST',{email,code});
+      const cur=$('#setEmailCurrent'); if(cur) cur.textContent='E-mail enregistré : '+email;
+      const row=$('#setEmailCodeRow'); if(row) row.classList.add('hidden');
+      const ci=$('#setEmailCode'); if(ci) ci.value='';
+      if(st) st.textContent='E-mail enregistré. Il servira à récupérer votre mot de passe.';
+      toast('E-mail enregistré','Vous pouvez récupérer votre mot de passe par e-mail.');
+    }catch(e){ if(st) st.textContent=e.message||'Code incorrect.'; }
+    finally{ bVerifyEmail.disabled=false; bVerifyEmail.textContent="Enregistrer l'e-mail"; }
+  };
+  $('#setEmailCode')?.addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,6); });
   modal.addEventListener('click',e=>{
     const btn=e.target.closest('[data-setpage]'); if(!btn) return;
     const page=btn.dataset.setpage; showPage(page);
     if(page==='family'){ try{ applyCircleNames(); }catch(err){} }
     if(page==='advanced'){ try{ loadBatteryShortcut(); }catch(err){} }
+    if(page==='account'){ try{ loadAccountEmail(); }catch(err){} }
     refresh();
   });
   const master=$('#zMasterAlerts');
@@ -6636,7 +6748,7 @@ window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),60));
   const nm=$('#zNavMembres'); if(nm) nm.onclick=()=>{ closeModal('settingsModal'); switchView('membres'); };
   const nr=$('#zNavReglages'); if(nr) nr.onclick=()=>showPage('home');
   const zb=$('#zBackBtn'); if(zb) zb.onclick=()=>{ const ap=modal.querySelector('.zset-page:not(.hidden)'); const cur=(ap&&ap.dataset.page)||'home'; if(cur!=='home'){ showPage('home'); refresh(); return; } closeModal('settingsModal'); openModal('moreSheet'); }; // v544 : un seul bouton Retour, contextuel
-  try{ const mo=new MutationObserver(()=>{ if(!modal.classList.contains('hidden')){ refresh(); showPage('home'); } }); mo.observe(modal,{attributes:true,attributeFilter:['class']}); }catch(e){}
+  try{ const mo=new MutationObserver(()=>{ if(!modal.classList.contains('hidden')){ refresh(); showPage('home'); try{ loadAccountEmail(); }catch(err){} } }); mo.observe(modal,{attributes:true,attributeFilter:['class']}); }catch(e){}
   refresh();
 })();
 

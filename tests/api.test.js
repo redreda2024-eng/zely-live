@@ -5,12 +5,15 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 
 const PORT = 18765;
 const BASE = 'http://127.0.0.1:' + PORT;
 let proc = null, dataFile = null;
+let mailServer = null, MAIL_PORT = 0;
+const mails = [];
 const S = {}; // état partagé entre tests séquentiels
 
 async function api(method, p, body, token, extraHeaders) {
@@ -25,12 +28,48 @@ async function api(method, p, body, token, extraHeaders) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+function lastCodeFor(email){
+  const target = String(email || '').toLowerCase();
+  for (let i = mails.length - 1; i >= 0; i--) {
+    const m = mails[i];
+    const to = (m.to || []).map(x => String((x && x.email) || '').toLowerCase());
+    if (to.includes(target)) {
+      const match = String(m.textContent || m.htmlContent || '').match(/\b(\d{6})\b/);
+      if (match) return match[1];
+    }
+  }
+  return '';
+}
+async function sendSignupCode(email){
+  const r = await api('POST', '/api/auth/email-code', { email, purpose: 'signup' });
+  assert.equal(r.status, 200, 'code e-mail envoye: ' + JSON.stringify(r.body));
+  return lastCodeFor(email);
+}
+async function signupParent(phone, password, prenom, nom, extra){
+  const email = String(phone).replace(/\D/g, '') + '@test.ma';
+  const emailCode = await sendSignupCode(email);
+  return api('POST', '/api/auth/signup', Object.assign({ phone, password, prenom, nom, email, emailCode, adult18: true }, extra || {}));
+}
+
 before(async () => {
+  mailServer = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', c => { body += c; });
+    req.on('end', () => {
+      try { mails.push(JSON.parse(body)); } catch (e) {}
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Connection': 'close' });
+      res.end('{"messageId":"test-mail"}');
+    });
+  });
+  await new Promise(resolve => mailServer.listen(0, '127.0.0.1', resolve));
+  MAIL_PORT = mailServer.address().port;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zely-test-'));
   dataFile = path.join(dir, 'data.json');
   proc = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile, ZELY_IMPORT_TOKEN: 'jeton-de-test-import' },
+    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile, ZELY_IMPORT_TOKEN: 'jeton-de-test-import',
+      BREVO_API_KEY: 'test-key', BREVO_SENDER_EMAIL: 'no-reply@zely.test', BREVO_SENDER_NAME: 'Zely Live Test',
+      BREVO_API_URL: 'http://127.0.0.1:' + MAIL_PORT + '/v3/smtp/email' },
     stdio: 'ignore'
   });
   for (let i = 0; i < 60; i++) {
@@ -38,7 +77,7 @@ before(async () => {
     await wait(150);
   }
 });
-after(() => { if (proc) proc.kill('SIGKILL'); });
+after(() => { if (proc) proc.kill('SIGKILL'); if (mailServer) mailServer.close(); });
 
 test('inscription parent refusee sans confirmation 18+', async () => {
   const r = await api('POST', '/api/auth/signup', { phone: '+212 600 000 001', password: 'abc12345', prenom: 'A', nom: 'B' });
@@ -46,7 +85,7 @@ test('inscription parent refusee sans confirmation 18+', async () => {
 });
 
 test('inscription parent + jeton hache au repos', async () => {
-  const r = await api('POST', '/api/auth/signup', { phone: '+212 600 000 001', password: 'parent123', prenom: 'Parent', nom: 'Test', address: { text: 'Casa', lat: 33.57, lng: -7.59 }, adult18: true });
+  const r = await signupParent('+212 600 000 001', 'parent123', 'Parent', 'Test', { address: { text: 'Casa', lat: 33.57, lng: -7.59 } });
   assert.equal(r.status, 201);
   S.tokParent = r.body.token; S.parent = r.body.account;
   assert.ok(S.tokParent && S.parent && S.parent.role === 'parent');
@@ -57,7 +96,7 @@ test('inscription parent + jeton hache au repos', async () => {
 });
 
 test('limitation des tentatives de connexion (429)', async () => {
-  await api('POST', '/api/auth/signup', { phone: '+212 600 000 050', password: 'decoy123', prenom: 'Decoy', nom: 'Test', address: { text: 'Casa', lat: 33.57, lng: -7.59 }, adult18: true });
+  await signupParent('+212 600 000 050', 'decoy123', 'Decoy', 'Test', { address: { text: 'Casa', lat: 33.57, lng: -7.59 } });
   let last = 0;
   for (let i = 0; i < 12; i++) {
     const r = await api('POST', '/api/auth/login', { phone: '+212 600 000 050', password: 'mauvais' });
@@ -67,7 +106,7 @@ test('limitation des tentatives de connexion (429)', async () => {
 });
 
 test('connexion accepte 0661388002 ou 212661388002 (et +212 / 00212)', async () => {
-  const su = await api('POST', '/api/auth/signup', { phone: '0661388002', password: 'test1234', prenom: 'Num', nom: 'Test', adult18: true });
+  const su = await signupParent('0661388002', 'test1234', 'Num', 'Test');
   assert.equal(su.status, 201);
   for (const phone of ['0661388002', '212661388002', '00212661388002', '+212 6 61 38 80 02']) {
     const r = await api('POST', '/api/auth/login', { phone, password: 'test1234' });
@@ -104,7 +143,7 @@ test('invitation + jonction membre + famille isolee par cercle', async () => {
 });
 
 test('protection entre deux familles (positions, historique, messages)', async () => {
-  const other = await api('POST', '/api/auth/signup', { phone: '+212 600 000 099', password: 'autre123', prenom: 'Autre', nom: 'Famille', address: { text: 'Casa', lat: 33.57, lng: -7.59 }, adult18: true });
+  const other = await signupParent('+212 600 000 099', 'autre123', 'Autre', 'Famille', { address: { text: 'Casa', lat: 33.57, lng: -7.59 } });
   S.tokAutre = other.body.token;
   const fam = await api('GET', '/api/family', null, S.tokAutre);
   assert.equal(fam.body.members.length, 1);
@@ -286,7 +325,9 @@ test('persistance apres redemarrage du serveur', async () => {
   await wait(400);
   proc = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile, ZELY_IMPORT_TOKEN: 'jeton-de-test-import' },
+    env: { ...process.env, PORT: String(PORT), ZELY_DATA_FILE: dataFile, ZELY_IMPORT_TOKEN: 'jeton-de-test-import',
+      BREVO_API_KEY: 'test-key', BREVO_SENDER_EMAIL: 'no-reply@zely.test', BREVO_SENDER_NAME: 'Zely Live Test',
+      BREVO_API_URL: 'http://127.0.0.1:' + MAIL_PORT + '/v3/smtp/email' },
     stdio: 'ignore'
   });
   for (let i = 0; i < 60; i++) {
@@ -449,7 +490,7 @@ test('anniversaire : le Parent enregistre la date d un membre, elle est visible 
 });
 
 test('inscription parent : nom facultatif accepte', async () => {
-  const r = await api('POST', '/api/auth/signup', { phone: '0699999998', password: 'abc12345', prenom: 'SansNom', adult18: true });
+  const r = await signupParent('0699999998', 'abc12345', 'SansNom', '');
   assert.equal(r.status, 201);
   assert.equal(r.body.account.nom, '');
   assert.ok(r.body.circle.name.includes('SansNom'));
@@ -480,7 +521,7 @@ test('messages : clientId persiste (anti-doublon envoi/reception)', async () => 
 });
 
 test('deconnexion supprime les abonnements push du compte (v497)', async () => {
-  const su = await api('POST', '/api/auth/signup', { phone: '0677777777', password: 'abc12345', prenom: 'Push', nom: 'Logout', adult18: true });
+  const su = await signupParent('0677777777', 'abc12345', 'Push', 'Logout');
   assert.equal(su.status, 201);
   const tok = su.body.token, id = su.body.account.id;
   const sub = await api('POST', '/api/push/subscribe', { endpoint: 'https://push.example.test/logout-test', keys: { p256dh: 'x', auth: 'y' } }, tok);
@@ -493,8 +534,8 @@ test('deconnexion supprime les abonnements push du compte (v497)', async () => {
 });
 
 test('push : un endpoint appartient au dernier compte connecte et disparait partout au logout (v498)', async () => {
-  const su1 = await api('POST', '/api/auth/signup', { phone: '0688888881', password: 'abc12345', prenom: 'Nav', nom: 'Un', adult18: true });
-  const su2 = await api('POST', '/api/auth/signup', { phone: '0688888882', password: 'abc12345', prenom: 'Nav', nom: 'Deux', adult18: true });
+  const su1 = await signupParent('0688888881', 'abc12345', 'Nav', 'Un');
+  const su2 = await signupParent('0688888882', 'abc12345', 'Nav', 'Deux');
   const tok1 = su1.body.token, id1 = su1.body.account.id;
   const tok2 = su2.body.token, id2 = su2.body.account.id;
   const ep = 'https://push.example.test/meme-navigateur';
@@ -526,6 +567,48 @@ test('push : desabonnement depuis Reglages (v374)', async () => {
   assert.ok(!(db2.subs[S.parent.id] || []).some(su => su.endpoint === 'https://push.example.test/telephone-test'), 'abonnement retire cote serveur');
   const bad = await api('POST', '/api/push/unsubscribe', {}, S.tokParent);
   assert.equal(bad.status, 400);
+});
+
+test('v596 : mot de passe oublie membre - validation Parent inchangee', async () => {
+  const r = await api('POST', '/api/auth/forgot-password', { phone: '+212 600 000 002' });
+  assert.equal(r.status, 200);
+  assert.ok(!r.body.emailSent, 'un membre ne recoit pas de code e-mail');
+  const list = await api('GET', '/api/reset-requests', null, S.tokParent);
+  assert.ok((list.body.requests || []).some(x => x.id === r.body.requestId), 'demande visible du Parent');
+  const appr = await api('POST', '/api/reset-requests/' + r.body.requestId + '/respond', { approve: true }, S.tokParent);
+  assert.equal(appr.status, 200);
+  const reset = await api('POST', '/api/auth/reset-password-request', { id: r.body.requestId, password: 'nouveau123' });
+  assert.equal(reset.status, 200);
+});
+
+test('v596 : parent oublie son code - code temporaire par e-mail Brevo', async () => {
+  const email = '212600000001@test.ma';
+  const r = await api('POST', '/api/auth/forgot-password', { phone: '+212 600 000 001' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.emailSent, true);
+  assert.ok(r.body.maskedEmail && r.body.maskedEmail.includes('@'));
+  const code = lastCodeFor(email);
+  assert.match(code, /^\d{6}$/);
+  const wrong = code === '000000' ? '111111' : '000000';
+  const bad = await api('POST', '/api/auth/reset-email-password', { id: r.body.requestId, code: wrong, password: 'nouveauParent1' });
+  assert.equal(bad.status, 400);
+  const ok = await api('POST', '/api/auth/reset-email-password', { id: r.body.requestId, code, password: 'nouveauParent1' });
+  assert.equal(ok.status, 200);
+  const oldLogin = await api('POST', '/api/auth/login', { phone: '+212 600 000 001', password: 'parent123' });
+  assert.equal(oldLogin.status, 401);
+  const newLogin = await api('POST', '/api/auth/login', { phone: '+212 600 000 001', password: 'nouveauParent1' });
+  assert.equal(newLogin.status, 200);
+});
+
+test('v596 : inscription parent exige un e-mail verifie par code', async () => {
+  const noEmail = await api('POST', '/api/auth/signup', { phone: '+212 600 000 888', password: 'abc12345', prenom: 'SansEmail', adult18: true });
+  assert.equal(noEmail.status, 400);
+  const email = 'parent888@test.ma';
+  const emailCode = await sendSignupCode(email);
+  const good = await api('POST', '/api/auth/signup', { phone: '+212 600 000 888', password: 'abc12345', prenom: 'AvecEmail', email, emailCode, adult18: true });
+  assert.equal(good.status, 201);
+  const me = await api('GET', '/api/me', null, good.body.token);
+  assert.equal(me.body.email, email);
 });
 
 test('import admin : jeton requis puis base importee', async () => {

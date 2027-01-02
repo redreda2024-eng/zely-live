@@ -5631,3 +5631,38 @@ html body #forwardModal#forwardModal .modal-card > .hint{
   html body:has(#moreSheet:not(.hidden)) #app #panel#panel#panel #bottomNav #btnNavPlus{color:#111B21!important}
   html body:has(#moreSheet:not(.hidden)) #app #panel#panel#panel #bottomNav #btnNavPlus > span{background:#D8FDD2!important}
 }
+/* ================= v596 : e-mail de recuperation du Parent (Brevo) ================= */
+.signup-email-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:4px 0 8px!important;flex-wrap:wrap!important}
+.signup-email-row .hint{margin:0!important;flex:1 1 180px!important;font-size:13px!important}
+.signup-email-row .ghost-btn{flex:0 0 auto!important;width:auto!important;min-height:38px!important;padding:0 14px!important;font-size:13px!important}
+#signupEmailBox{margin-bottom:6px!important}
+#setEmailCard .field{margin-bottom:8px!important}
+#setEmailStatus{margin:8px 0 0!important}
+
+html body #forgotModal#forgotModal#forgotModal #forgotStepEmail .link-btn{
+  width:100%!important;min-height:46px!important;height:46px!important;margin:10px 0 0!important;padding:0 14px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  border:1.5px solid #CFE6DC!important;border-radius:12px!important;
+  background:#FFFFFF!important;background-image:none!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;
+  font-size:14px!important;font-weight:600!important;font-family:inherit!important;
+  box-shadow:none!important;cursor:pointer!important;text-align:center!important;
+}
+html body #forgotModal#forgotModal#forgotModal #forgotStepEmail .link-btn:hover{
+  background:#F4FBF7!important;border-color:#9FD0BF!important;color:#006F5B!important;
+}
+
+/* v596 : boutons e-mail verts (aucun reste de bleu) */
+html body #authGate#authGate.signup-mode #signupEmailBox .ghost-btn,
+html body #setEmailCard .ghost-btn{
+  border:1.5px solid #CFE6DC!important;border-radius:12px!important;background:#FFFFFF!important;background-image:none!important;
+  color:#008069!important;-webkit-text-fill-color:#008069!important;box-shadow:none!important;
+  font-size:13px!important;font-weight:700!important;min-height:40px!important;padding:0 14px!important;
+}
+html body #authGate#authGate.signup-mode #signupEmailBox .ghost-btn:hover,
+html body #setEmailCard .ghost-btn:hover{background:#F4FBF7!important;border-color:#9FD0BF!important;color:#006F5B!important}
+
+/* v596 : quand la carte e-mail est visible, Se deconnecter reste sous la carte (pas de chevauchement) */
+html body #settingsModal #setPageHome #setEmailCard:not(.hidden) + .zcard-account .zlogout{
+  top:0!important;margin-top:12px!important;
+}
